@@ -139,7 +139,11 @@ p('When materials and lights are converted, V-Ray bitmaps become standard 3ds Ma
  p('When a newer version has been released, a line appears at the top of the render window. <b>Update Now</b> downloads the new setup file, checks that it is the released file and opens it. Save your work, close 3ds Max and the render window, then press Install. <b>What\'s New</b> opens the release notes and <b>Later</b> hides the line until the window opens again.'),
  p('The Settings tab has an <b>Updates</b> group: it shows the installed version, <b>Check for Updates Now</b>, and a checkbox to turn the automatic check off. The check only asks the download page for the latest version number. Nothing about you or your scenes is sent.'),
  h2('Uninstalling'),
- p('Remove BLACK BOX RENDER from the Windows list of installed apps, or run <code>Uninstall.exe</code> in the install folder.')]
+ p('Remove BLACK BOX RENDER from the Windows list of installed apps, or run <code>Uninstall.exe</code> in the install folder.'),
+ h2('About'),
+ ul('Creator: <b>xxxsky</b>', 'YouTube: <a href="https://youtube.com/joycg">youtube.com/joycg</a>', 'Community: <a href="https://cafe.naver.com/xxxsky">cafe.naver.com/xxxsky</a>'),
+ p('© 2026 xxxsky. All rights reserved.'),
+ p('3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk. V-Ray and Corona are trademarks of their owners.')]
 
 KO = [
  p('BLACK BOX RENDER는 3ds Max 2023~2027용 GI 렌더러입니다. NVIDIA RTX 그래픽카드(드라이버 555 이상)로 렌더하고, 쓸 수 있는 카드가 없으면 CPU로 렌더합니다. 이 도움말은 화면의 한글 이름 옆 괄호에 영어 이름을 함께 적었습니다. MAXScript에서는 영어 이름을 씁니다.'),
@@ -338,7 +342,11 @@ p('재질과 조명을 바꿀 때 V-Ray 비트맵도 반복, 자르기, 감마, 
  p('새 버전이 나오면 렌더 창 맨 위에 안내 줄이 나타납니다. <b>Update Now</b>를 누르면 새 설치 파일을 받아 릴리스에 올라온 파일과 같은지 확인한 뒤 바로 엽니다. 작업을 저장하고 3ds Max와 렌더 창을 닫은 다음 설치를 누르세요. <b>What\'s New</b>는 바뀐 점을 적은 쪽을 열고, <b>Later</b>는 창을 다음에 열 때까지 안내 줄을 숨깁니다.'),
  p('설정 탭의 <b>Updates</b> 칸에서 설치된 버전을 보고, <b>Check for Updates Now</b>로 바로 확인하거나 자동 확인을 끌 수 있습니다. 확인할 때는 내려받는 곳에 최신 버전 번호만 물어보며, 사용자나 장면에 관한 것은 보내지 않습니다.'),
  h2('제거하기'),
- p('Windows의 설치된 앱 목록에서 BLACK BOX RENDER를 제거하거나, 설치 폴더의 <code>Uninstall.exe</code>를 실행합니다.')]
+ p('Windows의 설치된 앱 목록에서 BLACK BOX RENDER를 제거하거나, 설치 폴더의 <code>Uninstall.exe</code>를 실행합니다.'),
+ h2('만든 사람'),
+ ul('만든 사람: xxxsky', '유튜브: <a href="https://youtube.com/joycg">youtube.com/joycg</a>', '커뮤니티: <a href="https://cafe.naver.com/xxxsky">cafe.naver.com/xxxsky</a>'),
+ p('© 2026 xxxsky. All rights reserved.'),
+ p('3ds Max는 Autodesk, Inc.의 상표입니다. BLACK BOX RENDER는 독립된 제품이며 Autodesk와 제휴하거나 Autodesk의 후원·보증을 받지 않습니다. V-Ray와 Corona는 각 소유자의 상표입니다.')]
 
 TR = {}
 for fn in ('lang_a.tsv', 'lang_b.tsv'):

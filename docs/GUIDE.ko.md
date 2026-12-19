@@ -966,3 +966,14 @@ Customize &gt; Customize User Interface에서 분류 <b>BLACK BOX RENDER</b>를 
 
 Windows의 설치된 앱 목록에서 BLACK BOX RENDER를 제거하거나, 설치 폴더의 <code>Uninstall.exe</code>를 실행합니다.
 
+
+## 만든 사람
+
+- 만든 사람: xxxsky
+- 유튜브: <a href="https://youtube.com/joycg">youtube.com/joycg</a>
+- 커뮤니티: <a href="https://cafe.naver.com/xxxsky">cafe.naver.com/xxxsky</a>
+
+© 2026 xxxsky. All rights reserved.
+
+3ds Max는 Autodesk, Inc.의 상표입니다. BLACK BOX RENDER는 독립된 제품이며 Autodesk와 제휴하거나 Autodesk의 후원·보증을 받지 않습니다. V-Ray와 Corona는 각 소유자의 상표입니다.
+

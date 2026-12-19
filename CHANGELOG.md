@@ -15,3 +15,5 @@
   EXR 텍스처와 HDRI를 직접 읽어, 3ds Max를 켠 동안 몇 번을 렌더해도 같은 값이 나옵니다.
 - Update notice in the render window, with download and start of the new setup file.
   렌더 창의 업데이트 안내와 새 설치 파일 받기·실행.
+- About information (creator, links, copyright) in the render window, the files and the documents.
+  만든 사람·연결 주소·저작권 표시를 렌더 창, 파일 정보, 문서에 넣었습니다.

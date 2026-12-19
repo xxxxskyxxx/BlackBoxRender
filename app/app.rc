@@ -9,6 +9,8 @@ BEGIN
   BLOCK "StringFileInfo" BEGIN BLOCK "041204B0" BEGIN
     VALUE "FileDescription", "BLACK BOX RENDER Render Window"
     VALUE "ProductName", "BLACK BOX RENDER Renderer"
+    VALUE "CompanyName", "xxxsky"
+    VALUE "LegalCopyright", "© 2026 xxxsky. All rights reserved."
     VALUE "FileVersion", "0.1.0"
     VALUE "ProductVersion", "0.1.0"
   END END

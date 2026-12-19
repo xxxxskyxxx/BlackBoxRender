@@ -69,6 +69,16 @@ See [docs/BUILD.md](docs/BUILD.md). In short:
 
 BLACK BOX RENDER uses NVIDIA OptiX, Intel Embree, Intel Open Image Denoise, oneTBB and Dear ImGui, and the Autodesk 3ds Max SDK. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
+## Creator
+
+| | |
+|---|---|
+| Creator | **xxxsky** |
+| YouTube | [youtube.com/joycg](https://youtube.com/joycg) |
+| Community | [cafe.naver.com/xxxsky](https://cafe.naver.com/xxxsky) |
+
 ## License
 
-No license has been chosen for the source code yet. Until one is added, all rights are reserved.
+© 2026 xxxsky. All rights reserved. No open-source license has been chosen for the source code yet.
+
+3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk.

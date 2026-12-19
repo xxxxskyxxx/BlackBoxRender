@@ -55,4 +55,11 @@ static void settings() {
   int s = st; ImGui::BeginDisabled(s == CHECKING || s == LOADING || s == STARTED); if (ImGui::Button("Check for Updates Now", ImVec2(-FLT_MIN, 0))) { hide = false; if (s != NEWER) check(); } ImGui::EndDisabled();
   std::string ver, msg; { std::lock_guard<std::mutex> l(m); ver = g_ver; msg = g_msg; }
   if (s == CHECKING) ImGui::TextDisabled("Checking..."); else if (s == LATEST) ImGui::TextDisabled("You have the latest version."); else if (s == NEWER || s == LOADING || s == STARTED) ImGui::Text("New version %s is available (installed: %s)", ver.c_str(), BBR_VERSION); else if (s == FAILED) ImGui::TextWrapped("Could not check for a new version: %s", T(msg.c_str())); }
+// 설정 탭의 정보 칸: 만든 사람, 찾아올 곳, 저작권, 함께 쓰는 소프트웨어
+static void about(float em) {
+  sect("About"); ::ImGui::TextUnformatted("BLACK BOX RENDER"); ImGui::TextDisabled("Version %s - GI renderer for 3ds Max", BBR_VERSION); ImGui::Spacing();
+  auto row = [&](const char* k, const char* v, bool url) { ImGui::TextUnformatted(k); ImGui::SameLine(em * 7); if (!url) ::ImGui::TextUnformatted(v); else if (::ImGui::TextLink(v)) ShellExecuteW(g_wnd, L"open", u2w(std::string("https://") + v).c_str(), nullptr, nullptr, SW_SHOWNORMAL); };
+  row("Creator", BBR_CREATOR, false); row("YouTube", BBR_YOUTUBE, true); row("Community", BBR_COMMUNITY, true); ImGui::Spacing(); ::ImGui::TextUnformatted(BBR_COPYRIGHT); ImGui::Spacing();
+  ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled)); ImGui::TextWrapped("Open-source components: Intel Embree, Intel Open Image Denoise, oneTBB (Apache-2.0), Dear ImGui (MIT). GPU rendering uses NVIDIA OptiX.");
+  ImGui::TextWrapped("3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk. V-Ray and Corona are trademarks of their owners."); ImGui::PopStyleColor(); }
 }

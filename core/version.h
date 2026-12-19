@@ -5,3 +5,8 @@
 #define BBR_REPO "xxxxskyxxx/BlackBoxRender"
 // 릴리스에 올리는 설치 파일 이름. 이 이름의 파일만 내려받는다
 #define BBR_SETUP "BlackBoxRender_Setup.exe"
+// 만든 사람과 찾아올 곳. 렌더 창 설정 탭의 정보 칸에 나온다(주소는 https:// 없이 적는다)
+#define BBR_CREATOR "xxxsky"
+#define BBR_YOUTUBE "youtube.com/joycg"
+#define BBR_COMMUNITY "cafe.naver.com/xxxsky"
+#define BBR_COPYRIGHT "\xC2\xA9 2026 xxxsky. All rights reserved."

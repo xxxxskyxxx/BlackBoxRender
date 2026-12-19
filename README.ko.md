@@ -69,6 +69,16 @@
 
 NVIDIA OptiX, Intel Embree, Intel Open Image Denoise, oneTBB, Dear ImGui와 Autodesk 3ds Max SDK를 씁니다. [THIRD_PARTY.md](THIRD_PARTY.md)를 보세요.
 
+## 만든 사람
+
+| | |
+|---|---|
+| 만든 사람 | **xxxsky** |
+| 유튜브 | [youtube.com/joycg](https://youtube.com/joycg) |
+| 커뮤니티 | [cafe.naver.com/xxxsky](https://cafe.naver.com/xxxsky) |
+
 ## 라이선스
 
-소스 코드의 라이선스는 아직 정하지 않았습니다. 라이선스를 넣기 전까지는 모든 권리를 보유합니다.
+© 2026 xxxsky. All rights reserved. 소스 코드의 공개 라이선스는 아직 정하지 않았습니다.
+
+3ds Max는 Autodesk, Inc.의 상표입니다. BLACK BOX RENDER는 독립된 제품이며 Autodesk와 제휴하거나 Autodesk의 후원·보증을 받지 않습니다.

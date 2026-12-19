@@ -373,3 +373,14 @@ The Settings tab has an <b>Updates</b> group: it shows the installed version, <b
 
 Remove BLACK BOX RENDER from the Windows list of installed apps, or run <code>Uninstall.exe</code> in the install folder.
 
+
+## About
+
+- Creator: <b>xxxsky</b>
+- YouTube: <a href="https://youtube.com/joycg">youtube.com/joycg</a>
+- Community: <a href="https://cafe.naver.com/xxxsky">cafe.naver.com/xxxsky</a>
+
+© 2026 xxxsky. All rights reserved.
+
+3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk. V-Ray and Corona are trademarks of their owners.
+
