@@ -1,0 +1,55 @@
+﻿#include "backend.h"
+#include <embree4/rtcore.h>
+#include <mutex>
+static RTCDevice dev() { static RTCDevice d = rtcNewDevice(nullptr); return d; }
+struct CpuMesh { RTCScene s; ~CpuMesh() { if (s) rtcReleaseScene(s); } };
+struct CpuTracer {
+  RTCScene s; void reorder(uint32_t, int) {}
+  bool closest(v3 o, v3 d, float t0, float t1, int mask, Hit& h) {
+    RTCRayHit r; r.ray.org_x = o.x; r.ray.org_y = o.y; r.ray.org_z = o.z; r.ray.dir_x = d.x; r.ray.dir_y = d.y; r.ray.dir_z = d.z; r.ray.tnear = t0; r.ray.tfar = t1; r.ray.time = 0; r.ray.mask = mask; r.ray.id = 0; r.ray.flags = 0; r.hit.geomID = RTC_INVALID_GEOMETRY_ID; r.hit.instID[0] = RTC_INVALID_GEOMETRY_ID;
+    RTCIntersectArguments a; rtcInitIntersectArguments(&a); rtcIntersect1(s, &r, &a); if (r.hit.geomID == RTC_INVALID_GEOMETRY_ID) return false; h.t = r.ray.tfar; h.u = r.hit.u; h.v = r.hit.v; h.prim = r.hit.primID; h.inst = r.hit.instID[0]; return true; }
+  bool occluded(v3 o, v3 d, float t1, int mask) {
+    RTCRay r; r.org_x = o.x; r.org_y = o.y; r.org_z = o.z; r.dir_x = d.x; r.dir_y = d.y; r.dir_z = d.z; r.tnear = 0; r.tfar = t1; r.time = 0; r.mask = mask; r.id = 0; r.flags = 0; RTCOccludedArguments a; rtcInitOccludedArguments(&a); rtcOccluded1(s, &r, &a); return r.tfar < 0; }
+};
+struct CpuBackend : Backend {
+  HScene* hs = nullptr; KScene S{}; KFilm F{}; RTCScene top = nullptr; std::vector<KMesh> km; std::vector<KImage> ki;
+  std::vector<float4> buf[18]; std::vector<float> lg, pl; std::vector<uint2> io, im; std::vector<float2> st; std::vector<uint32_t> cnt; std::vector<std::shared_ptr<HMesh>> keep;
+  ~CpuBackend() { if (top) rtcReleaseScene(top); }
+  std::string name() override { return "CPU (Embree)"; } bool isGpu() override { return false; }
+  bool load(HScene& s, std::string& err) override {
+    if (!dev()) { err = "Embree initialization failed"; return false; } hs = &s; std::vector<RTCScene> ms(s.meshes.size()); keep = s.meshes;
+    parallelFor((int)s.meshes.size(), 1, [&](int i) { HMesh& m = *s.meshes[i]; auto c = std::static_pointer_cast<CpuMesh>(m.cpu);
+      if (!c) { c = std::make_shared<CpuMesh>(); RTCGeometry g = rtcNewGeometry(dev(), RTC_GEOMETRY_TYPE_TRIANGLE); float* v = (float*)rtcSetNewGeometryBuffer(g, RTC_BUFFER_TYPE_VERTEX, 0, RTC_FORMAT_FLOAT3, 12, std::max(1u, m.h.nVerts)); memcpy(v, m.P, (size_t)m.h.nVerts * 12); uint32_t* x = (uint32_t*)rtcSetNewGeometryBuffer(g, RTC_BUFFER_TYPE_INDEX, 0, RTC_FORMAT_UINT3, 12, std::max(1u, m.h.nTris)); if (m.h.nTris) memcpy(x, m.idx, (size_t)m.h.nTris * 12);
+        rtcSetGeometryMask(g, 0xffffffff); rtcCommitGeometry(g); c->s = rtcNewScene(dev()); rtcSetSceneBuildQuality(c->s, RTC_BUILD_QUALITY_MEDIUM); rtcSetSceneFlags(c->s, RTC_SCENE_FLAG_ROBUST); /* 이웃한 삼각형 사이로 광선이 빠지지 않게 한다 */ rtcAttachGeometry(c->s, g); rtcReleaseGeometry(g); rtcCommitScene(c->s); m.cpu = c; }
+      ms[i] = c->s; });
+    if (top) rtcReleaseScene(top); top = rtcNewScene(dev()); rtcSetSceneBuildQuality(top, RTC_BUILD_QUALITY_HIGH); rtcSetSceneFlags(top, RTC_SCENE_FLAG_ROBUST);
+    for (size_t i = 0; i < s.insts.size(); i++) { if (!s.visMask[i]) continue; RTCGeometry g = rtcNewGeometry(dev(), RTC_GEOMETRY_TYPE_INSTANCE); rtcSetGeometryInstancedScene(g, ms[s.insts[i].mesh]); rtcSetGeometryTransform(g, 0, RTC_FORMAT_FLOAT3X4_ROW_MAJOR, s.insts[i].xform); rtcSetGeometryMask(g, s.visMask[i]); rtcCommitGeometry(g); rtcAttachGeometryByID(top, g, (unsigned)i); rtcReleaseGeometry(g); }
+    rtcCommitScene(top); km.clear(); ki.clear(); for (auto& m : s.meshes) km.push_back({m->P, m->idx, m->octN, m->uv0, m->uv1, m->mat, m->elem.empty() ? nullptr : m->elem.data(), s.byPoly && !m->poly.empty() ? m->poly.data() : nullptr, m->h.nTris, 0}); for (auto& i : s.images) ki.push_back({0, i->px.data(), (int)i->h.w, (int)i->h.h, (int)i->h.fmt, 0});
+    bind(); return true;
+  }
+  void bind() { HScene& s = *hs; S = s.k; S.meshes = km.data(); S.insts = s.insts.data(); S.matTable = s.matTable.data(); S.mats = s.mats.data(); S.texs = s.texs.data(); S.imgs = ki.data(); S.lights = s.lights.data(); S.lightAlias = s.lightAlias.data(); S.lnodes = s.lnodes.empty() ? nullptr : s.lnodes.data(); S.lbits = s.lbits.data(); S.lord = s.lord.data(); S.lcdf = s.lcdf.data(); S.lpin = s.lpin.data(); S.clips = s.clips.data(); S.envAlias = s.envAlias.data(); S.envPx = s.envPx.data();
+    size_t n = (size_t)S.W * S.H; float4 z{0, 0, 0, 0}; for (int i = 0; i < 18; i++) { if (layerOn(s.set, i)) buf[i].assign(n, z); else std::vector<float4>().swap(buf[i]); }
+    auto p = [&](int i) { return buf[i].empty() ? nullptr : buf[i].data(); }; F = KFilm{}; F.beauty = p(0); { int ss = std::max(1, s.set.superSample); F.nLg = lgCount(s.set); F.lgSS = ss; F.lgW = (S.W + ss - 1) / ss; F.lgN = F.lgW * ((S.H + ss - 1) / ss); if (int np = F.plN = planes(s.set, F.plAt)) { pl.assign((size_t)np * F.lgN * 3, 0.f); F.pl = pl.data(); } else std::vector<float>().swap(pl); if (F.nLg) { lg.assign((size_t)F.nLg * F.lgN * 3, 0.f); F.lg = lg.data(); } else std::vector<float>().swap(lg); } F.albedo = p(15); F.normal = p(16); F.extra = p(17);
+    uint2 z2{0, 0}; io.clear(); im.clear(); if (s.set.elements & SGE_OBJID) { io.assign(n * 4, z2); F.idObj = io.data(); } if (s.set.elements & SGE_MTLID) { im.assign(n * 4, z2); F.idMtl = im.data(); } st.assign(n, float2{0, 0}); cnt.assign(n, 0); F.stat = st.data(); F.count = cnt.data(); }
+  void updateCamera(HScene& s) override { hs = &s; bind(); }
+  void resetFilm() override { bind(); }
+  void pass(const std::vector<uint32_t>* tiles, int spp) override {
+    int tw = (S.W + 7) / 8, th = (S.H + 7) / 8, n = tiles ? (int)tiles->size() : tw * th; _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+    parallelFor(n, 16, [&](int i) { _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON); int t = tiles ? (int)(*tiles)[i] : i, tx = t % tw, ty = t / tw; CpuTracer tr{top}; for (int y = ty * 8; y < std::min(S.H, ty * 8 + 8); y++) for (int x = tx * 8; x < std::min(S.W, tx * 8 + 8); x++) renderPixel(S, F, tr, y * S.W + x, spp); });
+  }
+  void tileError(std::vector<float>& e) override { int tw = (S.W + 7) / 8, th = (S.H + 7) / 8; e.resize((size_t)tw * th); parallelFor(tw * th, 256, [&](int i) { e[i] = tileErrAt(S, F, i % tw, i / tw); }); }
+  KMask K{}; std::vector<float> mAcc; std::vector<uint32_t> mI, mM;
+  bool maskBegin(const MaskJob& j, std::string&) override { mI = j.inst; mM = j.mtl; mAcc.assign((size_t)j.w * j.h * j.n * 2, 0.f); K = KMask{}; K.inst = mI.data(); K.mtl = mM.data(); K.n = j.n; K.ss = j.ss; K.w = j.w; K.h = j.h; memcpy(K.layer, j.layer, sizeof K.layer); memcpy(K.kind, j.kind, sizeof K.kind); K.acc = mAcc.data(); return true; }
+  void maskPass(int s0, int spp) override { parallelFor(K.h, 2, [&](int y) { CpuTracer tr{top}; for (int x = 0; x < K.w; x++) for (int k = 0; k < spp; k++) maskSample(S, K, tr, x, y, s0 + k, K.acc + ((size_t)y * K.w + x) * K.n * 2); }); }
+  void maskEnd(std::vector<float>* a) override { if (a) a->swap(mAcc); std::vector<float>().swap(mAcc); }
+  bool fetch(int l, std::vector<float4>& o) override { if (buf[l].empty()) return false; o = buf[l]; return true; }
+  bool fetchPlanes(std::vector<float>& o) override { o = pl; return F.pl != nullptr; }
+  bool fetchLight(int g, std::vector<float>& o) override { if (!F.lg || g >= F.nLg) return false; size_t n = (size_t)F.lgN * 3; o.assign(lg.begin() + n * g, lg.begin() + n * (g + 1)); return true; }
+  void fetchCount(std::vector<uint32_t>& o) override { o = cnt; }
+  void fetchIds(bool m, std::vector<uint2>& o) override { o = m ? im : io; }
+  void preview(std::vector<float4>& rgb, std::vector<float4>* al, std::vector<float4>* nr) override {
+    int ss = std::max(1, hs->set.superSample), w = S.W / ss, h = S.H / ss; auto go = [&](std::vector<float4>& o, const float4* src) { o.resize((size_t)w * h); parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) { float4 a{0, 0, 0, 0}; float c = 0; for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) { size_t p = (size_t)(y * ss + j) * S.W + x * ss + i; a.x += src[p].x; a.y += src[p].y; a.z += src[p].z; a.w += src[p].w; c += cnt[p]; } c = c > 0 ? 1 / c : 0; o[(size_t)y * w + x] = float4{a.x * c, a.y * c, a.z * c, a.w * c}; } }); };
+    go(rgb, F.beauty); if (al) go(*al, F.albedo); if (nr) go(*nr, F.normal);
+  }
+};
+std::unique_ptr<Backend> makeCpuBackend() { return std::make_unique<CpuBackend>(); }

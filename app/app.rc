@@ -1,0 +1,34 @@
+#pragma code_page(65001)
+#include <windows.h>
+1 ICON "skygi.ico"
+1 RT_MANIFEST "app.manifest"
+1 VERSIONINFO
+FILEVERSION 0,1,0,0
+PRODUCTVERSION 0,1,0,0
+BEGIN
+  BLOCK "StringFileInfo" BEGIN BLOCK "041204B0" BEGIN
+    VALUE "FileDescription", "BLACK BOX RENDER Render Window"
+    VALUE "ProductName", "BLACK BOX RENDER Renderer"
+    VALUE "FileVersion", "0.1.0"
+    VALUE "ProductVersion", "0.1.0"
+  END END
+  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x0412, 1200 END
+END
+
+201 RCDATA "look/t1.jpg"
+202 RCDATA "look/t2.jpg"
+203 RCDATA "look/t3.jpg"
+204 RCDATA "look/t4.jpg"
+205 RCDATA "look/t5.jpg"
+206 RCDATA "look/t6.jpg"
+207 RCDATA "look/t7.jpg"
+221 RCDATA "look/w1.jpg"
+222 RCDATA "look/w2.jpg"
+223 RCDATA "look/w3.jpg"
+224 RCDATA "look/w4.jpg"
+225 RCDATA "look/w5.jpg"
+226 RCDATA "look/w6.jpg"
+241 RCDATA "look/m1.jpg"
+242 RCDATA "look/m2.jpg"
+243 RCDATA "look/m3.jpg"
+244 RCDATA "look/m4.jpg"

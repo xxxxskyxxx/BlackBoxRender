@@ -1,0 +1,323 @@
+﻿#include "engine.h"
+#include <OpenImageDenoise/oidn.h>
+#include <chrono>
+using Clock = std::chrono::steady_clock;
+static double secs(Clock::time_point a) { return std::chrono::duration<double>(Clock::now() - a).count(); }
+
+// ---------------------------------------------------------------- Intel AI 디노이저
+static OIDNDevice oidnDev(bool gpu) {
+  static OIDNDevice g = nullptr, c = nullptr; static bool tg = false, tc = false; static std::mutex m;
+  std::lock_guard<std::mutex> l(m);
+  if (gpu) {
+    if (!tg) {
+      tg = true; g = oidnNewDevice(OIDN_DEVICE_TYPE_CUDA);
+      if (g) { oidnCommitDevice(g); const char* e = nullptr;
+        if (oidnGetDeviceError(g, &e) != OIDN_ERROR_NONE) { sgLog("GPU denoiser unavailable, switching to CPU: %s", e ? e : ""); oidnReleaseDevice(g); g = nullptr; } }
+    }
+    if (g) return g;
+  }
+  if (!tc) { tc = true; c = oidnNewDevice(OIDN_DEVICE_TYPE_CPU); if (c) oidnCommitDevice(c); }
+  return c;
+}
+// aux: 0 색, 1 알베도 정리, 2 법선 정리
+static bool runOidn(OIDNDevice d, const float* col, float* out, const float* alb, const float* nrm, int w, int h, bool hdr, int aux, bool clean, std::string& err) {
+  size_t n = (size_t)w * h * 12; OIDNBuffer bc = oidnNewBuffer(d, n), ba = nullptr, bn = nullptr;
+  if (!bc) { err = "Denoiser out of memory"; return false; }
+  oidnWriteBuffer(bc, 0, n, col); OIDNFilter f = oidnNewFilter(d, "RT"); const char* nm = aux == 1 ? "albedo" : aux == 2 ? "normal" : "color";
+  oidnSetFilterImage(f, nm, bc, OIDN_FORMAT_FLOAT3, w, h, 0, 0, 0);
+  if (alb && aux == 0) {
+    ba = oidnNewBuffer(d, n); oidnWriteBuffer(ba, 0, n, alb); oidnSetFilterImage(f, "albedo", ba, OIDN_FORMAT_FLOAT3, w, h, 0, 0, 0);
+    if (nrm) { bn = oidnNewBuffer(d, n); oidnWriteBuffer(bn, 0, n, nrm); oidnSetFilterImage(f, "normal", bn, OIDN_FORMAT_FLOAT3, w, h, 0, 0, 0); }
+  }
+  oidnSetFilterImage(f, "output", bc, OIDN_FORMAT_FLOAT3, w, h, 0, 0, 0);
+  if (aux == 0) { oidnSetFilterBool(f, "hdr", hdr); if (clean) oidnSetFilterBool(f, "cleanAux", true); }
+  oidnCommitFilter(f); oidnExecuteFilter(f);
+  const char* e = nullptr; bool ok = oidnGetDeviceError(d, &e) == OIDN_ERROR_NONE;
+  if (ok) oidnReadBuffer(bc, 0, n, out); else err = e ? e : "Denoiser error";
+  oidnReleaseFilter(f); oidnReleaseBuffer(bc); if (ba) oidnReleaseBuffer(ba); if (bn) oidnReleaseBuffer(bn);
+  return ok;
+}
+bool denoise(Image3& c, const Image3* a, const Image3* n, bool hdr, bool gpu, std::string& err) {
+  for (int t = gpu ? 0 : 1; t < 2; t++) {
+    OIDNDevice d = oidnDev(t == 0); if (!d) { err = "Cannot start the denoiser"; return false; }
+    if (runOidn(d, c.d.data(), c.d.data(), a ? a->d.data() : nullptr, n ? n->d.data() : nullptr, c.w, c.h, hdr, 0, true, err)) return true;
+  }
+  return false;
+}
+static void prefilter(Image3& a, int aux, bool gpu) {
+  std::string e;
+  for (int t = gpu ? 0 : 1; t < 2; t++) { OIDNDevice d = oidnDev(t == 0); if (d && runOidn(d, a.d.data(), a.d.data(), nullptr, nullptr, a.w, a.h, false, aux, false, e)) return; }
+}
+
+// 반짝이 점만 제거: 둘레 24칸에서 세 번째로 밝은 값보다 훨씬 밝은 점을 그 값으로 낮춘다. 나머지 화소는 그대로 둔다
+static void firefly(Image3& a) {
+  Image3 s = a; int w = a.w, h = a.h;
+  parallelFor(h, 8, [&](int y) { for (int x = 0; x < w; x++) {
+    float* o = &a.d[((size_t)y * w + x) * 3]; float m = std::max({o[0], o[1], o[2]}); if (m <= .02f) continue; float t[3] = {0, 0, 0};
+    for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) if (i || j) { int X = std::min(std::max(x + i, 0), w - 1), Y = std::min(std::max(y + j, 0), h - 1); const float* q = &s.d[((size_t)Y * w + X) * 3]; float v = std::max({q[0], q[1], q[2]}); if (v > t[0]) { t[2] = t[1]; t[1] = t[0]; t[0] = v; } else if (v > t[1]) { t[2] = t[1]; t[1] = v; } else if (v > t[2]) t[2] = v; }
+    float lim = t[2] * 1.5f + .02f; if (m > lim) for (int c = 0; c < 3; c++) o[c] *= lim / m; } });
+}
+// 채널들의 합이 최종 이미지와 같도록 맞춘다
+void fitSum(const std::vector<Image3*>& v, const Image3& sum) {
+  int n = (int)v.size(); for (auto i : v) if (i->d.size() != sum.d.size()) return; if (!n) return;
+  parallelFor(sum.h, 16, [&](int y) { for (size_t p = (size_t)y * sum.w * 3; p < (size_t)(y + 1) * sum.w * 3; p++) { float t = 0; for (auto i : v) t += i->d[p]; float q = sum.d[p]; if (t > 1e-6f) { float k = q / t; for (auto i : v) i->d[p] *= k; } else if (q > 0) for (auto i : v) i->d[p] = q / n; } });
+}
+void fitLights(RenderResult& r) { // 켜진 조명만 맞춘다. 렌더할 때 꺼져 있던 조명은 최종 그림에 없으므로 그대로 둔다
+  size_t n = r.lights.size(); if (!n || r.gain0.size() != n) return; for (auto& l : r.lights) if (l.d.size() != r.beauty.d.size()) return;
+  parallelFor(r.h, 16, [&](int y) { for (size_t p = (size_t)y * r.w * 3; p < (size_t)(y + 1) * r.w * 3; p++) { int c = p % 3; float t = 0, q = r.beauty.d[p]; int on = 0; for (size_t i = 0; i < n; i++) { float g = (&r.gain0[i].x)[c]; if (g > 0) { on++; t += r.lights[i].d[p] * g; } }
+    if (t > 1e-6f) { float k = q / t; for (size_t i = 0; i < n; i++) if ((&r.gain0[i].x)[c] > 0) r.lights[i].d[p] *= k; } else if (q > 0 && on) for (size_t i = 0; i < n; i++) { float g = (&r.gain0[i].x)[c]; if (g > 0) r.lights[i].d[p] = q / on / g; } } });
+}
+static void filterImg(Image3& i, int mode, const Image3& a, const Image3& n, bool gpu) {
+  if (mode == 1) { firefly(i); return; } if (mode != 2) return;
+  Image3 c = i; std::string e; if (!denoise(c, &a, &n, true, gpu, e)) { sgLog("Denoise failed: %s", e.c_str()); return; } for (auto& x : c.d) x = std::max(0.f, x); i = std::move(c);
+}
+std::shared_ptr<RenderResult> refilter(const RenderResult& r, int mode, bool channels) {
+  auto o = std::make_shared<RenderResult>(r); if (r.noisy.empty() || r.auxA.empty()) return o; bool keep = mode == r.dnMode, g = r.device.compare(0, 3, "GPU") == 0; Image3 a = r.auxA, n = r.auxN; if (mode == 2) { prefilter(a, 1, g); prefilter(n, 2, g); }
+  if (!keep) { o->beauty = r.noisy; filterImg(o->beauty, mode, a, n, g); if (r.dnMode < 2) for (auto& l : o->lights) filterImg(l, mode, a, n, g); o->uid = RenderResult::nextId(); fitLights(*o); }
+  if (!keep || !r.dnCh) { std::vector<Image3*> v; for (auto& e : o->elems) if (e.kind == EK_LIGHT) { if (e.raw.empty()) e.raw = e.img; else e.img = e.raw; if (channels) { filterImg(e.img, mode, a, n, g); v.push_back(&e.img); } } if (channels) fitSum(v, o->beauty); }
+  o->dnMode = mode; o->dnCh = channels; return o;
+}
+
+// ---------------------------------------------------------------- 50% 축소
+// 밝은 점 둘레의 링을 막으려고 밝기를 눌러 거른 뒤 되돌린다
+static void downscale(const Image3& in, int ss, bool sharp, bool hdr, Image3& out, float expo = 0) {
+  int w = in.w / ss, h = in.h / ss; out.init(w, h); std::vector<float> src; const float* s = in.d.data();
+  float g = 1; // 햇빛 장면처럼 밝기 값이 크면 누른 값이 모두 1에 붙어 윤곽이 하얗게 튄다. 장면의 평균 밝기를 기준으로 누른다
+  if (hdr) {
+    double lg = 0; size_t cn = 0; for (size_t i = 0; i + 2 < in.d.size(); i += 3 * 17) { float q = std::max({in.d[i], in.d[i + 1], in.d[i + 2]}); if (q > 1e-6f && q < 1e12f) { lg += log((double)q); cn++; } } if (cn) g = (float)(1 / exp(lg / cn)); if (expo > 0) g = std::min(g, 8 * expo); /* 검은 배경이 대부분이면 평균이 너무 낮아 화면에서 어두운 곳까지 눌려 윤곽이 계단진다. 화면의 흰색을 기준으로 막는다 */
+    src.resize((size_t)in.w * in.h * 4); // 빛 x 무게 3칸과 무게 1칸. 무게 = 1 / (1 + g x 밝기)
+    parallelFor(in.h, 16, [&](int y) { for (int x = 0; x < in.w; x++) { size_t p = (size_t)y * in.w + x; const float* q = &in.d[p * 3]; float m = 1 / (1 + g * std::max({q[0], q[1], q[2], 0.f})); for (int c = 0; c < 3; c++) src[p * 4 + c] = q[c] * m; src[p * 4 + 3] = m; } });
+    s = src.data();
+  }
+  std::vector<float> k; int r;
+  if (sharp) { // 포토샵의 "바이큐빅 선명하게"에 가까운 커널
+    r = 2 * ss; auto cr = [](float x) { x = fabsf(x); const float a = -.6f; return x < 1 ? (a + 2) * x * x * x - (a + 3) * x * x + 1 : x < 2 ? a * x * x * x - 5 * a * x * x + 8 * a * x - 4 * a : 0.f; };
+    float t = 0; for (int i = 0; i < 2 * r; i++) { float v = cr((i + .5f - r) / ss); k.push_back(v); t += v; }
+    for (auto& v : k) v /= t;
+  } else { r = ss / 2; k.assign(ss, 1.f / ss); }
+  int n = (int)k.size(), o0 = sharp ? ss / 2 - r : 0, C = hdr ? 4 : 3; std::vector<float> t((size_t)w * in.h * C);
+  parallelFor(in.h, 16, [&](int y) { for (int x = 0; x < w; x++) for (int c = 0; c < C; c++) {
+    float a = 0; for (int i = 0; i < n; i++) { int q = x * ss + o0 + i; q = q < 0 ? 0 : q >= in.w ? in.w - 1 : q; a += k[i] * s[((size_t)y * in.w + q) * C + c]; }
+    t[((size_t)y * w + x) * C + c] = a; } });
+  parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) {
+    float v[4]; for (int c = 0; c < C; c++) { float a = 0; for (int i = 0; i < n; i++) { int q = y * ss + o0 + i; q = q < 0 ? 0 : q >= in.h ? in.h - 1 : q; a += k[i] * t[((size_t)q * w + x) * C + c]; } v[c] = a; }
+    if (hdr) { // 무게의 합으로 나눈다. 눌린 밝기에서 거꾸로 구하면 아주 밝은 곳에서 화소마다 조금씩 다른 색이 큰 밝기 차이로 부풀어 검은 점이 생긴다
+      float a = std::max({v[0], v[1], v[2]}), m = v[3]; for (int c = 0; c < 3; c++) v[c] = std::max(0.f, v[c]);
+      if (sharp && a > 0 && !(m > 0 && a * g <= 4 * m)) { // 선명하게 거르면 아주 밝은 곳의 값이 넘친다. 둘레의 가장 밝은 값까지만 쓴다
+        float b = 4 / g; for (int j = std::max(0, y * ss - 1); j <= std::min(in.h - 1, y * ss + ss); j++) for (int i = std::max(0, x * ss - 1); i <= std::min(in.w - 1, x * ss + ss); i++) { const float* q = &in.d[((size_t)j * in.w + i) * 3]; b = std::max({b, q[0], q[1], q[2]}); }
+        if (!(m > 0 && a <= b * m)) m = a / b; }
+      for (int c = 0; c < 3; c++) v[c] = m > 0 ? v[c] / m : 0; }
+    for (int c = 0; c < 3; c++) out.d[((size_t)y * w + x) * 3 + c] = v[c]; } });
+}
+
+Backend* Engine::pick(int device, std::string& note) {
+  std::lock_guard<std::mutex> l(pmtx);
+  if (device != 2) {
+    if (!gpu && gpuWhy.empty()) gpu = makeGpuBackend(gpuWhy);
+    if (gpu) return gpu.get();
+    note = "GPU unavailable, rendering on CPU: " + gpuWhy;
+  }
+  if (!cpu) cpu = makeCpuBackend();
+  return cpu.get();
+}
+
+static void setGains(HScene& s, const RenderCallbacks& cb, std::vector<v3>* out) {
+  std::vector<v3> g; if (cb.gains) g = cb.gains(s.groups); g.resize(s.groups.size(), V(1)); if (out && g.size() == 1) g[0] = V(1); // 하나뿐인 조명을 끈 채 렌더하면 나중에 켤 수 없으므로 보정에서만 곱한다
+  s.k.useGain = 0; for (size_t i = 0; i < g.size() && i < SG_MAXG; i++) { s.k.gain[i * 3] = g[i].x; s.k.gain[i * 3 + 1] = g[i].y; s.k.gain[i * 3 + 2] = g[i].z; if (g[i].x != 1 || g[i].y != 1 || g[i].z != 1) s.k.useGain = 1; } if (out) *out = g; }
+static float logAvgGain(std::vector<float>& l) { if (l.size() <= 16) return 0; std::sort(l.begin(), l.end()); size_t a = l.size() / 10, z = l.size() * 95 / 100; double t = 0; for (size_t i = a; i < z; i++) t += log(l[i]); return (float)(.2 / exp(t / std::max<size_t>(1, z - a))); }
+float Engine::autoExpose(Backend* b, HScene& s) {
+  float want = s.cam.exposureMul <= 0 ? std::max(-s.cam.exposureMul, 1e-6f) : 0; int ug = s.k.useGain, bo = s.k.bgOverride; s.k.bgOverride = 0; /* 배경을 바꿔도 장면 밝기가 달라지지 않게 원래 배경으로 잰다 */ s.k.useGain = 0; // 조명을 끄거나 줄여도 노출은 그대로 둔다
+    int W0 = s.k.W, H0 = s.k.H; float q = 160.f / std::max(W0, H0); s.k.W = std::max(8, (int)(W0 * q)); s.k.H = std::max(8, (int)(H0 * q)); s.cam.exposureMul = s.k.cam.exposureMul = 1; s.k.clampMax = 0; float e = 1; std::string er;
+    if (b->load(s, er)) {
+      b->pass(nullptr, 32); std::vector<float4> v; std::vector<uint32_t> c; b->fetchCount(c); if (b->fetch(LY_BEAUTY, v)) { std::vector<float> l; for (size_t i = 0; i < v.size(); i++) if (c[i]) { float y = (.2126f * v[i].x + .7152f * v[i].y + .0722f * v[i].z) / c[i]; if (y > 1e-9f && std::isfinite(y)) l.push_back(y); }
+        if (l.size() > 16) { std::sort(l.begin(), l.end()); size_t a = l.size() / 10, z = l.size() * 95 / 100; double t = 0; for (size_t i = a; i < z; i++) t += log(l[i]); e = (float)(.2 / exp(t / std::max<size_t>(1, z - a))); } } }
+    s.k.bgOverride = bo; s.k.useGain = ug; s.k.W = W0; s.k.H = H0; s.cam.exposureMul = s.k.cam.exposureMul = std::max(1e-9f, std::min(1e9f, e * want)); s.k.clampMax = s.set.clampIndirect > 0 ? s.set.clampIndirect / s.cam.exposureMul : 0; sgLog("Auto exposure: %.4g", s.cam.exposureMul);
+    return s.cam.exposureMul; }
+bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::string& err) {
+  std::lock_guard<std::mutex> lock(mtx); auto t0 = Clock::now(); std::string note; Backend* b = pick(s.set.device, note); if (!note.empty()) sgLog("%s", note.c_str());
+  auto st = [&](float p, int spp, float nz, const char* m) { if (cb.status) cb.status({p, spp, nz, secs(t0), m}); };
+  auto stop = [&] { return cb.cancel && cb.cancel->load(); }; auto fin = [&] { return cb.finishNow && cb.finishNow->load(); };
+  st(0, 0, 100, "Uploading scene");
+  // 자동 노출: 작은 크기로 먼저 계산해 밝기의 로그 평균을 중간 회색에 맞춘다
+  if (s.cam.exposureMul <= 0) {
+    autoExpose(b, s);
+    if (cb.exposure) cb.exposure(s.cam.exposureMul);
+  }
+  setGains(s, cb, &r.gain0);
+  if (!b->load(s, err)) {
+    bool ok = false;
+    if (b->isGpu()) {
+      while (!ok && s.set.numGroups > 8) { s.capGroups(std::max(8, s.set.numGroups / 2)); sgLog("%s. Keeping %d separate lights", err.c_str(), s.set.numGroups - 1); setGains(s, cb, &r.gain0); ok = b->load(s, err); }
+      if (!ok && s.set.superSample > 1) {
+        sgLog("%s. Retrying without supersampling", err.c_str());
+        s.set.superSample = 1; s.k.W = s.set.width; s.k.H = s.set.height; s.set.noiseLimit *= .5f; std::string e2; ok = b->load(s, e2); if (!ok) err = e2;
+      }
+      if (!ok && s.set.device != 1) {
+        sgLog("GPU failed (%s). Rendering on CPU", err.c_str()); gpuLost(s); b = cpu.get(); ok = b->load(s, err);
+      }
+    }
+    if (!ok) return false;
+  }
+  sgLog("Device: %s, meshes %zu, instances %zu, lights %zu, setup %.2f s", b->name().c_str(), s.meshes.size(), s.insts.size(), s.lights.size(), secs(t0));
+
+  const int W = s.k.W, H = s.k.H, ss = std::max(1, s.set.superSample), w = s.set.width, h = s.set.height, tw = (W + 7) / 8, th = (H + 7) / 8;
+  std::vector<uint32_t> region, act; bool useList = false;
+  if (s.set.region[2] > s.set.region[0] && s.set.region[3] > s.set.region[1]) {
+    useList = true; int* R = s.set.region;
+    for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++) if (x * 8 < R[2] * ss && (x + 1) * 8 > R[0] * ss && y * 8 < R[3] * ss && (y + 1) * 8 > R[1] * ss) region.push_back(y * tw + x);
+    act = region;
+  }
+  int spp = 0, nextChk = 12, maxSpp = s.set.maxSpp > 0 ? s.set.maxSpp : 1 << 20; float noise = 100; double perSpp = 0, tPrev = -1e9;
+  std::vector<float> te; std::vector<float4> pv, pa, pn; auto tr = Clock::now(); int dm = s.set.denoise; bool dnOn = dm != 0, ai = dm == 2;
+  while (spp < maxSpp) {
+    if (stop()) { r.cancelled = true; break; }
+    if (fin()) break;
+    if (s.set.timeLimit > 0 && secs(tr) > s.set.timeLimit && spp >= 1) break;
+    float frac = useList ? (float)act.size() / (tw * th) : 1; double tgt = b->isGpu() ? .12 : .4;
+    int n = perSpp > 0 ? (int)std::max(1., std::min(64., tgt / std::max(perSpp * frac, 1e-6))) : 1; n = std::min({n, maxSpp - spp, std::max(1, nextChk - spp)});
+    auto a = Clock::now(); b->pass(useList ? &act : nullptr, n); double dt = secs(a) / n / std::max(frac, .01f); perSpp = perSpp > 0 ? perSpp * .5 + dt * .5 : dt; spp += n;
+    if (spp >= nextChk) { // 노이즈 측정과 적응 표본
+      nextChk = spp + std::max(8, spp / 4); b->tileError(te); double e = 0; size_t c = 0; float lim = s.set.noiseLimit * .01f;
+      auto all = [&](auto f) { if (!region.empty()) for (auto t : region) f(t); else for (uint32_t t = 0; t < te.size(); t++) f(t); };
+      all([&](uint32_t t) { e += te[t]; c++; }); noise = c ? (float)(e / c * 100) : 0;
+      if (s.set.noiseLimit > 0 && noise <= s.set.noiseLimit * (spp >= 32 ? 1.f : .4f)) break; // 표본이 적을 때는 드문 밝은 점을 놓치므로 더 엄격하게 본다
+      if (s.set.adaptive && spp >= 24) {
+        float lo = s.set.noiseLimit > 0 ? lim * .5f : (float)(e / std::max<size_t>(c, 1)) * .35f; std::vector<uint32_t> nw;
+        all([&](uint32_t t) {
+          int x = t % tw, y = t / tw; float m = te[t];
+          for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { int X = x + i, Y = y + j; if (X >= 0 && Y >= 0 && X < tw && Y < th) m = std::max(m, te[(size_t)Y * tw + X] * .7f); }
+          if (m > lo) nw.push_back(t); });
+        if (nw.empty()) break;
+        act.swap(nw); useList = true;
+      }
+    }
+    if (cb.preview && secs(tr) - tPrev > cb.previewInterval) {
+      bool dp = ai && cb.denoisePreview && b->isGpu(); b->preview(pv, dp ? &pa : nullptr, dp ? &pn : nullptr);
+      if (dp) {
+        Image3 c, A, N; auto cp = [&](Image3& o, const std::vector<float4>& v) { o.init(w, h); parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) { size_t p = (size_t)y * w + x; o.d[p * 3] = v[p].x; o.d[p * 3 + 1] = v[p].y; o.d[p * 3 + 2] = v[p].z; } }); };
+        cp(c, pv); cp(A, pa); cp(N, pn); std::string e;
+        if (runOidn(oidnDev(true), c.d.data(), c.d.data(), A.d.data(), N.d.data(), w, h, true, 0, false, e)) { float k = s.set.denoiseAmount; for (size_t p = 0; p < pv.size(); p++) { pv[p].x = mix(pv[p].x, c.d[p * 3], k); pv[p].y = mix(pv[p].y, c.d[p * 3 + 1], k); pv[p].z = mix(pv[p].z, c.d[p * 3 + 2], k); } }
+      }
+      cb.preview(w, h, pv); tPrev = secs(tr);
+    }
+    float pg = (float)spp / maxSpp; if (s.set.timeLimit > 0) pg = std::max(pg, (float)(secs(tr) / s.set.timeLimit)); if (s.set.noiseLimit > 0 && noise < 99) pg = std::max(pg, (s.set.noiseLimit * s.set.noiseLimit) / (noise * noise));
+    st(std::min(pg, .97f), spp, noise, "Rendering");
+  }
+  if (spp < 1) { err = "Canceled"; return false; }
+  double tRender = secs(tr); if (noise > 99) { b->tileError(te); double e = 0; for (float x : te) e += x; noise = te.empty() ? 0 : (float)(e / te.size() * 100); }
+  st(.97f, spp, noise, dnOn ? "Denoising and preparing channels" : "Preparing channels");
+
+  // ---- 층 모으기
+  bool g = b->isGpu(); std::vector<uint32_t> cnt; b->fetchCount(cnt); std::vector<float4> raw;
+  auto get = [&](int ly, Image3& o, std::vector<float>* aw) {
+    if (!b->fetch(ly, raw)) return false; o.init(W, H); if (aw) aw->resize(raw.size());
+    parallelFor(H, 16, [&](int y) { for (int x = 0; x < W; x++) { size_t p = (size_t)y * W + x; float k = cnt[p] ? 1.f / cnt[p] : 0; o.d[p * 3] = raw[p].x * k; o.d[p * 3 + 1] = raw[p].y * k; o.d[p * 3 + 2] = raw[p].z * k; if (aw) (*aw)[p] = raw[p].w * k; } });
+    return true; };
+  r.w = w; r.h = h; r.spp = spp; r.noise = noise; r.device = b->name(); r.exposureMul = s.cam.exposureMul; r.names = s.names; r.masks = s.masks; for (auto& m : s.mats) r.mtlName.push_back(m.name);
+  Image3 bt, al, nr; std::vector<float> aw; get(LY_BEAUTY, bt, &aw); get(LY_ALBEDO, al, nullptr); get(LY_NORMAL, nr, nullptr); bool sharp = s.set.sharpDownscale != 0;
+  auto ds = [&](const Image3& i, bool hdr, bool shp, Image3& o) { if (ss > 1) downscale(i, ss, shp, hdr, o, s.cam.exposureMul); else o = i; };
+  Image3 fa, fn; if (ai) { fa = al; fn = nr; prefilter(fa, 1, g); prefilter(fn, 2, g); }
+  auto dn = [&](Image3& i) { filterImg(i, dm, fa, fn, g); }; r.dnMode = dm; r.dnCh = dnOn && s.set.denoiseChannels;
+  if (!s.set.mtlPreview) { ds(bt, true, false, r.noisy); ds(al, false, false, r.auxA); ds(nr, false, false, r.auxN); }
+  if (dnOn) { dn(bt); ds(bt, true, sharp, r.beauty); } else if (s.set.mtlPreview) ds(bt, true, sharp, r.beauty); else r.beauty = r.noisy;
+  { Image3 a, o; a.init(W, H); for (size_t p = 0; p < aw.size(); p++) a.d[p * 3] = a.d[p * 3 + 1] = a.d[p * 3 + 2] = aw[p]; ds(a, false, false, o); r.alpha.resize((size_t)w * h); for (size_t p = 0; p < r.alpha.size(); p++) r.alpha[p] = o.d[p * 3]; }
+
+  if (!s.set.mtlPreview && !s.set.interactive && !stop()) {
+    static const char* ck[CH_COUNT][2] = {{"diffuse_direct", "Diffuse Direct"}, {"diffuse_gi", "Diffuse Indirect (GI)"}, {"specular", "Specular (Highlights)"}, {"reflection", "Reflection"}, {"refraction", "Refraction"}, {"translucency", "Translucency"}, {"sss", "Subsurface Scattering"}, {"emission", "Emission"}, {"background", "Background"}};
+    // 채널과 조명별 합계는 출력 해상도로 모여 있다. 표본 수로 나눈다
+    std::vector<float> c((size_t)w * h), q; Image3 la, ln; if (ai) { ds(fa, false, false, la); ds(fn, false, false, ln); }
+    parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) { float a = 0; for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) a += cnt[(size_t)(y * ss + j) * W + x * ss + i]; c[(size_t)y * w + x] = a > 0 ? 1 / a : 0; } });
+    auto sum = [&](Image3& o, bool& lit) { lit = false; o.init(w, h); if (q.size() != o.d.size()) return; std::atomic<bool> any{false}; parallelFor(h, 32, [&](int y) { bool z = false; for (size_t p = (size_t)y * w; p < (size_t)(y + 1) * w; p++) for (int k = 0; k < 3; k++) { float v = q[p * 3 + k] * c[p]; o.d[p * 3 + k] = v; z |= v > 0; } if (z) any = true; }); lit = any; };
+    std::vector<float> all; int at[PL_COUNT], np = planes(s.set, at); if (!b->fetchPlanes(all)) np = 0;
+    auto plane = [&](int k) { if (!np || at[k] < 0) return false; q.resize((size_t)w * h * 3); parallelFor(h, 32, [&](int y) { for (size_t p = (size_t)y * w; p < (size_t)(y + 1) * w; p++) memcpy(&q[p * 3], &all[(p * np + at[k]) * 3], 12); }); return true; };
+    // 채널마다 디노이즈한 값과 원래 값을 함께 둔다. 렌더가 끝난 뒤에도 세기를 바꿀 수 있다. 빠진 채널이 없으면 합을 최종 그림에 맞춘다
+    { bool full = true; std::vector<Element> v; for (int i = 0; i < CH_COUNT; i++) { Element x{ck[i][0], ck[i][1], EK_LIGHT, {}, {}}; bool lit; if (!plane(i)) { full = false; continue; } sum(x.img, lit); if (r.dnCh) { x.raw = x.img; if (lit) filterImg(x.img, dm, la, ln, g); } v.push_back(std::move(x)); }
+      if (full) { std::vector<Image3*> a, o; for (auto& x : v) { a.push_back(&x.img); if (r.dnCh) o.push_back(&x.raw); } fitSum(a, r.dnCh ? r.beauty : r.noisy); if (r.dnCh) fitSum(o, r.noisy); }
+      for (auto& x : v) r.elems.push_back(std::move(x)); }
+    if (plane(PL_SHADOW)) { // 그림자: 닿은 빛 ÷ 가리는 것이 없을 때의 빛. 1 = 그림자 없음
+      Image3 s2; bool lit; sum(s2, lit); Image3 t[2]; for (int k = 0; k < 2; k++) { t[k].init(w, h); for (size_t p = 0; p < t[k].d.size(); p++) t[k].d[p] = s2.d[p / 3 * 3 + k]; }
+      Element x{"shadow", "Shadow (white is lit)", EK_DATA, {}, {}}; x.img.init(w, h); auto ratio = [&] { parallelFor(h, 32, [&](int y) { for (size_t p = (size_t)y * w * 3; p < (size_t)(y + 1) * w * 3; p++) { float f = t[1].d[p]; x.img.d[p] = f * r.exposureMul > 1e-5f ? sat(t[0].d[p] / f) : 1; } }); };
+      if (lit && ai) { std::string er; for (int k = 0; k < 2; k++) { Image3 z = t[k]; if (denoise(z, &la, &ln, true, g, er)) { for (auto& f : z.d) f = std::max(0.f, f); t[k] = std::move(z); } } } ratio(); r.elems.push_back(std::move(x)); }
+    if (plane(PL_DIFCOLOR)) {
+      Element x{"diffuse_color", "Diffuse Color", EK_DATA, {}, {}}; bool lit; sum(x.img, lit); if (lit && ai) { std::string er; Image3 z = x.img; if (denoise(z, &la, &ln, false, g, er)) { for (auto& f : z.d) f = sat(f); x.img = std::move(z); } } r.elems.push_back(std::move(x));
+      if (s.set.elements & SGE_RAW) { if (s.set.elements & SGE_DIFFDIR) r.elems.push_back({"raw_light", "Raw Direct Light", EK_RAW, {}, {}}); if (s.set.elements & SGE_DIFFGI) r.elems.push_back({"raw_gi", "Raw Indirect Light (GI)", EK_RAW, {}, {}}); } }
+    if (s.set.elements & SGE_LIGHTMIX) { int n = lgCount(s.set); r.groups = s.groups; r.lights.resize(n);
+      for (int i = 0; i < n; i++) { bool lit; if (!b->fetchLight(i, q)) q.clear(); sum(r.lights[i], lit); if (lit && dnOn) filterImg(r.lights[i], dm, la, ln, g); }
+      fitLights(r); }
+    if (s.set.elements & SGE_ALBEDO) { Element e{"albedo", "Albedo", EK_DATA, {}}; ds(ai ? fa : al, false, false, e.img); r.elems.push_back(std::move(e)); }
+    if (s.set.elements & SGE_NORMAL) { Element e{"normal", "Normal", EK_DATA, {}}; ds(nr, false, false, e.img); for (auto& x : e.img.d) x = x * .5f + .5f; r.elems.push_back(std::move(e)); }
+    if (s.set.elements & (SGE_DEPTH | SGE_AO)) {
+      b->fetch(LY_EXTRA, raw); Image3 d, a; d.init(W, H); a.init(W, H); float mn = 1e30f, mx = 0;
+      for (size_t p = 0; p < raw.size(); p++) if (raw[p].z > 0) { float q = raw[p].y / raw[p].z; mn = std::min(mn, q); mx = std::max(mx, q); }
+      { std::vector<float> v; for (size_t p = 0; p < raw.size(); p += 97) if (raw[p].z > 0) v.push_back(raw[p].y / raw[p].z); if (!v.empty()) { std::sort(v.begin(), v.end()); mx = std::min(mx, v[v.size() * 98 / 100] * 1.1f); } }
+      parallelFor(H, 16, [&](int y) { for (int x = 0; x < W; x++) { size_t p = (size_t)y * W + x; float q = raw[p].z > 0 ? 1 - sat((raw[p].y / raw[p].z - mn) / fmax2(mx - mn, 1e-9f)) : 0, o = cnt[p] ? raw[p].x / cnt[p] : 1; for (int c = 0; c < 3; c++) { d.d[p * 3 + c] = q; a.d[p * 3 + c] = o; } } });
+      if (s.set.elements & SGE_DEPTH) { Element e{"depth", "Depth (near is bright)", EK_DATA, {}}; ds(d, false, false, e.img); r.elems.push_back(std::move(e)); }
+      if (s.set.elements & SGE_AO) { if (ai) { std::string er; Image3 c = a; if (denoise(c, &fa, &fn, false, g, er)) a = std::move(c); } Element e{"ao", "Ambient Occlusion", EK_DATA, {}}; ds(a, false, false, e.img); r.elems.push_back(std::move(e)); }
+    }
+    for (int m = 0; m < 2; m++) { // 물체·재질 ID를 덮은 비율과 함께 모은다(가장자리가 매끈한 마스크용)
+      std::vector<uint2> ids; if (!(s.set.elements & (m ? SGE_MTLID : SGE_OBJID))) continue; b->fetchIds(m == 1, ids); auto& o = m ? r.mtl : r.obj; o.resize((size_t)w * h);
+      parallelFor(h, 8, [&](int y) { for (int x = 0; x < w; x++) {
+        uint32_t I[16]; float F[16]; int n = 0; float tot = 0;
+        for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) {
+          const uint2* q = &ids[((size_t)(y * ss + j) * W + x * ss + i) * 4]; float c = 0; for (int k = 0; k < 4; k++) c += u2f(q[k].y); if (c <= 0) continue;
+          for (int k = 0; k < 4; k++) { float f = u2f(q[k].y) / c; if (f <= 0) continue; tot += f; int z = 0; for (; z < n; z++) if (I[z] == q[k].x) break; if (z == n) { if (n == 16) continue; I[n] = q[k].x; F[n++] = 0; } F[z] += f; } }
+        IdPix P{}; for (int k = 0; k < 4 && k < n; k++) { int bst = k; for (int z = k + 1; z < n; z++) if (F[z] > F[bst]) bst = z; std::swap(I[k], I[bst]); std::swap(F[k], F[bst]); P.id[k] = I[k]; P.w[k] = tot > 0 ? F[k] / tot : 0; }
+        o[(size_t)y * w + x] = P; } });
+    }
+    for (auto& I : s.insts) r.objIds.push_back({I.nodeId + 1, I.objName});
+  }
+  r.seconds = secs(t0); st(1, spp, noise, "Done"); sgLog("Done: %d spp, noise %.1f%%, render %.2f s, total %.2f s", spp, noise, tRender, r.seconds);
+  return true;
+}
+
+// ---------------------------------------------------------------- 마스크 레이어
+static void maskWho(const HScene& s, const HMask& m, int bit, Backend::MaskJob& j) {
+  std::vector<uint8_t> in; if (m.kind) { for (int i : m.ids) if (i >= 0 && i < (int)s.mats.size()) j.mtl[i] |= 1u << bit; return; }
+  for (int i : m.ids) if (i >= 0) { if (i >= (int)in.size()) in.resize(i + 1); in[i] = 1; } for (size_t i = 0; i < s.insts.size(); i++) { int n = s.insts[i].nodeId; if (s.insts[i].light < 0 && n >= 0 && n < (int)in.size() && in[n]) j.inst[i] |= 1u << bit; } }
+bool Engine::masks(HScene& s, const RenderResult& r, std::vector<HMask>& ms, const RenderCallbacks& cb, bool loaded, std::string& err) {
+  std::vector<std::pair<int, int>> todo; for (int i = 0; i < (int)ms.size(); i++) if (ms[i].pending()) for (int k = 0; k < 3; k++) if ((ms[i].fx & (MFX_SHADOW << k)) && !ms[i].img[k]) todo.push_back({i, k}); if (todo.empty()) return true; if (!r.w || r.alpha.size() != (size_t)r.w * r.h) { err = "No render result yet"; return false; }
+  std::lock_guard<std::mutex> lock(mtx); auto t0 = Clock::now(); std::string note; Backend* b = pick(s.set.device, note); if (!loaded && !b->load(s, err)) return false; const int w = r.w, h = r.h, N = b->isGpu() ? 128 : 48; size_t n = (size_t)w * h; int cap = MASK_CH, ss = std::max(1, s.k.W / std::max(1, w));
+  for (size_t at = 0; at < todo.size();) {
+    if (cb.cancel && cb.cancel->load()) { err = "Canceled"; return false; } Backend::MaskJob j; j.inst.assign(std::max<size_t>(1, s.insts.size()), 0); j.mtl.assign(std::max<size_t>(1, s.mats.size()), 0); j.w = w; j.h = h; j.ss = ss; std::vector<int> ly; size_t e = std::min(todo.size(), at + cap);
+    for (size_t q = at; q < e; q++) { int m = todo[q].first, l = (int)(std::find(ly.begin(), ly.end(), m) - ly.begin()); if (l == (int)ly.size()) { ly.push_back(m); maskWho(s, ms[m], l, j); } j.layer[j.n] = l; j.kind[j.n++] = todo[q].second; }
+    if (!b->maskBegin(j, err)) { if (cap > 1) { cap /= 2; err.clear(); continue; } return false; }
+    for (int k = 0; k < N; k += 8) { if (cb.cancel && cb.cancel->load()) break; b->maskPass(k, std::min(8, N - k)); if (cb.status) cb.status({std::min(.999f, (at + (e - at) * (k + 8.f) / N) / todo.size()), r.spp, r.noise, secs(t0), "Rendering masks"}); }
+    std::vector<float> acc; b->maskEnd(&acc); if (cb.cancel && cb.cancel->load()) { err = "Canceled"; return false; }
+    for (int c = 0; c < j.n; c++) { HMask& M = ms[todo[at + c].first]; const int kd = todo[at + c].second; auto out = std::make_shared<std::vector<uint8_t>>(n); std::vector<float> v(n); const float* A = acc.data();
+      if (kd == MK_SHADOW) {
+        double t = 0; size_t z = 0; for (size_t p = 0; p < n; p++) { float u = A[(p * j.n + c) * 2 + 1]; if (u > 0) { t += u; z++; } } float eps = z ? (float)(t / z) * .01f : 1; for (size_t p = 0; p < n; p++) { const float* q = A + (p * j.n + c) * 2; v[p] = sat(q[0] / (q[1] + eps)); }
+        if (r.auxA.w == w && r.auxN.w == w && !r.auxA.empty()) { Image3 q; q.init(w, h); for (size_t p = 0; p < n; p++) q.d[p * 3] = q.d[p * 3 + 1] = q.d[p * 3 + 2] = v[p]; std::string er; if (denoise(q, &r.auxA, &r.auxN, false, b->isGpu(), er)) for (size_t p = 0; p < n; p++) v[p] = sat(q.d[p * 3]); }
+        std::vector<float> own; HMask o = M; o.fx = MFX_OBJECT; maskImage(r, o, own); for (size_t p = 0; p < n; p++) v[p] = sat((v[p] - .03f) / .97f) * sat(r.alpha[p] - own[p]); } // 아주 옅은 그림자는 검정으로 두고, 물체와 배경 자리는 뺀다
+      else for (size_t p = 0; p < n; p++) v[p] = sat(A[(p * j.n + c) * 2] / N);
+      for (size_t p = 0; p < n; p++) (*out)[p] = (uint8_t)(v[p] * 255 + .5f); M.img[kd] = out; }
+    at = e; }
+  sgLog("Masks: %d images, %.2f s", (int)todo.size(), secs(t0)); return true;
+}
+
+void Engine::gpuLost(HScene& s) { gpu.reset(); for (auto& m : s.meshes) m->gpu.reset(); for (auto& m : s.images) m->gpu.reset(); if (!cpu) cpu = makeCpuBackend(); }
+// ---------------------------------------------------------------- 실시간 렌더
+bool Engine::live(const std::function<int(std::shared_ptr<HScene>&, SgCamera&)>& poll, const RenderCallbacks& cb, const std::function<int()>& maxSide, std::string& err) {
+  std::lock_guard<std::mutex> lock(mtx); std::shared_ptr<HScene> s, ns; SgCamera nc{}; Backend* b = nullptr; int spp = 0, w = 0, h = 0, fw = 0, fh = 0, lastSide = -1; double perSpp = 0, tShow = 0; float noise = 100, gain = 0, want = 0; bool idle = false, rg = false; std::vector<uint32_t> tiles; std::vector<float> te; std::vector<float4> pv, pa, pn; auto tr = Clock::now();
+  auto stop = [&] { return cb.cancel && cb.cancel->load(); }; auto show = [&](const char* m) { if (cb.status) cb.status({std::min(1.f, spp / 1024.f), spp, noise, secs(tr), m}); };
+  while (!stop()) {
+    int k = poll(ns, nc), side = maxSide(); if (s && side != lastSide && k < 2) { ns = s; k = 2; }
+    if (k == 2) {
+      auto t0 = Clock::now(); bool same = ns == s; s = ns; ns.reset(); lastSide = side; if (!same) { fw = s->set.width; fh = s->set.height; } auto& t = s->set; float q = std::min(1.f, side / (float)std::max(fw, fh)); t.width = std::max(16, (int)(fw * q + .5f)); t.height = std::max(16, (int)(fh * q + .5f)); t.superSample = 1; t.elements = 0; t.mtlPreview = 0;
+      if (same && want > 0) s->cam.exposureMul = -want; s->k_dirty(); s->k.cam = s->cam; want = s->cam.exposureMul <= 0 ? std::max(-s->cam.exposureMul, 1e-6f) : 0; std::string note; b = pick(t.device, note); if (!note.empty()) { static bool said = false; if (!said) sgLog("%s", note.c_str()); said = true; }
+      if (want > 0) { if (gain <= 0) { autoExpose(b, *s); gain = s->cam.exposureMul / want; } else { s->cam.exposureMul = s->k.cam.exposureMul = gain * want; s->k.clampMax = t.clampIndirect > 0 ? t.clampIndirect / s->cam.exposureMul : 0; } } else gain = 0;
+      setGains(*s, cb, nullptr); if (!b->load(*s, err)) { if (!b->isGpu() || t.device == 1) return false; sgLog("GPU failed (%s). Rendering on CPU", err.c_str()); gpuLost(*s); b = cpu.get(); if (!b->load(*s, err)) return false; err.clear(); }
+      w = t.width; h = t.height; rg = false; tiles.clear(); if (t.region[2] > t.region[0] && t.region[3] > t.region[1]) { rg = true; int tw = (w + 7) / 8, th = (h + 7) / 8; for (int y = 0; y < th; y++) for (int x = 0; x < tw; x++) if (x * 8 < t.region[2] * q && (x + 1) * 8 > t.region[0] * q && y * 8 < t.region[3] * q && (y + 1) * 8 > t.region[1] * q) tiles.push_back(y * tw + x); }
+      if (secs(t0) > .5) sgLog("Real-time scene update: %.2f s", secs(t0)); }
+    else if (k == 1 && s) { float e = s->cam.exposureMul; s->cam = nc; want = nc.exposureMul <= 0 ? std::max(-nc.exposureMul, 1e-6f) : 0; if (want > 0) s->cam.exposureMul = gain > 0 ? gain * want : e; s->k.cam = s->cam; s->k.clampMax = s->set.clampIndirect > 0 ? s->set.clampIndirect / s->cam.exposureMul : 0; b->updateCamera(*s); }
+    else if (k == 3 && s) { setGains(*s, cb, nullptr); b->updateCamera(*s); }
+    if (k) { spp = 0; noise = 100; idle = false; tr = Clock::now(); tShow = -1; }
+    if (!s || idle) { std::this_thread::sleep_for(std::chrono::milliseconds(8)); continue; }
+    double tgt = spp < 8 ? .02 : spp < 64 ? .04 : .08; int n = perSpp > 0 ? (int)std::max(1., std::min(32., tgt / perSpp)) : 1; auto a = Clock::now(); b->pass(rg ? &tiles : nullptr, n); double dt = secs(a) / n; perSpp = perSpp > 0 ? perSpp * .6 + dt * .4 : dt; bool first = spp == 0; spp += n;
+    if (spp >= 16 && (spp - n) / 64 != spp / 64) { b->tileError(te); double e = 0; size_t c = 0; if (rg) for (auto t : tiles) { e += te[t]; c++; } else for (float x : te) { e += x; c++; } noise = c ? (float)(e / c * 100) : 0; }
+    if (spp >= 4096 || (spp >= 128 && noise < 1)) idle = true;
+    double now = secs(tr), gap = now < 1 ? .06 : now < 5 ? .15 : .35; if (!first && !idle && now - tShow < gap) continue;
+    bool dp = s->set.denoise == 2 && cb.denoisePreview && b->isGpu(); b->preview(pv, dp ? &pa : nullptr, dp ? &pn : nullptr);
+    if (want > 0 && spp >= 4 && !s->k.useGain && !s->k.bgOverride /* 따로 정한 배경은 노출을 바꾸지 않는다 */) { std::vector<float> l; for (size_t i = 0; i < pv.size(); i += 7) { float y = .2126f * pv[i].x + .7152f * pv[i].y + .0722f * pv[i].z; if (y > 1e-9f && std::isfinite(y)) l.push_back(y); } float g = logAvgGain(l); if (g > 0) { g = std::max(1e-9f, std::min(1e9f, g)); gain = gain > 0 ? exp(log(gain) * .6f + log(g) * .4f) : g; s->cam.exposureMul = gain * want; } } // 화면을 옮기면 밝기도 부드럽게 따라간다
+    if (dp) { Image3 c, A, N; auto cp = [&](Image3& o, const std::vector<float4>& v) { o.init(w, h); parallelFor(h, 32, [&](int y) { for (int x = 0; x < w; x++) { size_t p = (size_t)y * w + x; o.d[p * 3] = v[p].x; o.d[p * 3 + 1] = v[p].y; o.d[p * 3 + 2] = v[p].z; } }); }; cp(c, pv); cp(A, pa); cp(N, pn); std::string e; if (runOidn(oidnDev(true), c.d.data(), c.d.data(), A.d.data(), N.d.data(), w, h, true, 0, false, e)) { float m = s->set.denoiseAmount; for (size_t p = 0; p < pv.size(); p++) { pv[p].x = mix(pv[p].x, c.d[p * 3], m); pv[p].y = mix(pv[p].y, c.d[p * 3 + 1], m); pv[p].z = mix(pv[p].z, c.d[p * 3 + 2], m); } } }
+    if (cb.exposure) cb.exposure(s->cam.exposureMul); if (cb.preview) cb.preview(w, h, pv); tShow = secs(tr); show(idle ? "Real-time (converged)" : "Real-time"); }
+  return true; }

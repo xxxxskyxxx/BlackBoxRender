@@ -1,0 +1,546 @@
+대기 중	Idle
+최종 이미지	Final Image
+디노이즈 전	Before Denoise
+조명: 	Light:
+물체 ID	Object ID
+재질 ID	Material ID
+알파	Alpha
+마스크: 	Mask:
+디노이즈를 적용하는 중입니다	Applying denoise
+디노이즈를 적용했습니다(%.1f초)	Denoise applied (%.1f s)
+저장했습니다: 	Saved:
+개 파일)	 files)
+저장 실패: 	Save failed:
+취소됨	Canceled
+완료	Done
+오류	Error
+플러그인과 렌더 엔진의 버전이 다릅니다. SkyGI를 다시 설치해 주세요	The plugin and the render engine are different versions. Please reinstall SkyGI
+장면 메모리를 열 수 없습니다	Cannot open the scene memory
+캐시	Cache
+장면 올리는 중	Uploading scene
+렌더 실패	Render failed
+저장 중	Saving
+결과 메모리를 만들 수 없습니다	Cannot create the result memory
+알 수 없는 명령	Unknown command
+파이프를 만들 수 없습니다(%lu)	Cannot create the pipe (%lu)
+기본값으로 되돌리기	Reset to default
+읽을 수 없는 LUT 파일입니다(.cube, .3dl 지원)	This LUT file cannot be read (.cube and .3dl are supported)
+사용 안 함	None
+ (파일 없음)	 (file missing)
+LUT 파일 불러오기...	Load LUT File...
+LUT 파일(*.cube, *.3dl)\0*.cube;*.3dl\0	LUT files (*.cube, *.3dl)\0*.cube;*.3dl\0
+LUT 폴더 열기	Open LUT Folder
+LUT 세기	LUT Amount
+로그 입력 LUT(필름용)	Log-input LUT (film)
+필름 느낌을 내는 LUT 중 로그(Log, Cineon) 입력용으로 만든 파일이면 켜세요.\n켜면 LUT이 톤매핑을 대신합니다. 색이 뿌옇거나 너무 진하면 이 설정을 바꿔 보세요.	Turn this on for film LUTs made for log (Log, Cineon) input.\nThe LUT then replaces tone mapping. If colors look washed out or too strong, try switching this.
+끔	Off
+반짝이 점만 제거	Remove Fireflies Only
+AI 디노이즈(Intel)	AI Denoise (Intel)
+방식	Mode
+렌더가 끝난 뒤에 바꿔도 다시 렌더하지 않고 적용합니다	You can change this after rendering without rendering again
+세기	Intensity
+main.cpp|세기	Amount
+낮추면 원래 질감이 더 남고, 높이면 더 매끈해집니다	Lower keeps more of the original texture, higher is smoother
+채널 이미지에도 적용	Apply to channels too
+렌더하는 동안에도 적용	Apply while rendering
+진행 중인 화면도 매끈하게 보여 줍니다(GPU)	Shows a smooth preview during rendering (GPU)
+기본	Default
+밝은 실내	Bright Interior
+선명한 건축	Crisp Architecture
+부드러운 필름	Soft Film
+따뜻한 저녁	Warm Evening
+영화(ACES)	Cinematic (ACES)
+여기서 끝내기	Finish Now
+지금까지 계산한 결과로 디노이즈하고 마칩니다	Denoises what has been rendered so far and finishes
+취소	Cancel
+다시 렌더	Render Again
+렌더 실패: 	Render failed:
+마지막으로 받은 장면을 지금 설정으로 다시 계산합니다.\n장면을 고쳤다면 3ds Max에서 렌더하세요.	Renders the last received scene again with the current settings.\nIf you changed the scene, render from 3ds Max.
+저장...	Save...
+렌더링 중	Rendering
+화면 맞춤	Fit
+영역 렌더	Region
+켠 뒤 그림 위를 드래그하면 그 부분만 렌더합니다	Turn on, then drag over the image to render only that part
+비교 시작	Compare
+지금 그림을 왼쪽에 붙잡아 두고, 바뀌는 그림과 나란히 비교합니다	Keeps the current image on the left to compare with the changing image
+비교 끝	End Compare
+%s  %d표본  노이즈 %.1f%%  %.1f초	%s  %d samples  Noise %.1f%%  %.1f s
+오류: %s	Error: %s
+%d x %d  %d표본  노이즈 %.1f%%  %.1f초	%d x %d  %d samples  Noise %.1f%%  %.1f s
+3ds Max에서 렌더하면 여기에 나타납니다	Render from 3ds Max and the image appears here
+이전	Before
+현재	Current
+(%d, %d)  R %.3f  G %.3f  B %.3f   물체: %s   재질: %s   %d%%	(%d, %d)  R %.3f  G %.3f  B %.3f   Object: %s   Material: %s   %d%%
+3ds Max의 렌더러를 SkyGI로 바꾸고 렌더 버튼을 누르세요	Set the 3ds Max renderer to SkyGI and press Render
+보정	Post
+프리셋	Presets
+지금 값을 프리셋으로 저장...	Save Current as Preset...
+SkyGI 보정 프리셋\0*.skypost\0	SkyGI post preset\0*.skypost\0
+\\presets\\새 프리셋.skypost	\\presets\\New Preset.skypost
+프리셋을 저장했습니다	Preset saved
+프리셋을 저장하지 못했습니다	Could not save the preset
+프리셋 불러오기...	Load Preset...
+프리셋 파일을 읽을 수 없습니다	Cannot read the preset file
+모두 기본값	Reset All
+노출과 톤	Exposure and Tone
+노출(EV)	Exposure (EV)
+없음	None
+하이라이트 압축	Highlight Compress
+필름	Filmic
+톤매핑	Tone Mapping
+창가처럼 밝은 곳이 하얗게 날아가는 것을 막습니다	Keeps bright areas such as windows from burning out
+대비	Contrast
+밝기	Brightness
+감마	Gamma
+그림자 밝게	Lift Shadows
+흰색 범위	Whites
+검은색 범위	Blacks
+필름 하이라이트	Film Highlights
+필름 그림자	Film Shadows
+카메라 노출 쓰기	Use Camera Exposure
+디노이즈	Denoise
+색	Color
+색온도(K)	White Balance (K)
+초록-자홍	Green-Magenta
+채도	Saturation
+생동감	Vibrance
+색 균형	Color Balance
+어두운 곳	Shadows
+중간	Midtones
+밝은 곳	Highlights
+되돌리기	Reset
+커브	Curves
+렌즈 효과	Lens Effects
+블룸	Bloom
+블룸 크기	Bloom Size
+빛줄기	Glare
+시작 밝기	Threshold
+이보다 밝은 부분만 번지게 합니다	Only areas brighter than this will glow
+줄기 수	Rays
+줄기 각도	Ray Angle
+비네트	Vignette
+색수차	Chromatic Aberr.
+마무리	Finishing
+선명하게	Sharpen
+선명 반지름	Sharpen Radius
+필름 입자	Film Grain
+조명	Lights
+렌더가 끝나면 조명별 밝기와 색을 다시 렌더하지 않고 바꿀 수 있습니다.	After rendering, you can change each light's brightness and color without rendering again.
+조명 그룹이 하나입니다. 3ds Max의 조명에서 그룹 번호를 다르게 주면 따로 조절할 수 있습니다.	There is only one light group. Give lights different group numbers in 3ds Max to adjust them separately.
+다시 렌더하지 않고 조명마다 밝기와 색을 바꿉니다.	Change the brightness and color of each light without rendering again.
+누르면 끕니다	Click to turn off
+누르면 켭니다	Click to turn on
+%s\n두 번 누르면 1배로 돌아갑니다	%s\nDouble-click to reset to 1x
+%.2f배	%.2fx
+빛 색	Light color
+전체	All
+단독	Solo
+모든 조명 다시 켜기	Turn all lights back on
+이 조명만 보기	Show only this light
+모두 처음으로	Reset All Lights
+채널·마스크	Channels
+보기	View
+아직 렌더 결과가 없습니다	No render result yet
+마스크 만들기	Create Mask
+켜고 그림에서 물체를 클릭하면 선택됩니다. 여러 개를 골라 마스크 하나로 묶을 수 있습니다.	Turn on, then click objects in the image to select them. You can combine several into one mask.
+클릭으로 고르기	Pick by Click
+재질 단위	By Material
+물체 단위	By Object
+마스크 1	Mask 1
+마스크 이름	Mask name
+마스크 추가	Add Mask
+마스크 %d	Mask %d
+선택 지우기	Clear Selection
+마스크 목록	Masks
+%s (%s %zu개)	%s (%s: %zu)
+재질	Materials
+물체	Objects
+삭제	Delete
+저장	Save
+파일 형식	File Formats
+PNG 이미지들	PNG images
+최종 이미지와 채널, 마스크를 각각 PNG로 저장합니다	Saves the final image, channels and masks as separate PNG files
+PSD 파일 하나(모든 레이어 포함)	One PSD file (all layers)
+EXR(보정 전 원본 값)	EXR (raw values before post)
+16비트로 저장	Save as 16-bit
+자동 마스크	Automatic Masks
+재질마다 마스크	One mask per material
+물체마다 마스크	One mask per object
+최대 개수	Max count
+저장 이름(형식은 왼쪽 선택을 따름)\0*.*\0	File name (formats follow the options)\0*.*\0
+저장 중입니다...	Saving...
+저장 중...	Saving...
+모두 저장...	Save All...
+최종 이미지만 PNG로...	Final Image Only (PNG)...
+저장 폴더 열기	Open Save Folder
+설정	Settings
+다시 렌더할 때	For Render Again
+목표 노이즈(%)	Target Noise (%)
+낮을수록 깨끗하고 오래 걸립니다	Lower is cleaner but slower
+1배(빠른 확인)	1x (quick check)
+2배 계산 후 50% 축소	2x, then reduce to 50%
+3배(아주 고운 무늬)	3x (very fine patterns)
+해상도 방식	Supersampling
+최대 표본	Max Samples
+창	Window
+렌더를 시작하면 창 띄우기	Show window when rendering starts
+항상 위에	Always on top
+기록	Log
+SkyGI 렌더 창	SkyGI Render Window
+Direct3D 11을 시작할 수 없습니다.	Cannot start Direct3D 11.
+파일을 열 수 없습니다: 	Cannot open the file:
+장면 오류: %s\n	Scene error: %s\n
+렌더 오류: %s\n	Render error: %s\n
+성공	OK
+실패	failed
+저장 %zu개 %s\n	Saved %zu files %s\n
+Embree 초기화 실패	Embree initialization failed
+GPU 디노이저를 쓸 수 없어 CPU로 바꿉니다: %s	GPU denoiser unavailable, switching to CPU: %s
+디노이저 메모리 부족	Denoiser out of memory
+디노이저 오류	Denoiser error
+디노이저를 시작할 수 없습니다	Cannot start the denoiser
+디노이즈 실패: %s	Denoise failed: %s
+GPU를 쓸 수 없어 CPU로 계산합니다: 	GPU unavailable, rendering on CPU:
+자동 노출: %.4g	Auto exposure: %.4g
+%s. 두 배 해상도를 끄고 다시 시도합니다	%s. Retrying without supersampling
+GPU 실패(%s). CPU로 계산합니다	GPU failed (%s). Rendering on CPU
+장치: %s, 메시 %zu, 인스턴스 %zu, 조명 %zu, 준비 %.2f초	Device: %s, meshes %zu, instances %zu, lights %zu, setup %.2f s
+취소했습니다	Canceled
+디노이즈와 채널 정리 중	Denoising and preparing channels
+채널 정리 중	Preparing channels
+확산 직접광	Diffuse Direct
+확산 간접광(GI)	Diffuse Indirect (GI)
+반사	Reflection
+굴절	Refraction
+반투과	Translucency
+발광과 배경	Emission and Background
+조명 그룹 	Light Group
+재질 색	Albedo
+법선	Normal
+깊이(가까울수록 밝음)	Depth (near is bright)
+앰비언트 오클루전	Ambient Occlusion
+완료: %d spp, 노이즈 %.1f%%, 렌더 %.2f초, 전체 %.2f초	Done: %d spp, noise %.1f%%, render %.2f s, total %.2f s
+CUDA 오류	CUDA error
+NVIDIA 드라이버가 없습니다	NVIDIA driver not found
+CUDA 장치가 없습니다	No CUDA device
+그래픽 드라이버가 오래됐습니다(555 이상 필요)	The graphics driver is too old (555 or newer required)
+skygi_kernels.optixir 파일이 없습니다	skygi_kernels.optixir is missing
+커널 컴파일 실패: 	Kernel compilation failed:
+GPU 메모리가 부족해 텍스처를 1/%d 크기로 올립니다	Low GPU memory, uploading textures at 1/%d size
+GPU 메모리가 부족합니다	Not enough GPU memory
+PSD는 한 변 30,000픽셀까지만 저장할 수 있습니다	PSD supports up to 30,000 pixels per side
+PSD가 2GB를 넘습니다. 8비트로 바꾸거나 채널 수를 줄여 주세요	The PSD exceeds 2 GB. Switch to 8-bit or reduce the channels
+PSD 파일을 만들 수 없습니다	Cannot create the PSD file
+PSD를 쓰는 중 오류가 났습니다(디스크 공간 확인)	Error while writing the PSD (check disk space)
+물체 ID (object_id)	Object ID (object_id)
+재질 ID (material_id)	Material ID (material_id)
+개를 저장하지 못했습니다	 files could not be saved
+마스크	Masks
+채널	Channels
+알파 (alpha)	Alpha (alpha)
+EXR을 저장하지 못했습니다	Could not save the EXR
+장면 파일 형식이 아닙니다	Not a SkyGI scene file
+플러그인과 엔진의 버전이 다릅니다. 다시 설치해 주세요	The plugin and engine versions differ. Please reinstall
+장면 데이터가 잘렸습니다	The scene data is truncated
+메시 데이터 오류	Mesh data error
+메시 캐시가 맞지 않습니다	Mesh cache mismatch
+메시 데이터 크기 오류	Mesh data size error
+메시 인덱스 오류	Mesh index error
+이미지 데이터 오류	Image data error
+이미지 캐시가 맞지 않습니다	Image cache mismatch
+이미지 크기 오류	Image size error
+인스턴스의 메시 번호 오류	Instance mesh index error
+재질 표 범위 오류	Material table range error
+SkyGI.exe를 찾을 수 없습니다. SkyGI를 다시 설치해 주세요	SkyGI.exe was not found. Please reinstall SkyGI
+렌더 엔진을 실행할 수 없습니다(오류 	Cannot start the render engine (error
+렌더 엔진이 응답하지 않습니다	The render engine is not responding
+렌더 엔진에 연결할 수 없습니다	Cannot connect to the render engine
+렌더 엔진에 장면을 보내지 못했습니다	Could not send the scene to the render engine
+렌더 엔진이 중간에 꺼졌습니다	The render engine stopped unexpectedly
+결과를 받지 못했습니다	Could not receive the result
+작업 스레드를 만들 수 없습니다	Cannot create the worker thread
+파일을 열 수 없습니다	cannot open the file
+Corona 프록시 파일이 아닙니다	not a Corona proxy file
+머리말을 해석할 수 없습니다	cannot read the header
+지원하지 않는 판이거나 파일이 손상되었습니다	unsupported version or damaged file
+SkyMtl로 바꾸기	Convert to SkyMtl
+SkyGILight로 바꾸기	Convert to SkyGILight
+기본값으로 읽은 재질: 	Materials read with default values:
+재질 없음	No Material
+UV 채널을 셋 이상 쓰는 재질: 	Materials using three or more UV channels:
+V-Ray 프록시 %s: 면 %d	V-Ray proxy %s: %d faces
+프록시 파일이 없습니다: 	Missing proxy file:
+프록시를 읽지 못했습니다(	Could not read the proxy (
+V-Ray가 없어 읽지 못한 프록시: 	Proxies not read because V-Ray is missing:
+지원하지 않는 프록시 형식: 	Unsupported proxy format:
+데칼은 그리지 않습니다: 	Decals are not rendered:
+플러그인이 없어 읽지 못한 물체: 	Objects not read because their plugin is missing:
+환경 맵을 읽지 못했습니다	Could not read the environment map
+읽지 못한 조명: 	Lights not read:
+해는 하나만 계산합니다: 	Only one sun is used:
+(하늘)	(sky)
+환경 조명은 하나만 계산합니다: 	Only one environment light is used:
+IES 파일을 읽지 못했습니다: 	Could not read the IES file:
+조명이 없어 기본 조명을 썼습니다	No lights in the scene, default lighting was used
+카메라: 노드 %s, vp %d, tan %.3f, x(%.2f %.2f %.2f) z(%.2f %.2f %.2f) 위치(%.1f %.1f %.1f)	Camera: node %s, vp %d, tan %.3f, x(%.2f %.2f %.2f) z(%.2f %.2f %.2f) pos(%.1f %.1f %.1f)
+카메라에 노출 값이 없어 자동 노출을 썼습니다	The camera has no exposure values, auto exposure was used
+그룹 	Group
+장면 읽는 중	Reading scene
+그릴 물체가 없습니다	Nothing to render
+ (견본 	 (preview nodes
+, 종류 	, type
+그림 읽는 중	Reading images
+읽지 못한 그림: 	Images not read:
+장면 보내는 중	Sending scene
+장면을 담을 메모리가 부족합니다	Not enough memory for the scene
+메모리가 부족합니다	Not enough memory
+장면을 읽다가 오류가 났습니다: 	Error while reading the scene:
+SkyGI 1.0 렌더러	SkyGI 1.0 Renderer
+벽 페인트(무광)	Wall Paint (matte)
+페인트(반광)	Paint (satin)
+유광 도장(하이글로시)	High Gloss Lacquer
+나무(무광 마감)	Wood (matte finish)
+나무(유광 바니시)	Wood (gloss varnish)
+마루 바닥	Wood Floor
+도기 타일(유광)	Ceramic Tile (gloss)
+대리석(연마)	Marble (polished)
+콘크리트	Concrete
+벽돌	Brick
+유리(투명)	Glass (clear)
+창유리(얇은 유리)	Window Glass (thin)
+서리 유리	Frosted Glass
+색유리	Colored Glass
+물	Water
+거울	Mirror
+크롬	Chrome
+스테인리스(헤어라인)	Stainless Steel (brushed)
+알루미늄(무광)	Aluminum (matte)
+금	Gold
+황동	Brass
+구리	Copper
+검은 금속(분체 도장)	Black Metal (powder coat)
+플라스틱(유광)	Plastic (gloss)
+플라스틱(무광)	Plastic (matte)
+고무	Rubber
+천(면, 리넨)	Fabric (cotton, linen)
+벨벳	Velvet
+가죽	Leather
+얇은 커튼	Sheer Curtain
+나뭇잎	Leaf
+종이, 전등갓	Paper, Lampshade
+자동차 도장	Car Paint
+발광(조명 판)	Emissive (light panel)
+고르면 값이 채워집니다	Pick one to fill in the values
+SkyMtl 빠른 재질	SkyMtl Quick Material
+겹칠 재질 %d	Layer Material %d
+IES 배광 파일 (*.ies)\0*.ies\0모든 파일\0*.*\0	IES photometric files (*.ies)\0*.ies\0All files\0*.*\0
+물체 	Objects:
+개
+마스크 비우기	Clear Mask
+마스크에 넣을 물체	Objects for the Mask
+넣기	Add
+마스크에 넣기	Add to Mask
+ 외 	 and
+미리보기(가장 빠름)	Preview (fastest)
+초안	Draft
+기본(추천): 두 배 크기로 계산해 50% 축소	Default (recommended): render 2x, reduce to 50%
+고품질	High Quality
+최고 품질	Best Quality
+디노이즈 없이 끝까지	Full Render without Denoise
+품질 고르기...	Choose quality...
+렌더 결과를 저장할 폴더	Folder for saved renders
+장면의 V-Ray, Corona, 3ds Max 재질을 모두 SkyMtl로 바꿉니다.\n바꾸지 않아도 그대로 렌더할 수 있습니다. 실행 취소(Ctrl+Z)로 되돌릴 수 있습니다.	Converts all V-Ray, Corona and 3ds Max materials in the scene to SkyMtl.\nThe scene also renders without converting. You can undo this with Ctrl+Z.
+재질 	Materials:
+개를 바꿨습니다	 converted
+장면의 조명을 모두 SkyGILight와 SkyGISun으로 바꿉니다. 실행 취소(Ctrl+Z)로 되돌릴 수 있습니다.	Converts all lights in the scene to SkyGILight and SkyGISun. You can undo this with Ctrl+Z.
+조명 	Lights:
+장면 읽기 %.2f초: 물체 %d, 메시 %d, 재질 %d, 그림 %d, 조명 %d, %.1f MB	Scene read in %.2f s: objects %d, meshes %d, materials %d, images %d, lights %d, %.1f MB
+SkyGI  %s  표본 %d  노이즈 %.1f%%	SkyGI  %s  Samples %d  Noise %.1f%%
+렌더하지 못했습니다	The render failed
+완료: %d 표본, 노이즈 %.1f%%, %.2f초%s	Done: %d samples, noise %.1f%%, %.2f s%s
+ (중간에 멈춤)	 (stopped early)
+그림 파일이 없습니다: 	Missing image file:
+계산할 수 없는 맵: 	Maps that cannot be evaluated:
+해석할 수 없는 맵(플러그인 없음)	Maps not read (plugin missing)
+CONTROL "없음",{e},"CustButton",WS_TABSTOP,{bx},{y},{bw},11	CONTROL "None",{e},"CustButton",WS_TABSTOP,{bx},{y},{bw},11
+CONTROL "고르기",{e},"CustButton",WS_TABSTOP,{x},{y},{right-x},11	CONTROL "Pick",{e},"CustButton",WS_TABSTOP,{x},{y},{right-x},11
+SkyMtl 기본	SkyMtl Basic
+빠른 재질	Quick Mtl
+표면 방식	Surface
+거칠기 (0 매끈, 1 거침)	Roughness (0 smooth, 1 rough)
+광택도 (0 거침, 1 매끈)	Glossiness (0 rough, 1 smooth)
+거칠기/광택	Rough/Gloss
+금속	Metalness
+반사 세기	Reflection
+굴절률 IOR	IOR
+금속 테두리 색	Metal Edge
+투명과 유리	Transparency and Glass
+투명	Transparency
+투과 색	Glass Color
+흡수 색	Absorb Color
+흡수 거리	Absorb Dist.
+얇은 유리(창유리)	Thin glass (window)
+유리로 모인 빛(코스틱) 계산	Caustics through glass
+불투명도	Opacity
+반투과(커튼, 나뭇잎, 종이)	Translucency (curtain, leaf, paper)
+반투과 색	Transl. Color
+코팅, 천 광택, 결	Coat, Sheen, Anisotropy
+코팅	Coat
+코팅 거칠기	Coat Rough.
+코팅 IOR	Coat IOR
+천 광택	Sheen
+천 광택 색	Sheen Color
+천 거칠기	Sheen Rough.
+결 방향성	Anisotropy
+결 각도	Aniso Angle
+요철	Bump
+높이 맵	Height Map
+높이 단위는 mm입니다(검정과 흰색의 높이 차이).	Height in mm (black to white difference).
+법선 맵	Normal Map
+DirectX 방식	DirectX style
+빨강 뒤집기	Flip red
+발광	Emission
+발광 세기	Emission
+발광 색	Emit Color
+조명 그룹	Light Group
+세기 1이 화면의 흰색입니다(자동 노출을 끈 경우).	1 equals screen white (with auto exposure off).
+재질 겹치기	Layered Materials
+겹칠 재질 1	Layer 1
+덮는 양	Amount
+겹칠 재질 2	Layer 2
+겹칠 재질 3	Layer 3
+SkyGILight 조명	SkyGILight
+켜기	On
+모양	Shape
+사각형	Rectangle
+원판	Disk
+구	Sphere
+돔(환경)	Dome (environment)
+가로/지름	Width/Dia.
+세로	Length
+단위	Units
+밝기 W/(sr·m²)	Radiance W/(sr·m²)
+루멘 lm	Lumens (lm)
+칸델라 cd	Candela (cd)
+럭스 lx	Lux (lx)
+색 방식	Color Mode
+색온도	Temperature
+색온도 K	Kelvin
+그림	Texture
+모양과 보임	Shape and Visibility
+한 방향성	Directional
+원뿔 각도	Cone Angle
+부드러움	Softness
+양쪽으로 비춤	Two-sided
+카메라에 보임	Visible to camera
+반사에 보임	Visible in reflections
+IES 파일	IES File
+IES 파일 고르기...	Choose IES File...
+SkyGISun 해와 하늘	SkyGISun and Sky
+위치 방식	Position
+아이콘 방향	Icon direction
+방위와 고도	Azimuth, altitude
+날짜와 시각	Date and time
+방위 °	Azimuth °
+고도 °	Altitude °
+월	Month
+일	Day
+시각	Hour
+위도	Latitude
+경도	Longitude
+표준시	Time Zone
+북쪽 °	North °
+해 세기	Sun Intensity
+해 크기	Sun Size
+해 색	Sun Color
+하늘 세기	Sky Intensity
+탁함	Turbidity
+땅 색	Ground Color
+해가 보임	Sun visible
+하늘이 보임	Sky visible
+해 그룹	Sun Group
+하늘 그룹	Sky Group
+SkyMask 마스크	SkyMask
+고른 물체를 한 장의 마스크로 저장합니다.	Saves the chosen objects as one mask image.
+이름	Name
+고른 물체 넣기	Add Selected Objects
+비우기	Clear
+들어 있는 물체: 0개	Objects: 0
+SkyClip 자르기 상자	SkyClip Box
+가로	Width
+높이	Height
+상자 바깥을 자르기	Cut outside the box
+SkyGI 품질	SkyGI Quality
+품질	Quality
+계산 크기	Supersampling
+결과 크기 그대로	1x (output size)
+두 배로 계산한 뒤 50%로 줄이기(권장)	2x, then reduce to 50% (recommended)
+노이즈 한도 %	Noise Limit %
+시간 제한(초)	Time Limit (s)
+빛 튕김 횟수	Light Bounces
+끄기	Off
+반짝이 점만 없애기	Remove fireflies only
+Intel AI 디노이저	Intel AI Denoiser
+디노이즈 세기	Denoise Amount
+채널에도 디노이즈 적용	Denoise channels too
+계산 장치	Device
+자동(GPU 먼저)	Auto (GPU first)
+밝은 점 제한	Firefly Clamp
+코스틱 허용(재질에서도 켠 것만)	Allow caustics (if on in the material)
+렌더 창 함께 열기	Open the render window
+노출과 환경	Exposure and Environment
+노출	Exposure
+자동(장면 밝기에 맞춤)	Auto (fits scene brightness)
+직접 정하기(EV)	Manual (EV)
+카메라 값 사용(ISO, 조리개, 셔터)	From camera (ISO, f-stop, shutter)
+밝기 보정 EV	EV Compensation
+환경 맵	Environment Map
+환경 회전 °	Env. Rotation °
+배경에 환경 보이기	Show environment in background
+한 재질로	Override Mtl
+AO 거리	AO Distance
+채널과 저장	Channels and Saving
+렌더가 끝나면 최종 이미지, 채널, 마스크를 저장합니다.	Saves the final image, channels and masks after rendering.
+렌더 뒤 자동 저장	Save automatically after render
+폴더	Folder
+폴더 고르기...	Choose Folder...
+파일 이름	File Name
+PNG 각각	Separate PNGs
+PSD 하나(모든 레이어)	One PSD (all layers)
+SkyGI 렌더 창 열기(톤매핑, LUT, 조명 믹서)	Open SkyGI Render Window
+V-Ray, Corona 장면	V-Ray and Corona Scenes
+V-Ray와 Corona 장면은 바꾸지 않아도 렌더할 때 자동으로 읽습니다. 아래 단추는 장면 안의 재질과 조명을 실제로 바꿉니다(실행 취소 가능).	V-Ray and Corona scenes are read automatically at render time. The buttons below actually convert the materials and lights in the scene (undo is available).
+모든 재질을 SkyMtl로 바꾸기	Convert All Materials to SkyMtl
+고른 물체의 재질만 바꾸기	Convert Materials of Selected Objects
+모든 조명을 SkyGILight로 바꾸기	Convert All Lights to SkyGI
+생성 완료: 대화상자	generated: dialogs
+문자열	strings
+SkyGI 설치	SkyGI Setup
+SkyGI를 사용 중입니다. 3ds Max와 SkyGI 렌더 창을 저장하고 닫은 뒤 다시 눌러 주세요.	SkyGI is in use. Save your work, close 3ds Max and the SkyGI render window, then try again.
+3ds Max 2024를 찾을 수 없습니다. SkyGI는 3ds Max 2024에서 동작합니다.	3ds Max 2024 was not found. SkyGI requires 3ds Max 2024.
+제거.exe	Uninstall.exe
+ 복사 중	 copying
+SkyGI (3ds Max 2024 렌더러)	SkyGI (renderer for 3ds Max 2024)
+그래픽카드에 맞게 준비하는 중 (처음에는 1분쯤 걸립니다)	Preparing for your graphics card (about a minute the first time)
+설치를 마쳤습니다	Installation complete
+파일을 지우는 중	Removing files
+제거를 마쳤습니다	Uninstall complete
+SkyGI 제거	SkyGI Uninstall
+3ds Max 2024에서 SkyGI를 제거합니다.\n\n장면 파일과 렌더한 이미지, 저장한 보정 설정은 지우지 않습니다.\n3ds Max를 먼저 닫아 주세요.	Removes SkyGI from 3ds Max 2024.\n\nScene files, rendered images and saved presets are kept.\nPlease close 3ds Max first.
+3ds Max 2024에 SkyGI 렌더러를 설치합니다.\n재질, 조명, 도움 물체와 렌더 창이 함께 설치됩니다.\n\n3ds Max를 먼저 닫아 주세요. 관리자 권한은 필요 없습니다.	Installs the SkyGI renderer for 3ds Max 2024, with its\nmaterial, lights, helpers and render window.\n\nPlease close 3ds Max first. Administrator rights are not needed.
+\n이 컴퓨터에서 3ds Max 2024를 찾지 못했습니다.	\n3ds Max 2024 was not found on this computer.
+제거	Uninstall
+설치	Install
+끝내지 못했습니다	Could not finish
+닫기	Close
+SkyGI를 제거했습니다.	SkyGI has been removed.
+설치를 마쳤습니다.\n\n3ds Max를 열고 Render Setup(F10)의 Renderer에서 SkyGI를 고르세요. 재질 편집기에는 SkyMtl이, 만들기 패널의 조명과 도움 물체에는 SkyGI 분류가 생깁니다.	Installation complete.\n\nOpen 3ds Max and choose SkyGI under Render Setup (F10) > Renderer. SkyMtl is in the Material Editor, and the SkyGI category is in the Create panel under Lights and Helpers.
+SkyGI로 렌더	Use SkyGI
+SkyGI를 현재 렌더러로 지정	Set SkyGI as the current renderer
+SkyGI 렌더 창 열기	Open the SkyGI render window
+재질 변환	Convert Materials
+V-Ray·Corona 재질을 SkyMtl로 변환	Convert V-Ray and Corona materials to SkyMtl
+장면의 V-Ray, Corona, 3ds Max 재질을 모두 SkyMtl로 바꿉니다. 바꾸지 않아도 그대로 렌더할 수 있습니다. 계속할까요?	This converts all V-Ray, Corona and 3ds Max materials in the scene to SkyMtl. The scene also renders without converting. Continue?
+조명 변환	Convert Lights
+V-Ray·Corona 조명을 SkyGI 조명으로 변환	Convert V-Ray and Corona lights to SkyGI lights
+장면의 조명을 모두 SkyGI 조명으로 바꿉니다. 계속할까요?	This converts all lights in the scene to SkyGI lights. Continue?

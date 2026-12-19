@@ -1,0 +1,1 @@
+cd /e/SkyGI; [ -f build/test/fake/pid ] && kill $(cat build/test/fake/pid) 2>/dev/null; python tools/fakeai.py 8765 build/test/fake/i.jpg build/test/fake/v.mp4 > build/test/fake/srv.txt 2>&1 & echo $! > /e/SkyGI/build/test/fake/pid; sleep 1

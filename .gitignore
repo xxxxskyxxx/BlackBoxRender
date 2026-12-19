@@ -1,0 +1,26 @@
+# 빌드 결과와 설치 파일 (build.ps1, tools/bmall.ps1, build_setup.ps1이 다시 만든다)
+/build/
+/dist/
+
+# 내려받아 넣는 것: 3ds Max SDK, OptiX SDK, Embree, Open Image Denoise, Dear ImGui (docs/BUILD.ko.md 참고)
+/third_party/
+
+# 일회용 시험 스크립트
+/tools/scratch/
+
+# 렌더 결과물, 임시 파일
+/out.*
+/out_channels/
+/out_masks/
+*.psd
+*.sgs
+*.log
+__pycache__/
+*.pyc
+.vs/
+*.user
+Thumbs.db
+
+# 비밀 값이 든 파일은 올리지 않는다
+.env
+*.key

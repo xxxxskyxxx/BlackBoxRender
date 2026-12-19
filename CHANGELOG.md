@@ -1,0 +1,17 @@
+# Changes / 바뀐 점
+
+## 0.1.0 (work in progress / 만드는 중)
+
+- GI renderer for 3ds Max 2023 to 2027: GPU (OptiX) and CPU (Embree), real-time and final render, AI denoise.
+  3ds Max 2023~2027용 GI 렌더러: GPU(OptiX)와 CPU(Embree), 실시간 렌더와 최종 렌더, AI 노이즈 제거.
+- BlackBoxMtl, BlackBoxBitmap, BlackBoxRaySwitch, BlackBoxMatte, BlackBoxLight, BlackBoxSun, BlackBoxCamera, BlackBoxScatter, BlackBoxDecal, BlackBoxClip, BlackBoxProxy, BlackBoxMask.
+- V-Ray and Corona scene conversion, including dome and environment HDRI, bitmaps, proxies and instanced lights.
+  V-Ray·Corona 장면 변환(돔과 환경 HDRI, 비트맵, 프록시, 인스턴스 조명 포함).
+- Render window: post corrections, light list and light layers, render channels, mask layers, PNG / PSD / EXR saving, AI Render.
+  렌더 창: 보정, 조명 목록과 조명 레이어, 렌더 채널, 마스크 레이어, PNG / PSD / EXR 저장, AI 렌더.
+- Korean and English interface; the setup window opens in Korean with a button for English.
+  한국어·영어 화면. 설치 창은 한글로 열리고 영어 단추가 있습니다.
+- EXR textures and HDRI files are read directly, so every render of a 3ds Max session gets the same values.
+  EXR 텍스처와 HDRI를 직접 읽어, 3ds Max를 켠 동안 몇 번을 렌더해도 같은 값이 나옵니다.
+- Update notice in the render window, with download and start of the new setup file.
+  렌더 창의 업데이트 안내와 새 설치 파일 받기·실행.

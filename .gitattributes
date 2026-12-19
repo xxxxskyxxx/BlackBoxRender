@@ -1,0 +1,6 @@
+# 소스는 UTF-8(BOM)이고 줄 끝을 바꾸면 빌드 스크립트가 깨질 수 있어 있는 그대로 둔다
+* -text
+*.png binary
+*.jpg binary
+*.ico binary
+*.max binary

@@ -1,0 +1,304 @@
+﻿// V-Ray, Corona 장면을 BLACK BOX RENDER 장면으로 바꾸기: 맵, 재질, 조명, 환경, 카메라, 프록시와 오른쪽 클릭 메뉴
+// 렌더할 때 다른 렌더러의 값을 읽는 규칙(convert.cpp, texexport.h, export.cpp)과 같은 결과가 나오게 옮긴다
+#include "bmpmap.h"
+#include <functional>
+#include <algorithm>
+#include <cmath>
+#include <maxscript/maxscript.h>
+#include <modstack.h>
+#include <stdmat.h>
+#include <shlwapi.h>
+#include <shlobj.h>
+#include <control.h>
+#if MAX_PRODUCT_YEAR_NUMBER >= 2025
+#include <CUI/ICuiQuadMenuManager.h>
+#include <CUI/ICuiQuadMenu.h>
+#include <CUI/ICuiMenu.h>
+#endif
+static bool isCid(Animatable* a, unsigned long x, unsigned long y) { return a && a->ClassID() == Class_ID(x, y); }
+static float mxc(Color c) { return std::max(c.r, std::max(c.g, c.b)); }
+static Point3 axisZ(INode* n, TimeValue t) { return Normalize(n->GetObjTMAfterWSM(t).GetRow(2)); }
+static void walk(INode* n, const std::function<void(INode*)>& f) { for (int i = 0; i < n->NumberOfChildren(); i++) { f(n->GetChildNode(i)); walk(n->GetChildNode(i), f); } }
+static Object* baseObj(INode* n) { Object* o = n ? n->GetObjectRef() : nullptr; return o ? o->FindBaseObject() : nullptr; }
+static wstr clsOf(ReferenceTarget* r) { MSTR s; if (r) r->GetClassName(s, false); return s.data() ? s.data() : L""; }
+static wstr nameOf(MtlBase* m) { MSTR s = m->GetName(); return s.data() ? s.data() : L""; }
+static bool foreign(const Props& p) { return p.missing || !_wcsnicmp(p.cls.c_str(), L"VRay", 4) || !_wcsnicmp(p.cls.c_str(), L"Corona", 6); }
+// 똑같이 옮길 수 없던 것들. 변환이 끝난 뒤 한 번에 보여 준다
+static std::vector<wstr> g_why; static void why(const wstr& s) { if (std::find(g_why.begin(), g_why.end(), s) == g_why.end()) { g_why.push_back(s); logMsg(L"%s", s.c_str()); } }
+// 만드는 동안 아직 아무 데도 안 꽂힌 맵을 MAXScript의 쓰레기 청소에서 지킨다
+static std::vector<std::unique_ptr<SingleRefMaker>> g_keep; static int g_keepN = 0;
+struct Keep { Keep() { g_keepN++; } ~Keep() { if (--g_keepN) return; theHold.Suspend(); g_keep.clear(); theHold.Resume(); } };
+static Texmap* keep(Texmap* m) { if (m && g_keepN) { theHold.Suspend(); g_keep.emplace_back(new SingleRefMaker); g_keep.back()->SetRef(m); theHold.Resume(); } return m; }
+static wstr runMxs(const wstr& s) {
+  FPValue r; bool ok = false; try {
+    ok = ExecuteMAXScriptScript(s.c_str(), MAXScript::ScriptSource::NonEmbedded, TRUE, &r) != FALSE; } catch (...) {}
+  const MCHAR* h = !ok ? nullptr : r.type == TYPE_STRING ? r.s : r.type == TYPE_TSTR_BV && r.tstr ? r.tstr->data() : nullptr; return h ? h : L""; }
+static unsigned long long hnd(Animatable* a) { return a ? (unsigned long long)Animatable::GetHandleByAnim(a) : 0; }
+static Texmap* texOf(const wstr& h) { Animatable* a = h.empty() ? nullptr : Animatable::GetAnimByHandle((AnimHandle)_wcstoui64(h.c_str(), nullptr, 10)); return a && a->SuperClassID() == TEXMAP_CLASS_ID ? keep((Texmap*)a) : nullptr; }
+static wstr fmt(const wchar_t* f, ...) { wchar_t b[4096]; va_list a; va_start(a, f); _vsnwprintf_s(b, _TRUNCATE, f, a); va_end(a); return b; }
+
+// ---------------------------------------------------------------- 맵
+static const Class_ID kVrBmp(1734939723, 46203261), kVrRand(677264549, 1590766009);
+static Texmap* newTex(Class_ID c, Texmap* from) { Texmap* m = (Texmap*)GetCOREInterface()->CreateInstance(TEXMAP_CLASS_ID, c); if (m && from) m->SetName(from->GetName()); return keep(m); }
+struct Put { IParamBlock2* b; void F(int i, float v) { b->SetValue(i, 0, v); } void I(int i, int v) { b->SetValue(i, 0, v); } void C(int i, Color c) { b->SetValue(i, 0, c); } void T(int i, Texmap* t) { b->SetValue(i, 0, t); } void S(int i, const wstr& s) { b->SetValue(i, 0, s.c_str()); } };
+static Texmap* colTex(Color c, Texmap* from) { Texmap* m = newTex(SKYCC_CID, from); if (m) Put{m->GetParamBlock(0)}.C(SK_color, c); return m; } // 한 가지 색만 있는 맵
+static Texmap* mulTex(Texmap* in, float k) { if (!in || k == 1) return in; Texmap* m = newTex(SKYCC_CID, in); if (!m) return in; Put p{m->GetParamBlock(0)}; p.T(SK_map, in); p.C(SK_tint, Color(k, k, k)); return m; }
+static Texmap* freeRand(Texmap* r, Texmap* in) { // VRayUVWRandomizer → BlackBoxUVRandom
+  Texmap* s = newTex(SKYUVR_CID, r); if (!s) return in; Props p(r, GetCOREInterface()->GetTime()); Put b{s->GetParamBlock(0)};
+  b.T(SV_map, in); b.I(SV_varyBy, p.I(L"mode_by_uv_tile") ? 3 : p.I(L"mode_by_element") ? 1 : p.I(L"mode_by_face_id") ? 2 : 0); b.F(SV_shiftU, p.F(L"variance_u_max", 1) - p.F(L"variance_u_min")); b.F(SV_shiftV, p.F(L"variance_v_max", 1) - p.F(L"variance_v_min")); b.F(SV_rotation, (p.Deg(L"variance_rot_max") - p.Deg(L"variance_rot_min")) / 2);
+  b.F(SV_sizeMin, p.F(L"variance_uscale_min", 100) / 100); b.F(SV_sizeMax, p.F(L"variance_uscale_max", 100) / 100); b.I(SV_flipU, p.I(L"variance_u_flip") != 0); b.I(SV_flipV, p.I(L"variance_v_flip") != 0); b.F(SV_blend, p.F(L"tile_blend", .05f) * 2); b.I(SV_seed, p.I(L"seed")); return s; }
+static Texmap* tri(Texmap* from, Texmap* in, float size) {
+  Texmap* s = newTex(SKYUVR_CID, from); if (!s) return in; Put b{s->GetParamBlock(0)}; b.T(SV_map, in); b.I(SV_varyBy, 0); b.F(SV_shiftU, 0); b.F(SV_shiftV, 0); b.F(SV_rotation, 0); b.F(SV_blend, 0); b.I(SV_projection, 1); b.F(SV_triSize, size); return s; }
+static bool fitUV(StdUVGen* s, const float* m, TimeValue t);
+static void bmpTake(Texmap* m, TimeValue t) { // BlackBoxBitmap: 안쪽 비트맵에 맞춘 좌표를 값으로 가져온다
+  if (!m || m->ClassID() != SKYBMP_CID) return; StdUVGen* g = (StdUVGen*)m->GetTheUVGen(); if (!g) return; float v[5] = {g->GetUScl(t), g->GetVScl(t), g->GetUOffs(t), g->GetVOffs(t), g->GetWAng(t) * 180 / PI}; static const int id[5] = {SB_tileU, SB_tileV, SB_offsetU, SB_offsetV, SB_rotW}; Put b{m->GetParamBlock(0)};
+  struct Off { Off() { DisableRefMsgs(); } ~Off() { EnableRefMsgs(); } }; { Off q; for (int i = 0; i < 5; i++) b.F(id[i], v[i]); } /* 하나씩 넣는 동안 아직 안 바뀐 값이 안쪽 비트맵을 되돌리지 않게 한다 */ m->NotifyDependents(FOREVER, PART_ALL, REFMSG_CHANGE); bmpSync(m, t); }
+// VRayBitmap → BlackBoxBitmap: 파일, 감마, 자르기, 좌표, 밝기(노출), Output 곡선, 돔 회전, 무작위 배치
+static Texmap* vrBitmap(Texmap* m, const Props& p, bool env, TimeValue t) {
+  Texmap* z = newTex(SKYBMP_CID, m); if (!z) return nullptr; IParamBlock2* pb = z->GetParamBlock(0); Put b{pb}; wstr f = p.S(L"HDRIMapName"), full = findFile(f), nm = nameOf(m); if (full.empty()) { if (!f.empty()) why(L"Image file not found: " + f); full = f; }
+  const wchar_t* ex = PathFindExtensionW(full.c_str()); bool hdr = !_wcsicmp(ex, L".hdr") || !_wcsicmp(ex, L".exr"); int cs = p.I(L"color_space", 3); float g = p.F(L"gamma", 1);
+  if (cs == 0 || (cs == 1 && fabsf(g - 1) < .05f) || (cs == 4 && !hdr && grayFile(full))) b.I(SB_gamma, 2); else if (!hdr) { b.I(SB_gamma, 1); if (cs == 1 && fabsf(g - 2.2f) > .05f && g > .05f) b.F(SB_ccGamma, 2.2f / g); } // V-Ray의 자동은 어느 칸에서나 컬러 그림은 sRGB, 흑백(한 채널) 그림은 선형으로 읽는다(실측)
+  if (p.I(L"cropplace_on")) { b.F(SB_cropU, p.F(L"cropplace_u")); b.F(SB_cropV, p.F(L"cropplace_v")); b.F(SB_cropW, p.F(L"cropplace_width", 1)); b.F(SB_cropH, p.F(L"cropplace_height", 1)); }
+  float mu = p.F(L"multiplier", 1) * p.F(L"rendermultiplier", 1); if (fabsf(mu - 1) > 1e-4f) b.F(SB_exposure, log2f(std::max(1e-6f, mu))); int mt = p.I(L"maptype", 4); bool sky = env || mt != 4;
+  if (sky) { float r = p.Deg(L"horizontalrotation") / 360; b.I(SB_mapping, 1); b.F(SB_offsetU, -(r - floorf(r + .5f))); if (p.I(L"horizontalflip") || p.I(L"verticalflip") || fabsf(p.Deg(L"verticalrotation")) > .01f) why(L"Flip and vertical rotation of the HDRI were left out: " + nm); if (mt != 4 && mt != 2) why(L"The HDRI is not a spherical map, check it: " + nm); }
+  b.S(SB_file, full); bmpSync(z, t); z->SetName(m->GetName());
+  if (!sky) { ReferenceTarget* q = p.ref(p.find(L"coords")); if (!q) q = m->GetTheUVGen(); StdUVGen *s = q && q->ClassID() == Class_ID(STDUV_CLASS_ID, 0) ? (StdUVGen*)q : nullptr, *d = (StdUVGen*)z->GetTheUVGen(); if (s && d) {
+    Interval iv = FOREVER; s->Update(t, iv); int tl = s->GetTextureTiling(); b.I(SB_mapChannel, std::max(1, s->GetMapChannel())); b.I(SB_mirrorU, (tl & U_MIRROR) != 0); b.I(SB_mirrorV, (tl & V_MIRROR) != 0); b.I(SB_repeatU, (tl & U_WRAP) != 0); b.I(SB_repeatV, (tl & V_WRAP) != 0);
+    if (s->GetUVWSource() == UVWSRC_OBJXYZ || s->GetUVWSource() == UVWSRC_WORLDXYZ) d->SetUVWSource(s->GetUVWSource()); // 물체·월드 좌표로 입힌 맵
+    if (s->GetUseRealWorldScale() || fabsf(s->GetUAng(t)) > 1e-5f || fabsf(s->GetVAng(t)) > 1e-5f) { Matrix3 M; s->GetUVTransform(M); float k[6] = {M.GetRow(0).x, M.GetRow(1).x, M.GetRow(3).x, M.GetRow(0).y, M.GetRow(1).y, M.GetRow(3).y}; if (!fitUV(d, k, t)) why(L"Turned texture with different U and V repeats, check its placement: " + nm); bmpTake(z, t); }
+    else { b.F(SB_tileU, s->GetUScl(t)); b.F(SB_tileV, s->GetVScl(t)); b.F(SB_offsetU, s->GetUOffs(t)); b.F(SB_offsetV, s->GetVOffs(t)); b.F(SB_rotW, s->GetWAng(t) * 180 / PI); } } }
+  for (int i = 0; i < m->NumRefs(); i++) if (RefTargetHandle r = m->GetReference(i)) if (r->SuperClassID() == TEXOUTPUT_CLASS_ID) { if (RefTargetHandle c = CloneRefHierarchy(r)) z->ReplaceReference(BR_OUT, c); break; } // 세기, 반전, 곡선
+  Texmap* rn = p.I(L"mapSource_on", 1) ? p.T(L"mapSource") : nullptr; if (rn && rn->ClassID() == kVrRand && !sky) { Props r(rn, t); // 무작위 이동·회전·크기
+    b.I(SB_varyBy, r.I(L"mode_by_uv_tile") ? 5 : r.I(L"mode_by_element") ? 2 : r.I(L"mode_by_face_id") ? 4 : 1); b.F(SB_shiftU, r.F(L"variance_u_max", 1) - r.F(L"variance_u_min")); b.F(SB_shiftV, r.F(L"variance_v_max", 1) - r.F(L"variance_v_min")); b.F(SB_rotation, (r.Deg(L"variance_rot_max") - r.Deg(L"variance_rot_min")) / 2);
+    b.F(SB_sizeMin, r.F(L"variance_uscale_min", 100) / 100); b.F(SB_sizeMax, r.F(L"variance_uscale_max", 100) / 100); b.I(SB_flipU, r.I(L"variance_u_flip") != 0); b.I(SB_flipV, r.I(L"variance_v_flip") != 0); b.F(SB_blend, r.F(L"tile_blend", .05f) * 2); b.I(SB_seed, r.I(L"seed")); }
+  bmpSync(z, t); return z; }
+static Texmap* triV(Texmap* from, Texmap* in, float size, float deg) { // V-Ray는 물체 가운데에 그림의 한가운데를 놓는다. 다른 곳에서도 쓰는 맵일 수 있어 사본의 좌표를 옮긴다
+  Texmap* c = keep((Texmap*)CloneRefHierarchy(in)); if (!c) return tri(from, in, size); TimeValue t = GetCOREInterface()->GetTime(); float w = deg * PI / 180, cs = cosf(w), q = sinf(w); std::set<Texmap*> seen;
+  std::function<void(Texmap*)> go = [&](Texmap* m) { if (!m || !seen.insert(m).second) return; if (m->ClassID() == SKYBMP_CID) bmpSync(m, t); UVGen* g = m->GetTheUVGen(); if (g && g->IsStdUVGen()) { Matrix3 M; Interval iv = FOREVER; g->Update(t, iv); g->GetUVTransform(M); float a = M.GetRow(0).x, b = M.GetRow(1).x, d = M.GetRow(0).y, e = M.GetRow(1).y, r[6] = {a * cs + b * q, b * cs - a * q, M.GetRow(3).x + (a + b) * .5f, d * cs + e * q, e * cs - d * q, M.GetRow(3).y + (d + e) * .5f}; fitUV((StdUVGen*)g, r, t); bmpTake(m, t); } for (int i = 0; i < m->NumSubTexmaps(); i++) go(m->GetSubTexmap(i)); }; go(c);
+  return tri(from, c, size); }
+// UV 좌표가 u' = m0 u + m1 v + m2, v' = m3 u + m4 v + m5 가 되도록 3ds Max의 좌표 값을 정한다
+static bool fitUV(StdUVGen* s, const float* m, TimeValue t) {
+  float su = sqrtf(m[0] * m[0] + m[3] * m[3]), sv = sqrtf(m[1] * m[1] + m[4] * m[4]), ru = sqrtf(m[0] * m[0] + m[1] * m[1]), rv = sqrtf(m[3] * m[3] + m[4] * m[4]), a = atan2f(m[3], m[0]), best = 1e30f, B[5] = {1, 1, 0, 0, 0}, r[6];
+  auto get = [&](float u, float v, float w, float ou, float ov) { s->SetUScl(u, 0); s->SetVScl(v, 0); s->SetWAng(w, 0); s->SetUOffs(ou, 0); s->SetVOffs(ov, 0); Interval iv = FOREVER; s->Update(t, iv); Matrix3 M; s->GetUVTransform(M); r[0] = M.GetRow(0).x; r[1] = M.GetRow(1).x; r[2] = M.GetRow(3).x; r[3] = M.GetRow(0).y; r[4] = M.GetRow(1).y; r[5] = M.GetRow(3).y; };
+  float d = m[0] * m[4] - m[1] * m[3]; if (fabsf(d) < 1e-12f) return false;
+  for (int k = 0; k < 4; k++) {
+    float u = k & 1 ? ru : su, v = k & 1 ? rv : sv, w = k & 2 ? -a : a; if (d < 0) v = -v; get(u, v, w, 0, 0); float q[2] = {r[2], r[5]}; get(u, v, w, .25f, 0); float a0 = (r[2] - q[0]) * 4, a1 = (r[5] - q[1]) * 4; get(u, v, w, 0, .25f); float b0 = (r[2] - q[0]) * 4, b1 = (r[5] - q[1]) * 4; // 오프셋이 결과를 얼마나 움직이는지 재서 거꾸로 푼다
+    float D = a0 * b1 - b0 * a1, x = m[2] - q[0], y = m[5] - q[1], ou = fabsf(D) > 1e-12f ? (x * b1 - y * b0) / D : 0, ov = fabsf(D) > 1e-12f ? (y * a0 - x * a1) / D : 0; get(u, v, w, ou, ov); float e = 0; for (int i = 0; i < 6; i++) e += fabsf(r[i] - m[i]); if (e < best) { best = e; float z[5] = {u, v, w, ou, ov}; memcpy(B, z, sizeof B); } }
+  get(B[0], B[1], B[2], B[3], B[4]); if (best < 1e-3f * std::max(1e-3f, std::min(1.f, su + sv))) return true; if (!s->GetUseRealWorldScale() && std::min(su, sv) < .0011f) { s->SetUseRealWorldScale(TRUE); if (fitUV(s, m, t)) return true; s->SetUseRealWorldScale(FALSE); get(B[0], B[1], B[2], B[3], B[4]); } // 보통 방식은 반복 수가 .001 아래로 내려가지 않는다
+  return false; }
+static void setProp(ReferenceTarget* r, const wchar_t* n, float v) { Props p(r, 0); if (auto e = p.find(n)) { int ty = (int)base_type((ParamType2)e->type); if (ty == TYPE_INT || ty == TYPE_BOOL) e->pb->SetValue(e->id, 0, (int)v); else e->pb->SetValue(e->id, 0, v); } }
+static Texmap* corBitmap(Texmap* m, const Props& p, bool env) {
+  wstr f = p.S(101), cs = p.S(134), full = findFile(f); if (full.empty()) { why(L"Image file not found: " + f); full = f; } float g = p.F(125, -1); const wchar_t* ex = PathFindExtensionW(full.c_str()); bool hdr = !_wcsicmp(ex, L".hdr") || !_wcsicmp(ex, L".exr"), lin = !hdr && (cs == L"raw" || (g > .99f && g < 1.01f));
+  if (env) { // 360° 그림은 BlackBoxBitmap으로
+    Texmap* z = newTex(SKYBMP_CID, m); if (!z) return m; Put b{z->GetParamBlock(0)}; if (!hdr) b.I(SB_gamma, lin ? 2 : 1); if (p.I(119)) { b.F(SB_cropU, p.F(121)); b.F(SB_cropV, p.F(122)); b.F(SB_cropW, p.F(123, 1)); b.F(SB_cropH, p.F(124, 1)); } float o = -p.Deg(130) / 360; b.I(SB_mapping, 1); b.F(SB_offsetU, o - floorf(o + .5f)); b.S(SB_file, full); bmpSync(z, p.t); z->SetName(m->GetName().length() ? m->GetName() : MSTR(PathFindFileNameW(full.c_str())));
+    for (int i = 0; i < m->NumRefs(); i++) if (RefTargetHandle r = m->GetReference(i)) if (r->SuperClassID() == TEXOUTPUT_CLASS_ID) { if (RefTargetHandle c = CloneRefHierarchy(r)) z->ReplaceReference(BR_OUT, c); break; } bmpSync(z, p.t); return z; }
+  Texmap* b = keep(bmpTex(full, lin)); if (!b) return m; b->SetName(m->GetName()); if (p.I(119)) { setProp(b, L"clipu", p.F(121)); setProp(b, L"clipv", p.F(122)); setProp(b, L"clipw", p.F(123, 1)); setProp(b, L"cliph", p.F(124, 1)); setProp(b, L"apply", 1); }
+  StdUVGen* s = (StdUVGen*)((BitmapTex*)b)->GetUVGen(); if (!s) return b; Color til = p.C(105, Color(1, 1, 1)), off = p.C(106, Color(0, 0, 0)); float W = p.F(129), cw = cosf(W), sw = sinf(W), q[6] = {};
+  s->SetMapChannel(std::max(1, p.I(103, 1))); if (p.I(114)) { q[0] = 1 / std::max(1e-6f, til.r); q[4] = 1 / std::max(1e-6f, til.g); q[2] = off.r * q[0]; q[5] = off.g * q[4]; } else { q[0] = til.r * cw; q[1] = -til.r * sw; q[3] = til.g * sw; q[4] = til.g * cw; q[2] = .5f - q[0] * (.5f + off.r) - q[1] * (.5f + off.g); q[5] = .5f - q[3] * (.5f + off.r) - q[4] * (.5f + off.g); }
+  if (!fitUV(s, q, p.t)) why(L"Turned texture with different U and V repeats, check its placement: " + nameOf(m)); return b; }
+static Texmap* blendTex(Texmap* from, Texmap* a, Color ca, Texmap* b, Color cb, Texmap* k, float amt, int mode) { // mode: 3ds Max Composite의 혼합 번호(0은 섞기)
+  if (!mode) {
+    Texmap* x = texOf(runMxs(fmt(L"(local m = Mix(); m.mixAmount = %g; (getHandleByAnim m) as string)", k ? 100.f : amt * 100))); if (!x) return a ? a : b; x->SetName(from->GetName()); Props p(x, 0);
+    auto col = [&](const wchar_t* n, Color c) { if (auto e = p.find(n)) { if ((int)base_type((ParamType2)e->type) == TYPE_FRGBA) e->pb->SetValue(e->id, 0, AColor(c.r, c.g, c.b, 1.f)); else e->pb->SetValue(e->id, 0, c); } }; auto tx = [&](const wchar_t* n, Texmap* q) { if (auto e = p.find(n)) e->pb->SetValue(e->id, 0, q); };
+    col(L"color1", ca); col(L"color2", cb); tx(L"map1", a); tx(L"map2", b); tx(L"mask", mulTex(k, amt)); return x; }
+  if (!a) a = colTex(ca, from); if (!b) b = colTex(cb, from);
+  Texmap* x = texOf(runMxs(fmt(L"(local c = CompositeTexturemap(); c.mapList.count = 2; c.mapList[1] = getAnimByHandle %llu; c.mapList[2] = getAnimByHandle %llu; c.blendMode[2] = %d; c.opacity[2] = %g; local h = %llu; if h != 0 do c.mask[2] = getAnimByHandle h; (getHandleByAnim c) as string)", hnd(a), hnd(b), mode, amt * 100, hnd(k)))); if (!x) { why(L"Could not make a Composite map: " + nameOf(from)); return a; } x->SetName(from->GetName()); return x; }
+// 열 개가 넘으면 묶음을 겹쳐 같은 확률로 고른다
+static Texmap* manyTex(Texmap* from, const std::vector<std::pair<Texmap*, Color>>& v, int by, bool seq, float hue, float sat, float gam, int seed, int lo = 0, int n = -1, int dep = 0) {
+  if (n < 0) n = (int)v.size(); if (n == 1 && dep) return v[lo].first ? v[lo].first : colTex(v[lo].second, from); Texmap* m = newTex(SKYMULTI_CID, from); if (!m) return nullptr; Put b{m->GetParamBlock(0)}; if (n > SKY_SLOTS && seq) { why(L"Only the first 10 maps in order are used: " + nameOf(from)); n = SKY_SLOTS; } int g = std::min(n, (int)SKY_SLOTS);
+  for (int i = 0; i < SKY_SLOTS; i++) { bool on = i < g; b.I(SX_on1 + i * 3, on); if (!on) continue; if (n <= SKY_SLOTS) { b.C(SX_color1 + i * 3, v[lo + i].second); b.T(SX_map1 + i * 3, v[lo + i].first); } else { int a = lo + n * i / g, z = lo + n * (i + 1) / g; b.T(SX_map1 + i * 3, manyTex(from, v, by, false, 0, 0, 0, seed * 31 + i * 7 + 1, a, z - a, dep + 1)); } }
+  b.I(SX_varyBy, by); b.I(SX_order, seq); b.F(SX_hue, hue); b.F(SX_saturation, sat); b.F(SX_brightness, 0); b.F(SX_gamma, gam); b.I(SX_seed, seed); b.F(SX_tilesU, 1); b.F(SX_tilesV, 1); b.F(SX_rowShift, 0); return m; }
+static wstr mapFolder() { wstr s = GetCOREInterface()->GetCurFilePath().data(); size_t k = s.find_last_of(L"\\/"); return k == wstr::npos ? lang::dir() + L"\\maps" : s.substr(0, k + 1) + L"BlackBox_Maps"; }
+static Texmap* bakeTex(Texmap* m) { // 대신할 맵이 없는 V-Ray 맵은 그림으로 구워 둔다
+  wstr d = mapFolder(), nm = nameOf(m); for (auto& c : nm) if (wcschr(L"\\/:*?\"<>|#% ", c)) c = L'_'; SHCreateDirectoryExW(nullptr, d.c_str(), nullptr); wstr f, q; for (int i = 1; i < 10000; i++) { f = d + L"\\" + nm + (i > 1 ? L"_" + std::to_wstring(i) : L"") + L".png"; if (!PathFileExistsW(f.c_str())) break; } for (wchar_t c : f) { q += c; if (c == L'\\') q += c; }
+  wstr r = runMxs(fmt(L"(local b = renderMap (getAnimByHandle %llu) size:[1024,1024] filter:true; b.filename = \"%s\"; save b; close b; \"ok\")", hnd(m), q.c_str())); if (r != L"ok" || !PathFileExistsW(f.c_str())) { why(L"Could not turn this map into an image: " + clsOf(m) + L", " + nameOf(m)); return m; } why(L"Turned into an image: " + clsOf(m) + L", " + f); Texmap* b = keep(bmpTex(f, false)); if (b) b->SetName(m->GetName()); return b ? b : m; }
+using Memo = std::map<Texmap*, Texmap*>;
+static Texmap* freeMap(Texmap* m, Memo& memo, int depth = 0, bool env = false) {
+  if (!m || depth > 24) return m; auto it = memo.find(m); if (it != memo.end()) return it->second; memo[m] = m; TimeValue t = GetCOREInterface()->GetTime(); Props p(m, t); wstr nm = nameOf(m);
+  auto sub = [&](Texmap* q) { return freeMap(q, memo, depth + 1, env); }; auto is = [&](unsigned long a, unsigned long b) { return isCid(m, a, b); }; auto first = [&]() -> Texmap* { for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) return sub(q); return nullptr; }; auto done = [&](Texmap* z) { if (z) memo[z] = z; return memo[m] = z; };
+  if (m->ClassID() == kVrBmp) { Texmap* z = vrBitmap(m, p, env, t); if (!z) { why(L"Could not convert the V-Ray bitmap: " + nm); return m; } return done(z); }
+  switch (coronaTex(p)) {
+    case CT_BITMAP: return done(corBitmap(m, p, env));
+    case CT_CC: {
+      Texmap* in = sub(p.T(100)); Color tint = p.C(112, Color(1, 1, 1)); float con = p.F(104, 1), br = p.F(109, 0), ev = exp2f(p.F(111)), gm = std::max(.01f, p.F(113, 1)), sat = p.F(103), hue = p.F(124); bool iv = p.I(110) != 0, two = con != 1 || br != 0;
+      if (in && !two && !iv && sat == 0 && hue == 0 && gm == 1 && ev == 1 && tint.r == 1 && tint.g == 1 && tint.b == 1) return done(in); Texmap* a = newTex(SKYCC_CID, m); if (!a) return m; while (hue > 180) hue -= 360; while (hue < -180) hue += 360;
+      Put b{a->GetParamBlock(0)}; b.T(SK_map, in); b.C(SK_color, p.C(102, Color(.5f, .5f, .5f))); b.F(SK_hue, hue); b.F(SK_saturation, sat); b.F(SK_gamma, gm); for (int i = 0; i < 3; i++) tint[i] = powf(std::max(0.f, tint[i] * ev), 1 / gm); b.C(SK_tint, tint); // 감마 뒤에 곱하는 색이라 같은 결과가 되게 미리 감마를 건다
+      if (two) { Texmap* c = newTex(SKYCC_CID, m); Put d{c->GetParamBlock(0)}; float k = std::max(.02f, con - 2 * br); d.T(SK_map, a); d.F(SK_contrast, k - 1); d.F(SK_brightness, con / k - 1); d.I(SK_invert, iv); a = c; } else b.I(SK_invert, iv); return done(a); } // s*con + (.5 - .5con + br) 를 '밝기를 곱한 뒤 대비'로 고쳐 쓴다
+    case CT_NORMAL: return done(sub(p.T(500)));
+    case CT_COLOR: return done(colTex((p.I(50) == 1 ? p.C(58, p.C(52)) : p.I(50) == 2 ? kelvinColor(p.F(51, 6500)) : p.C(52)) * p.F(56, 1), m));
+    case CT_MIX: {
+      int o = p.I(200), md = o == 0 || o == 1 ? 2 : o == 2 ? 5 : o == 10 ? 9 : o == 15 ? 14 : 0; Texmap *a = p.I(212, 1) ? sub(p.T(207)) : nullptr, *b = p.I(211, 1) ? sub(p.T(206)) : nullptr, *k = p.I(213, 1) ? sub(p.T(210)) : nullptr;
+      return done(blendTex(m, a, p.C(209), b, p.C(208), k, p.F(201, 1), md)); }
+    case CT_AO: {
+      Texmap* s = newTex(SKYAO_CID, m); if (!s) return m; Put b{s->GetParamBlock(0)}; b.C(SA_occColor, p.C(0, Color(0, 0, 0))); b.C(SA_unoccColor, p.C(1, Color(1, 1, 1))); b.T(SA_occMap, sub(p.T(10))); b.T(SA_unoccMap, sub(p.T(11))); for (int i : {3, 2, 4}) if (auto e = p.find(i)) { int ty = (int)base_type((ParamType2)e->type); if ((ty == TYPE_WORLD || ty == TYPE_FLOAT) && p.F(i) > 0) { b.F(SA_distance, p.F(i)); break; } } return done(s); }
+    case CT_TRI: { float s = p.F(109, 10); Texmap* q = sub(p.T(104) ? p.T(104) : p.T(102)); return done(q ? tri(m, q, s > 0 ? s : 1) : nullptr); }
+    case CT_RAND: { Texmap* in = sub(p.T(117)); if (!in) in = first(); if (!in) return done(nullptr); Texmap* s = newTex(SKYUVR_CID, m); Put b{s->GetParamBlock(0)}; b.T(SV_map, in); b.I(SV_varyBy, 0); b.F(SV_shiftU, 1); b.F(SV_shiftV, 1); b.F(SV_rotation, 0); b.F(SV_blend, .1f); b.I(SV_seed, 1); why(L"CoronaUVWRandomizer became a random shift per object: " + nm); return done(s); }
+    case CT_MULTI: { auto mp = p.find(702), on = p.find(699); std::vector<std::pair<Texmap*, Color>> v; for (int i = 0; i < p.count(mp); i++) { Texmap* q = (Texmap*)p.ref(mp, i); if (q && (!on || p.fAt(on, i, 1) != 0)) if (Texmap* z = sub(q)) v.push_back({z, Color(.5f, .5f, .5f)}); } if (v.empty()) return done(colTex(p.C(703, Color(.5f, .5f, .5f)), m)); why(L"CoronaMultiMap became a random choice per object: " + nm); return done(manyTex(m, v, 0, false, 0, 0, 0, 1)); }
+    case CT_TILE: { why(L"CoronaTile keeps only the tile map or color: " + nm); Texmap* q = sub(p.T(705)); return done(q ? q : colTex(p.C(704, Color(.5f, .5f, .5f)), m)); }
+    case CT_WIRE: why(L"Wire maps were removed: " + nm); return done(nullptr);
+    case CT_SKY: if (env) return m; why(L"A sky map inside a material was removed: " + nm); return done(nullptr);
+    default: break; }
+  if (is(0x896ef2fc, 0x44bd743f)) { Texmap* q = p.T(L"sourceMap"); if (!q) q = m->GetSubTexmap(0); if (q) { Props s(q, t); if (coronaTex(s) == CT_RAND) { int i = p.I(L"outputChannelIndex"); Texmap* r = i <= 0 ? s.T(117) : (Texmap*)s.ref(s.find(223), i - 1); return done(sub(r ? r : s.T(117))); } if (foreign(s)) return done(sub(q)); } }
+  if (is(1912237649, 1912962095)) return done(sub(p.T(L"normal_map")));
+  if (is(1492659060, 1941396863)) return done(colTex(p.C(L"color", Color(.5f, .5f, .5f)) * p.F(L"rgb_multiplier", 1), m));
+  if (is(551117118, 720907068)) { static const int md[] = {2, 3, 19, 5, 0, 4, 8}; Texmap *a = sub(p.T(L"sourceA")), *b = sub(p.T(L"sourceB")); int o = p.I(L"operator"); if (!a || !b) return done(a ? a : b); if (o < 0 || o > 6 || o == 4) { why(L"Mix mode without an exact match, check it: " + nm); o = 4; } return done(blendTex(m, a, Color(0, 0, 0), b, Color(0, 0, 0), nullptr, std::min(1.f, p.F(L"multiplier", 1)), md[o])); }
+  if (is(794196121, 151871140)) { // VRayDirt
+    auto mp = [&](const wchar_t* k) -> Texmap* { return p.I((wstr(k) + L"_on").c_str(), 1) ? sub(p.T(k)) : nullptr; }; Texmap* s = newTex(SKYAO_CID, m); if (!s) return m; Put b{s->GetParamBlock(0)}; b.C(SA_occColor, p.C(L"occluded_color", Color(0, 0, 0))); b.C(SA_unoccColor, p.C(L"unoccluded_color", Color(1, 1, 1))); b.T(SA_occMap, mp(L"texmap_occluded_color")); b.T(SA_unoccMap, mp(L"texmap_unoccluded_color")); b.T(SA_distanceMap, mp(L"texmap_radius"));
+    b.F(SA_distance, p.F(L"radius", 10)); b.F(SA_falloff, p.F(L"falloff", 0)); b.F(SA_spread, 1 / sqrtf(std::max(1.f, p.F(L"distribution", 1)))); b.I(SA_samples, std::max(1, std::min(16, p.I(L"subdivs", 4)))); b.I(SA_where, p.I(L"mode", 0) == 4 ? 1 : 0); b.I(SA_sameObject, p.I(L"consider_same_object_only") != 0); return done(s); }
+  if (is(1974559144, 1743734918)) { Texmap* q = sub(p.T(L"texture") ? p.T(L"texture") : p.T(L"texture_x")); return done(q ? triV(m, q, std::max(1e-3f, p.F(L"size", 1)), p.P3(L"texture_rotation").z) : first()); }
+  if (is(1823093773, 1845630197)) { // VRayMultiSubTex
+    auto mp = p.find(L"texmap"), cl = p.find(L"texmap_color"), on = p.find(L"texmap_on"), tn = p.find(L"texmap_mapon"); std::vector<std::pair<Texmap*, Color>> v; int nc = p.count(cl), nn = std::min(256, std::max(p.count(mp), nc)); Interval iv; for (int i = 0; i < nn; i++) { if (on && p.fAt(on, i, 1) == 0) continue; Texmap* q = !tn || p.fAt(tn, i, 1) != 0 ? (Texmap*)p.ref(mp, i) : nullptr; Color c(.5f, .5f, .5f); if (i < nc) cl->pb->GetValue(cl->id, t, c, iv, i); v.push_back({sub(q), c}); }
+    bool el = p.I(L"random_by_element") != 0, ti = p.I(L"random_by_tile") != 0, fm = p.I(L"random_by_face_mtl_id") != 0, ob = false; for (auto k : {L"random_by_node_handle", L"random_by_render_id", L"random_by_name", L"random_by_particle_id", L"random_by_instance_id", L"random_by_object_id", L"random_by_user_id"}) ob |= p.I(k) != 0;
+    if (v.empty() && p.I(L"default_texmap_on", 1) && p.T(L"default_texmap")) v.push_back({sub(p.T(L"default_texmap")), p.C(L"default_color", Color(.5f, .5f, .5f))}); // 목록이 비면 V-Ray는 기본 맵을 쓴다
+    return done(v.empty() ? colTex(p.C(L"default_color", Color(.5f, .5f, .5f)), m) : manyTex(m, v, el ? 1 : ti ? 3 : ob ? 0 : 2, !el && !ti && !ob && !fm, p.F(L"random_hue"), p.F(L"random_saturation"), p.F(L"random_gamma"), p.I(L"seed"))); }
+  if (m->ClassID() == kVrRand) { Texmap* a = first(); return done(a ? freeRand(m, a) : nullptr); }
+  if (p.missing) { Texmap* a = first(); why((a ? L"Plugin not installed, only the map inside was kept: " : L"Plugin not installed, map removed: ") + nm); return done(a); }
+  for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { Texmap* z = sub(q); if (z != q) m->SetSubTexmap(i, z); }
+  if (foreign(p) && !(env && p.cls.find(L"Sky") != wstr::npos)) return done(bakeTex(m)); return m; }
+static void freeMaps(Mtl* m, Memo& memo, std::set<Mtl*>& seen) {
+  if (!m || !seen.insert(m).second) return; if (m->ClassID() == SKYMTL_CID) for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { Texmap* z = freeMap(q, memo); if (z != q) m->SetSubTexmap(i, z); }
+  for (int i = 0; i < m->NumSubMtls(); i++) freeMaps(m->GetSubMtl(i), memo, seen); }
+
+// 장면에 남은 V-Ray·Corona 물체, 재질, 맵의 종류
+wstr vrayLeft() {
+  std::map<wstr, int> c; std::set<Animatable*> seen; auto hit = [&](ReferenceTarget* r) { wstr w = clsOf(r); if (!_wcsnicmp(w.c_str(), L"VRay", 4) || !_wcsnicmp(w.c_str(), L"Corona", 6) || r->ClassID().PartA() == 0xffffffff) c[w]++; };
+  std::function<void(MtlBase*)> mb = [&](MtlBase* m) { if (!m || !seen.insert(m).second) return; hit(m); for (int i = 0; i < m->NumSubTexmaps(); i++) mb(m->GetSubTexmap(i)); if (m->SuperClassID() == MATERIAL_CLASS_ID) for (int i = 0; i < ((Mtl*)m)->NumSubMtls(); i++) mb(((Mtl*)m)->GetSubMtl(i)); };
+  walk(GetCOREInterface()->GetRootNode(), [&](INode* n) {
+    mb(n->GetMtl()); Object* o = n->GetObjectRef(); while (o && o->SuperClassID() == GEN_DERIVOB_CLASS_ID) { auto* d = (IDerivedObject*)o; for (int i = 0; i < d->NumModifiers(); i++) if (seen.insert(d->GetModifier(i)).second) hit(d->GetModifier(i)); o = d->GetObjRef(); }
+    if (!o || !seen.insert(o).second) return; hit(o); for (int i = 0; i < o->NumRefs(); i++) if (auto* r = o->GetReference(i)) { if (r->SuperClassID() == TEXMAP_CLASS_ID) mb((Texmap*)r); else if (r->SuperClassID() == PARAMETER_BLOCK2_CLASS_ID) for (int k = 0; k < r->NumRefs(); k++) if (auto* q = r->GetReference(k)) if (q->SuperClassID() == TEXMAP_CLASS_ID) mb((Texmap*)q); } });
+  mb(GetCOREInterface()->GetEnvironmentMap()); wstr s; for (auto& q : c) s += (s.empty() ? L"" : L", ") + q.first + (q.second > 1 ? L" (" + std::to_wstring(q.second) + L")" : L""); return s; }
+
+// ---------------------------------------------------------------- 재질
+static Mtl* newSky(Mtl* from) { Mtl* s = (Mtl*)GetCOREInterface()->CreateInstance(MATERIAL_CLASS_ID, SKYMTL_CID); if (s && from) s->SetName(from->GetName()); return s; }
+static Mtl* withLayers(Mtl* base, const std::vector<XMtl::Lay>& ly, Mtl* from) { // 바탕 재질의 사본에 층을 더한다(바탕은 다른 곳에서도 쓸 수 있으므로 그대로 둔다)
+  Mtl* s = newSky(from); if (!s) return base; IParamBlock2* b = s->GetParamBlock(0); int k = 0;
+  if (base && base->ClassID() == SKYMTL_CID) {
+    IParamBlock2* a = base->GetParamBlock(0); for (int i = 0; i < a->NumParams(); i++) { ParamID id = a->IndextoID(i); switch ((int)a->GetParameterType(id)) { case TYPE_FLOAT: case TYPE_WORLD: case TYPE_ANGLE: case TYPE_PCNT_FRAC: b->SetValue(id, 0, a->GetFloat(id)); break; case TYPE_INT: case TYPE_BOOL: b->SetValue(id, 0, a->GetInt(id)); break; case TYPE_RGBA: b->SetValue(id, 0, a->GetColor(id)); break; case TYPE_MTL: b->SetValue(id, 0, a->GetMtl(id)); break; case TYPE_TEXMAP: b->SetValue(id, 0, a->GetTexmap(id)); break; } }
+    while (k < 3 && b->GetMtl(SM_layer1 + k * 3)) k++; }
+  for (auto& l : ly) { if (k >= 3) { why(L"A material has more than 3 layers, the rest were left out: " + nameOf(from)); break; } b->SetValue(SM_layer1 + k * 3, 0, l.m); b->SetValue(SM_layerAmount1 + k * 3, 0, l.w.mx()); b->SetValue(SM_layerMask1 + k * 3, 0, l.w.t); k++; } return s; }
+static Mtl* conv(Mtl* m, TimeValue t, std::map<Mtl*, Mtl*>& done, int& n, int depth = 0) {
+  if (!m || depth > 12) return m; auto it = done.find(m); if (it != done.end()) return it->second; XMtl x; MtlKind k = readMtl(m, t, x);
+  if (k == MK_SKY || k == MK_MULTI) { done[m] = m; for (int i = 0; i < m->NumSubMtls(); i++) if (Mtl* s = m->GetSubMtl(i)) { Mtl* q = conv(s, t, done, n, depth + 1); if (q != s) m->SetSubMtl(i, q); } return m; }
+  if (k == MK_WRAP) {
+    done[m] = m; Mtl* u = x.under ? conv(x.under, t, done, n, depth + 1) : nullptr; if (x.lay.empty()) return done[m] = u ? u : m; std::vector<XMtl::Lay> ly;
+    for (auto l : x.lay) { l.m = conv(l.m, t, done, n, depth + 1); XMtl q; if (l.m && readMtl(l.m, t, q) == MK_MULTI) { why(L"A Multi/Sub-Object material inside a layer uses only its first material: " + nameOf(m)); Mtl* f = nullptr; for (int i = 0; i < l.m->NumSubMtls() && !f; i++) f = l.m->GetSubMtl(i); l.m = f; } if (l.m) ly.push_back(l); }
+    n++; XMtl q; if (u && readMtl(u, t, q) == MK_MULTI) { Mtl* c = (Mtl*)GetCOREInterface()->CreateInstance(MATERIAL_CLASS_ID, u->ClassID()); if (!c) return done[m] = u; c->SetName(m->GetName()); ((MultiMtl*)c)->SetNumSubMtls(u->NumSubMtls()); Props pu(u, t), pc(c, t); auto a = pu.find(L"materialIDList"), b = pc.find(L"materialIDList"); // 층 아래가 Multi면 조각마다 층을 얹는다
+      for (int i = 0; i < u->NumSubMtls(); i++) { if (a && b) b->pb->SetValue(b->id, 0, a->pb->GetInt(a->id, t, i), i); Mtl* s = u->GetSubMtl(i); c->SetSubMtl(i, s ? withLayers(s, ly, s) : nullptr); } return done[m] = c; }
+    return done[m] = withLayers(u, ly, m); }
+  if (k == MK_UNKNOWN && Props(m, t).missing) { why(L"Plugin not installed, material not read: " + nameOf(m)); return done[m] = m; }
+  if (x.kind == 1) { Mtl* s = (Mtl*)GetCOREInterface()->CreateInstance(MATERIAL_CLASS_ID, SKYSWITCH_CID); if (!s) return m; s->SetName(m->GetName()); done[m] = s; n++; // 광선별 재질(Corona Ray Switch, V-Ray Override)
+    for (int i = 0; i < 4; i++) if (x.sw[i]) s->SetSubMtl(i, conv(x.sw[i], t, done, n, depth + 1)); return s; }
+  if (x.kind == 2) { Mtl* s = (Mtl*)GetCOREInterface()->CreateInstance(MATERIAL_CLASS_ID, SKYMATTE_CID); if (!s) return m; s->SetName(m->GetName()); IParamBlock2* b = s->GetParamBlock(0); // 그림자만 받는 재질
+    b->SetValue(MT_color, 0, Color(x.base.v[0], x.base.v[1], x.base.v[2])); b->SetValue(MT_shadowAmount, 0, x.shadow); n++; return done[m] = s; }
+  Mtl* s = newSky(m); if (!s) return m; writeSky(x, s->GetParamBlock(0)); n++; return done[m] = s; }
+static int convMtls(bool sel) {
+  Keep kp; Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::map<Mtl*, Mtl*> done; Memo maps; std::set<Mtl*> sm; int n = 0; theHold.Begin();
+  walk(ip->GetRootNode(), [&](INode* q) { if (sel && !q->Selected()) return; Mtl* m = q->GetMtl(); if (!m) return; Mtl* r = conv(m, t, done, n); if (r != m) q->SetMtl(r); freeMaps(r, maps, sm); });
+  for (int i = 0; i < 24; i++) { // 재질 편집기의 칸도 같은 재질로 맞춘다. 장면에 쓰지 않은 V-Ray·Corona 재질도 바꾼다
+    MtlBase* b = ip->GetMtlSlot(i); if (!b || b->SuperClassID() != MATERIAL_CLASS_ID) continue; Mtl* m = (Mtl*)b; auto it = done.find(m); Mtl* r = it != done.end() ? it->second : nullptr; if (!r && !sel && foreign(Props(m, t, false))) { int z = 0; r = conv(m, t, done, z); freeMaps(r, maps, sm); } if (r && r != m) ip->PutMtlToMtlEditor(r, i); }
+  theHold.Accept(L"Convert to BlackBoxMtl"); ip->RedrawViews(t); return n; }
+int convertMaterials(bool sel) { g_why.clear(); return convMtls(sel); }
+
+// ---------------------------------------------------------------- 조명과 환경
+static bool isSkyMap(Texmap* m, TimeValue t) { if (!m) return false; Props p(m, t); return isCid(m, 1212681038, 1660902032) || coronaTex(p) == CT_SKY || p.cls.find(L"Sky") != wstr::npos; }
+static XLight g_sun; static bool g_hasSun = false; // 마지막으로 바꾼 해의 원래 값. 하늘의 밝기를 여기에 맞춘다
+static void sunFromSky(IParamBlock2* b, Texmap* sky, float mul, TimeValue t, bool hasSun) { Props p(sky, t); Color tint; mul *= vraySky(sky, g_hasSun ? &g_sun : nullptr, t, tint); b->SetValue(SU_skyMul, 0, mul); float l = mxc(tint); b->SetValue(SU_haze, 0, l); b->SetValue(SU_hazeColor, 0, l > 0 ? tint / l : Color(1, 1, 1)); if (!hasSun && p.has(L"turbidity")) b->SetValue(SU_turbidity, 0, p.F(L"turbidity", 2.5f)); }
+static int convLights(bool sel) {
+  Keep kp; Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); int n = 0; std::vector<INode*> v; INode* sunNode = nullptr; bool dome = false; Memo maps; g_hasSun = false;
+  walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (!o || o->SuperClassID() != LIGHT_CLASS_ID) return; if (o->ClassID() == SKYSUN_CID || o->ClassID() == SKYLIGHT_CID) { XLight x; if (readLight(q, t, x) != LK_NONE && x.on) { if (x.shape == XS_DOME) dome = true; if (x.shape == XS_SUN && !sunNode) { sunNode = q; dome |= x.skyOn; g_sun = x; g_hasSun = true; } } return; } if (!sel || q->Selected()) v.push_back(q); });
+  std::stable_sort(v.begin(), v.end(), [&](INode* a, INode* b) { XLight x, y; readLight(a, t, x); readLight(b, t, y); return (x.shape == XS_SUN) > (y.shape == XS_SUN); }); // 해를 먼저 바꿔야 하늘을 그 해에 맞춘다
+  struct Ins { Object* o; Color L; bool byArea; }; std::map<Object*, Ins> ins; CorEnv ce; bool corDome = coronaEnv(t, ce) && ce.map && !sel; // 인스턴스 조명은 바꾼 뒤에도 값 하나를 함께 쓴다
+  theHold.Begin();
+  for (INode* q : v) {
+    Object* was = baseObj(q); XLight x; LightKind k = readLight(q, t, x); wstr nm = q->GetName(); if (k != LK_CORONA && k != LK_VRAY && k != LK_STD) { why(L"Light not converted: " + clsOf(baseObj(q)) + L", " + nm); continue; } bool sun = x.shape == XS_SUN, skyDome = x.shape == XS_DOME && isSkyMap(x.tex, t);
+    if (auto it = ins.find(was); it != ins.end()) { // 앞에서 바꾼 조명의 인스턴스
+      Ins& z = it->second; IParamBlock2* b = z.o->GetParamBlock(0); q->SetObjectRef(z.o); if (x.meshObj) { INode* g = ip->CreateObjectNode(x.meshObj); g->SetName((nm + L"_shape").c_str()); g->SetNodeTM(t, q->GetObjTMAfterWSM(t)); b->Append(SL_nodes, 1, &g); }
+      float a = mxc(z.L), c = mxc(x.L); if (!z.byArea && x.shape != XS_DOME && !x.mesh && !x.meshObj && a > 0 && fabsf(c - a) > .01f * a) { INode* f = nullptr; for (INode* g : v) if (baseObj(g) == z.o) { f = g; break; } b->SetValue(SL_units, 0, 1); XLight y; if (f && readLight(f, t, y) != LK_NONE && mxc(y.L) > 0) b->SetValue(SL_intensity, 0, b->GetFloat(SL_intensity) * a / mxc(y.L)); z.byArea = true; } /* 크기만 다른 인스턴스: 전체 빛의 양으로 정해야 저마다 원래 밝기가 된다 */
+      n++; continue; }
+    if (corDome && k == LK_VRAY && x.shape == XS_DOME && x.on) { x.on = false; why(L"V-Ray dome light turned off, because Corona lights this scene with its own environment: " + nm); }
+    Object* o = (Object*)ip->CreateInstance(LIGHT_CLASS_ID, sun || skyDome ? SKYSUN_CID : SKYLIGHT_CID); if (!o) continue; IParamBlock2* pb = o->GetParamBlock(0); auto F = [&](int i, float f) { pb->SetValue(i, 0, f); }; auto I = [&](int i, int f) { pb->SetValue(i, 0, f); };
+    if (skyDome) { // 하늘 맵을 단 돔은 하늘만 있는 BlackBoxSun과 같다. 해가 이미 있으면 그 해의 하늘을 켠다
+      bool use = x.on && !dome; I(SU_enabled, use && !sunNode); I(SU_mode, 1); F(SU_azimuth, 135); F(SU_altitude, 44.7f); F(SU_sunMul, 0); I(SU_sunVisible, 0); I(SU_skyVisible, x.skyVisible); sunFromSky(pb, x.tex, mxc(x.L), t, false); if (use && sunNode) { IParamBlock2* s = baseObj(sunNode)->GetParamBlock(0); sunFromSky(s, x.tex, mxc(x.L), t, true); s->SetValue(SU_skyVisible, 0, (int)x.skyVisible); } q->SetObjectRef(o); if (use && !sunNode) sunNode = q; dome |= x.on; n++; continue; }
+    if (sun) {
+      Point3 d = x.sunDir; float az = atan2f(d.x, d.y) * 180 / PI; I(SU_enabled, x.on); F(SU_azimuth, az < 0 ? az + 360 : az); F(SU_altitude, asinf(std::max(-1.f, std::min(1.f, d.z))) * 180 / PI); F(SU_sunMul, x.sunMul); F(SU_sunSize, x.sunSize); pb->SetValue(SU_sunColor, 0, x.sunTint); F(SU_turbidity, x.turbidity); pb->SetValue(SU_ground, 0, x.ground); I(SU_sunVisible, x.sunVisible); if (!x.skyOn) F(SU_skyMul, 0); // V-Ray와 Corona의 해에는 하늘빛이 없다. 하늘은 아래에서 환경 맵을 보고 켠다
+      q->SetObjectRef(o); I(SU_mode, Length(axisZ(q, t) - d) < 1e-3f ? 0 : 1); if (x.on && !sunNode) { sunNode = q; g_sun = x; g_hasSun = true; } n++; continue; } // 아이콘이나 타깃이 해 쪽을 가리키면 그대로 움직일 수 있게 둔다
+    float mx = std::max(mxc(x.L), 1e-9f); I(SL_enabled, x.on && !x.portal); if (x.portal) why(L"Portal lights are not needed and were turned off: " + nm);
+    if (x.mesh && (!x.mesh->Renderable() || x.mesh->IsNodeHidden(TRUE))) { INode* z = ip->CreateObjectNode(x.mesh->GetObjectRef()); z->SetName((nm + L"_shape").c_str()); z->SetNodeTM(t, x.mesh->GetNodeTM(t)); z->SetObjOffsetPos(x.mesh->GetObjOffsetPos()); z->SetObjOffsetRot(x.mesh->GetObjOffsetRot()); z->SetObjOffsetScale(x.mesh->GetObjOffsetScale()); x.mesh = z; } // 숨긴 물체로 만든 조명은 빛날 물체를 따로 둔다
+    if (x.meshObj) { INode* z = ip->CreateObjectNode(x.meshObj); z->SetName((nm + L"_shape").c_str()); z->SetNodeTM(t, q->GetObjTMAfterWSM(t)); x.mesh = z; } // 조명 안에만 있던 메시를 물체로 꺼낸다
+    if (x.mesh) { INode* z = x.mesh; pb->Append(SL_nodes, 1, &z); } I(SL_shape, x.mesh ? 4 : x.shape == XS_DISK ? 1 : x.shape == XS_DOME ? 3 : x.shape == XS_SPHERE ? 2 : x.shape == XS_CYL ? 5 : 0); F(SL_width, x.w); F(SL_height, x.h); I(SL_units, 0); F(SL_intensity, mx); I(SL_colorMode, 0); pb->SetValue(SL_color, 0, x.L / mx); pb->SetValue(SL_colorMap, 0, freeMap(x.tex, maps, 0, x.shape == XS_DOME));
+    F(SL_directional, std::max(0.f, std::min(1.f, x.directional))); F(SL_cone, x.cone); F(SL_penumbra, x.penumbra); I(SL_twoSided, x.twoSided); I(SL_visible, x.shape == XS_DOME ? x.skyVisible : x.visible); I(SL_visibleReflect, x.visRefl || !x.hideSpec); I(SL_visibleRefract, x.visRefr || !x.hideSpec); /* 하이라이트를 잃지 않게 */ if (!x.ies.empty()) { wstr f = findFile(x.ies); pb->SetValue(SL_iesFile, 0, (f.empty() ? x.ies : f).c_str()); if (x.iesMul > 0) F(SL_iesBrightness, x.iesMul); }
+    if (x.shape == XS_DOME && x.on) { if (dome) { why(L"Only one environment light is used: " + nm); I(SL_enabled, 0); } dome = true; } q->SetObjectRef(o); ins[was] = {o, x.L, false}; n++; }
+  if (!sel) { // 환경. Corona 장면의 HDRI는 돔 조명으로 옮긴다
+    Texmap *mx = ip->GetUseEnvironmentMap() ? ip->GetEnvironmentMap() : nullptr, *e = ce.own ? ce.map : mx; if (ce.many) why(L"Only the first map of the Corona environment list is used"); if (ce.extra) why(L"Separate Corona environment maps for the camera, reflections or refractions were left out");
+    if (e && isSkyMap(e, t)) {
+      if (!dome && !sunNode) { Object* o = (Object*)ip->CreateInstance(LIGHT_CLASS_ID, SKYSUN_CID); IParamBlock2* b = o->GetParamBlock(0); b->SetValue(SU_mode, 0, 1); b->SetValue(SU_azimuth, 0, 135.f); b->SetValue(SU_altitude, 0, 44.7f); b->SetValue(SU_sunMul, 0, 0.f); b->SetValue(SU_sunVisible, 0, 0); sunNode = ip->CreateObjectNode(o); sunNode->SetName(_M("BlackBoxSky")); sunFromSky(b, e, 1, t, false); n++; }
+      else if (!dome) sunFromSky(baseObj(sunNode)->GetParamBlock(0), e, 1, t, true); if (!ce.own) ip->SetEnvironmentMap(nullptr); }
+    else if (e && (ce.scene || isCorona(Props(e, t, false)))) {
+      if (dome) why(L"The scene already has a dome light, so the Corona environment was not added: " + (nameOf(e).empty() ? wstr(PathFindFileNameW(hdriFile(e, t).c_str())) : nameOf(e)));
+      else if (Texmap* z = freeMap(e, maps, 0, true)) {
+        Object* o = (Object*)ip->CreateInstance(LIGHT_CLASS_ID, SKYLIGHT_CID); Put b{o->GetParamBlock(0)}; float k = std::max(mxc(ce.color), 1e-9f); b.I(SL_shape, 3); b.I(SL_units, 0); b.F(SL_intensity, k); b.I(SL_colorMode, 0); b.C(SL_color, ce.color / k); b.T(SL_colorMap, z);
+        INode* q = ip->CreateObjectNode(o); MSTR nm = _M("BlackBoxDome"); ip->MakeNameUnique(nm); q->SetName(nm); dome = true; n++; if (!ce.own) ip->SetEnvironmentMap(nullptr); } }
+    else if (e) { Texmap* z = freeMap(e, maps, 0, true); if (z != e) ip->SetEnvironmentMap(z); }
+    if (ce.own) { if (mx) { Texmap* z = isSkyMap(mx, t) ? nullptr : freeMap(mx, maps, 0, true); if (z != mx) ip->SetEnvironmentMap(z); ip->SetUseEnvironmentMap(FALSE); } /* Corona는 이때 3ds Max 환경 칸을 쓰지 않는다 */ coronaUsed(); } }
+  theHold.Accept(L"Convert to BlackBoxLight"); ip->RedrawViews(t); return n; }
+int convertLights() { g_why.clear(); return convLights(false); }
+
+// ---------------------------------------------------------------- 카메라
+static void putCam(IParamBlock2* b, const CamRead& c, TimeValue t, float film, float focal) {
+  auto F = [&](int i, float v) { b->SetValue(i, t, v); }; const SgCamera& s = c.c; if (s.type == 1) F(CA_orthoWidth, 2 * s.tanHalfX); else { F(CA_film, film); F(CA_focal, focal); } F(CA_shiftX, s.shiftX * 50); F(CA_shiftY, s.shiftY * 50); if (s.focusDist > 0) F(CA_focusDist, s.focusDist);
+  F(CA_iso, c.iso); F(CA_fstop, c.N); F(CA_shutter, c.shutter); if (c.ev > -50) F(CA_ev, log2f(c.N * c.N * c.shutter * 100 / c.iso) - c.ev); if (s.lensRadius > 0 && s.type != 1) F(CA_blurMul, s.lensRadius / std::max(1e-9f, focal / mmPerUnit() / c.N * .5f)); }
+static int convCams(bool sel) {
+  Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::vector<INode*> v; walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (o && o->SuperClassID() == CAMERA_CLASS_ID && o->ClassID() != SKYCAM_CID && (!sel || q->Selected())) v.push_back(q); }); int n = 0; theHold.Begin();
+  for (INode* q : v) {
+    wstr nm = q->GetName(); CamRead c; if (!readAnyCam(q, t, c)) { why(L"Camera not read: " + nm); continue; } if (c.missing && !c.corona) { why(L"Plugin not installed, camera not read: " + nm); continue; } Object* o = (Object*)ip->CreateInstance(CAMERA_CLASS_ID, SKYCAM_CID); if (!o) continue; IParamBlock2* b = o->GetParamBlock(0); const SgCamera& s = c.c;
+    auto lens = [](const CamRead& k, float& fi, float& fo) { float x = std::max(1e-6f, k.c.tanHalfX); if (k.focal > 0) { fo = k.focal; fi = 2 * x * fo; } else { fi = 36; fo = fi * .5f / x; } }; float film, focal; lens(c, film, focal);
+    std::vector<std::pair<TimeValue, CamRead>> keys; if (c.animated) { Interval r = ip->GetAnimRange(); int st = GetTicksPerFrame(); while ((r.End() - r.Start()) / st > 3000) st *= 2; for (TimeValue k = r.Start(); k <= r.End(); k += st) { CamRead z; if (readAnyCam(q, k, z)) keys.push_back({k, z}); } }
+    b->SetValue(CA_type, 0, s.type == 1 ? 1 : 0); putCam(b, c, 0, film, focal); b->SetValue(CA_useExposure, 0, c.ev > -50); b->SetValue(CA_dof, 0, s.lensRadius > 0); b->SetValue(CA_blurMode, 0, 0); b->SetValue(CA_blades, 0, s.blades); b->SetValue(CA_bladeRot, 0, s.bladeRot * 180 / PI); b->SetValue(CA_autoVertical, 0, 0); bool clip = s.farClip > 0 && (s.nearClip > 0 || s.farClip < 1e29f); b->SetValue(CA_clip, 0, clip); if (clip) { b->SetValue(CA_nearClip, 0, s.nearClip); b->SetValue(CA_farClip, 0, std::min(1e9f, s.farClip)); }
+    Matrix3 Q = q->GetNodeTM(t); float td = 0; if (INode* g = q->GetTarget()) td = DotProd(Q.GetTrans() - g->GetNodeTM(t).GetTrans(), Normalize(Q.GetRow(2))); bool onT = td > 1e-3f && (s.lensRadius <= 0 || fabsf(td - s.focusDist) < 1e-3f * td); b->SetValue(CA_focusMode, 0, onT ? 0 : 1); if (onT) b->SetValue(CA_focusDist, 0, td); // 초점이 타깃에 있으면 타깃을 따라가게 둔다
+    Point3 R[4]; for (int k = 0; k < 4; k++) R[k] = Point3(s.xform[k], s.xform[4 + k], s.xform[8 + k]); q->SetObjectRef(o); CamView w;
+    auto off = [&] { readSkyCam(q, t, w); float e = 0; for (int k = 0; k < 3; k++) e += Length(Normalize(w.M.GetRow(k)) - R[k]); return e; };
+    auto tune = [&] { for (int i = 0; i < 8 && s.type != 1; i++) { off(); if (w.tanX > 0) b->SetValue(CA_focal, 0, b->GetFloat(CA_focal) * w.tanX / s.tanHalfX); b->SetValue(CA_shiftX, 0, b->GetFloat(CA_shiftX) + (s.shiftX - w.sx) * 50); b->SetValue(CA_shiftY, 0, b->GetFloat(CA_shiftY) + (s.shiftY - w.sy) * 50); if (s.lensRadius > 0 && w.focus > 0) b->SetValue(CA_focusDist, 0, b->GetFloat(CA_focusDist) * s.focusDist / w.focus); } };
+    if (off() > 2e-4f && s.type != 1) { // 기울기 보정(2점 투시)이 있던 카메라
+      b->SetValue(CA_autoVertical, 0, 1); b->SetValue(CA_verticalAmount, 0, 1.f);
+      if (off() > 2e-3f) { b->SetValue(CA_autoVertical, 0, 0); if (INode* g = q->GetTarget()) { q->SetTMController(NewDefaultMatrix3Controller()); ip->DeleteNode(g, FALSE); b->SetValue(CA_focusMode, 0, 1); } Matrix3 k; for (int i = 0; i < 4; i++) k.SetRow(i, R[i]); q->SetNodeTM(t, k); why(L"The camera was turned to keep its tilt correction: " + nm); }
+      tune(); }
+    if (off() > 5e-3f || fabsf(w.tanX - s.tanHalfX) > 2e-3f * s.tanHalfX || fabsf(w.sx - s.shiftX) + fabsf(w.sy - s.shiftY) > 5e-3f) why(L"Camera framing may differ slightly: " + nm);
+    if (keys.size() > 1) { SuspendAnimate(); AnimateOn(); for (auto& k : keys) { float fi, fo; lens(k.second, fi, fo); putCam(b, k.second, k.first, fi, fo); } AnimateOff(); ResumeAnimate(); } n++; }
+  theHold.Accept(L"Convert to BlackBoxCamera"); ip->RedrawViews(t); return n; }
+int convertCameras(bool sel) { g_why.clear(); return convCams(sel); }
+
+// ---------------------------------------------------------------- 장면 전체
+struct Found { int mtl = 0, light = 0, cam = 0, proxy = 0; };
+static Found look(bool sel) {
+  Found f; TimeValue t = GetCOREInterface()->GetTime(); std::set<Mtl*> seen; std::function<void(Mtl*, int)> mt = [&](Mtl* m, int d) { if (!m || d > 12 || !seen.insert(m).second) return; if (m->ClassID() != SKYMTL_CID && !m->IsMultiMtl()) f.mtl++; for (int i = 0; i < m->NumSubMtls(); i++) mt(m->GetSubMtl(i), d + 1); };
+  walk(GetCOREInterface()->GetRootNode(), [&](INode* n) {
+    if (sel && !n->Selected()) return; mt(n->GetMtl(), 0); Object* o = baseObj(n); if (!o) return; SClass_ID sc = o->SuperClassID(); Class_ID c = o->ClassID();
+    if (sc == LIGHT_CLASS_ID) f.light += c != SKYLIGHT_CID && c != SKYSUN_CID; else if (sc == CAMERA_CLASS_ID) f.cam += c != SKYCAM_CID;
+    else if (sc == GEOMOBJECT_CLASS_ID) { if (c == Class_ID(1828010099, 536368280)) f.proxy++; else if (c.PartA() == 0xffffffff || clsOf(o) == L"CoronaProxy") { if (coronaObj(Props(o, t), sc) == CO_PROXY) f.proxy++; } } }); if (!sel) { CorEnv e; coronaEnv(t, e); Texmap* m = e.own ? e.map : GetCOREInterface()->GetUseEnvironmentMap() ? GetCOREInterface()->GetEnvironmentMap() : nullptr; f.light += m && (e.scene || isCorona(Props(m, t, false))); } /* Corona 환경은 돔이 된다 */ return f; }
+static wstr pickFolder() { BROWSEINFOW b{}; wstr d; b.hwndOwner = GetCOREInterface()->GetMAXHWnd(); b.lpszTitle = TW(L"The scene is not saved yet. Choose a folder for the proxy files"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t f[MAX_PATH]; if (SHGetPathFromIDListW(q, f)) d = f; CoTaskMemFree(q); } return d; }
+wstr convertScene(bool sel, bool ask) { // 무엇이 몇 개 있는지 먼저 보여 주고, 끝나면 바꾼 수와 살펴볼 것을 알려 준다
+  Interface* ip = GetCOREInterface(); HWND h = ip->GetMAXHWnd(); auto num = [](const wchar_t* a, int n, const wchar_t* b = L"") { return wstr(a) + std::to_wstring(n) + b; }; if (liveOn()) liveStop(true);
+  if (sel && !ip->GetSelNodeCount()) { if (ask) MessageBoxW(h, L"Select one or more objects first.", L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return L"Select one or more objects first."; } Found f = look(sel);
+  if (ask) { wstr q = wstr(sel ? L"Converts the selected objects to BLACK BOX RENDER." : L"Converts this whole scene to BLACK BOX RENDER.") + L"\n\n" + num(L"Materials: ", f.mtl) + num(L"\nLights: ", f.light) + num(L"\nCameras: ", f.cam) + num(L"\nProxies: ", f.proxy) + L"\n\n" + (sel ? L"You can undo this with Ctrl+Z." : L"The current renderer also changes to BLACK BOX RENDER.\nSave the scene under a new name to keep the original. You can undo this with Ctrl+Z."); if (MessageBoxW(h, q.c_str(), L"BLACK BOX RENDER", MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return L"Canceled"; }
+  wstr dir = proxyFolder(); if (f.proxy && dir.empty() && ask) dir = pickFolder(); HCURSOR cur = SetCursor(LoadCursor(nullptr, IDC_WAIT)); g_why.clear(); wstr px;
+  theHold.SuperBegin(); int b = convLights(sel), a = convMtls(sel), c = convCams(sel); if (f.proxy) px = convertProxies(sel, dir); theHold.SuperAccept(L"Convert Scene");
+  if (!sel) { Renderer* r = ip->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID) runMxs(L"(renderers.current = BLACK_BOX_RENDER(); \"\")"); coronaUsed(); } ip->RedrawViews(ip->GetTime()); SetCursor(cur);
+  wstr s = num(L"Materials: ", a, L" converted") + num(L"\nLights: ", b, L" converted") + num(L"\nCameras: ", c, L" converted"); if (!px.empty()) s += L"\n" + px; if (!g_why.empty()) { s += L"\n\nPlease check:"; for (size_t i = 0; i < g_why.size() && i < 12; i++) s += L"\n" + g_why[i]; if (g_why.size() > 12) s += num(L"\n... and ", (int)g_why.size() - 12, L" more"); }
+  if (!sel) { wstr l = vrayLeft(); s += l.empty() ? L"\n\nThe scene no longer needs V-Ray or Corona." : L"\n\nStill needs V-Ray or Corona: " + l; } if (ask) MessageBoxW(h, s.c_str(), L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return s; }
+
+// ---------------------------------------------------------------- 뷰포트의 오른쪽 클릭 메뉴
+struct Item { const wchar_t *macro, *text; }; static const Item kItems[] = {{L"BlackBox_ConvertScene", L"Convert V-Ray / Corona Scene..."}, {L"BlackBox_ConvertSelected", L"Convert Selected Objects..."}, {nullptr, nullptr}, {L"BlackBox_Window", L"Render Window"}};
+#if MAX_PRODUCT_YEAR_NUMBER >= 2025
+static void onQuad(void*, NotifyInfo* i) {
+  using namespace MaxSDK::CUI; ICuiQuadMenuManager* m = GetNotifyParam<NOTIFY_CUI_REGISTER_QUAD_MENUS>(i); ICuiQuadMenuContext* c = m ? m->GetContextById(kViewportQuadContextId) : nullptr; ICuiQuadMenu* q = c ? c->GetRightClickMenuByModifiers(kNoModifier) : nullptr; if (!q) return; ICuiMenu* p = nullptr; for (auto k : {QuadPosition::kTopRight, QuadPosition::kBottomRight, QuadPosition::kTopLeft, QuadPosition::kBottomLeft}) if (!p) p = q->GetMenuByPos(k); if (!p) return;
+  static const MaxSDK::MaxGuid sub{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100001"}; static const MaxSDK::MaxGuid id[] = {MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100002"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100003"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100004"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100005"}};
+  ICuiMenu* s = p->CreateSubMenu(sub, _M("BLACK BOX RENDER")); if (!s) return; for (int k = 0; k < 4; k++) { if (!kItems[k].macro) s->CreateSeparator(id[k]); else s->CreateAction(id[k], 647394, MSTR((wstr(kItems[k].macro) + L"`BLACK BOX RENDER").c_str()), MSTR(TW(kItems[k].text))); } }
+void menuInit(bool on) { if (on) RegisterNotification(onQuad, nullptr, NOTIFY_CUI_REGISTER_QUAD_MENUS); else UnRegisterNotification(onQuad, nullptr, NOTIFY_CUI_REGISTER_QUAD_MENUS); }
+void menuStart() {}
+#else
+void menuInit(bool) {}
+void menuStart() { // 2024까지는 켤 때마다 예전 것을 지우고 다시 만든다(설치를 바꾸거나 언어를 바꿔도 하나만 남는다)
+  wstr s = L"(local o = menuMan.findMenu \"BLACK BOX RENDER\"; while o != undefined do (menuMan.unRegisterMenu o; o = menuMan.findMenu \"BLACK BOX RENDER\"); local s = menuMan.createMenu \"BLACK BOX RENDER\"; local i\n";
+  for (auto& k : kItems) s += !k.macro ? wstr(L"s.addItem (menuMan.createSeparatorItem()) -1\n") : L"i = menuMan.createActionItem \"" + wstr(k.macro) + L"\" \"BLACK BOX RENDER\"; if i != undefined do (i.setTitle \"" + TW(k.text) + L"\"; i.setUseCustomTitle true; s.addItem i -1)\n";
+  runMxs(s + L"local q = menuMan.getViewportRightClickMenu #nonePressed; if q != undefined do (local m = q.getMenu 1; if m == undefined do m = q.getMenu 2; if m != undefined do m.addItem (menuMan.createSubMenuItem \"BLACK BOX RENDER\" s) -1); menuMan.updateMenuBar(); \"\")"); }
+#endif

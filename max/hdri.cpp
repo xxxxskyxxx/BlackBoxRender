@@ -1,0 +1,35 @@
+﻿// HDRI 안의 해를 찾는다. 실내 등이나 야경 조명을 해로 잘못 알지 않도록 둘레의 하늘이 매끄럽게 밝은지도 본다
+#include "bmpmap.h"
+#include "exrread.h"
+#include <shlwapi.h>
+static const float D2R = PI / 180;
+static bool load(const wstr& p, int W, int H, std::vector<Point3>& o) { // 3ds Max로 읽어 W×H로 줄인다. EXR은 직접 읽는다(exrread.h)
+  std::vector<float> ex; int ew = 0, eh = 0; bool exr = exrRead(p, 8192, ew, eh, ex) && ew >= 16 && eh >= 8; Bitmap* b = nullptr; int w = ew, h = eh; if (!exr) {
+  BitmapInfo bi(p.c_str()); const wchar_t* e = PathFindExtensionW(p.c_str()); if (!_wcsicmp(e, L".hdr") || !_wcsicmp(e, L".exr") || !_wcsicmp(e, L".pic") || !_wcsicmp(e, L".rgbe")) { bi.SetCustomFlag(BMM_CUSTOM_GAMMA); bi.SetCustomGamma(1.f); }
+  BMMRES st = BMMRES_SUCCESS; b = TheManager->Load(&bi, &st); if (!b) return false; w = b->Width(); h = b->Height(); if (w < 16 || h < 8) { b->DeleteThis(); return false; } }
+  o.assign((size_t)W * H, Point3(0, 0, 0)); std::vector<int> n((size_t)W * H); std::vector<BMM_Color_fl> ln(w); int sy = std::max(1, h / H / 4), sx = std::max(1, w / W / 4); if (w < W) sx = 1;
+  for (int y = 0; y < std::max(h, H); y += h < H ? 1 : sy) { int yy = h < H ? y * h / H : y; if (b) b->GetLinearPixels(0, yy, w, ln.data()); else for (int x = 0; x < w; x++) { const float* q = &ex[((size_t)yy * w + x) * 4]; ln[x].r = q[0]; ln[x].g = q[1]; ln[x].b = q[2]; ln[x].a = q[3]; } int Y = h < H ? y : std::min(H - 1, (int)((int64_t)y * H / h)); for (int x = 0; x < std::max(w, W); x += sx) { int xx = w < W ? x * w / W : x, X = w < W ? x : std::min(W - 1, (int)((int64_t)x * W / w)); if (xx >= w || X >= W) break; auto& q = ln[xx]; if (!(q.r >= 0 && q.g >= 0 && q.b >= 0 && q.r < 1e9f && q.g < 1e9f && q.b < 1e9f)) continue; o[(size_t)Y * W + X] += Point3(q.r, q.g, q.b); n[(size_t)Y * W + X]++; } if (h < H && y + 1 >= H) break; }
+  if (b) b->DeleteThis(); for (size_t i = 0; i < o.size(); i++) if (n[i]) o[i] /= (float)n[i]; return true; }
+static float med(std::vector<float>& v) { if (v.empty()) return 0; size_t k = v.size() / 2; std::nth_element(v.begin(), v.begin() + k, v.end()); return v[k]; }
+static void find(const std::vector<Point3>& a, int W, int H, HdriInfo& o) {
+  std::vector<float> L((size_t)W * H), C(L.size()), S(L.size()); std::vector<Point3> D(L.size()); std::vector<float> all; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { size_t i = (size_t)y * W + x; float t = (y + .5f) / H * PI, p = ((x + .5f) / W - .5f) * 2 * PI; D[i] = Point3(sinf(t) * cosf(p), sinf(t) * sinf(p), cosf(t)); L[i] = .2126f * a[i].x + .7152f * a[i].y + .0722f * a[i].z; if (y < H / 2) all.push_back(L[i]); }
+  float B = med(all); if (B <= 0) return; int M = H / 2 + 3;
+  for (size_t i = 0; i < L.size(); i++) C[i] = std::min(L[i], B * 200); // 작은 등 하나가 이기지 않게 누른다
+  for (int y = 0; y < M; y++) { float s = std::min(60.f, 3.f / 360 * W / std::max(sinf((y + .5f) / H * PI), .05f)); int r = (int)(s * 3) + 1; std::vector<float> w(r + 1); float sum = 0; for (int k = 0; k <= r; k++) { w[k] = expf(-.5f * k * k / (s * s)); sum += k ? 2 * w[k] : w[k]; } for (int x = 0; x < W; x++) { float v = 0; for (int k = -r; k <= r; k++) v += w[abs(k)] * C[(size_t)y * W + ((x + k) % W + W) % W]; S[(size_t)y * W + x] = v / sum; } }
+  float s = 3.f / 180 * H; int r = (int)(s * 3) + 1; float best = -1; Point3 c(0, 0, 1); for (int y = 0; y < M; y++) for (int x = 0; x < W; x++) { float v = 0, u = 0; for (int k = -r; k <= r; k++) { int q = y + k; if (q < 0 || q >= M) continue; float g = expf(-.5f * k * k / (s * s)); v += g * S[(size_t)q * W + x]; u += g; } v /= u; if (v > best) { best = v; c = D[(size_t)y * W + x]; } }
+  float mx = 0; for (int k = 0; k < 3; k++) { mx = 0; for (int i = 0; i < M * W; i++) if (DotProd(D[i], c) > cosf(9 * D2R)) mx = std::max(mx, L[i]); Point3 v(0, 0, 0); for (int i = 0; i < M * W; i++) if (L[i] >= .6f * mx && DotProd(D[i], c) > cosf(9 * D2R)) v += D[i] * (L[i] * sqrtf(std::max(0.f, 1 - D[i].z * D[i].z))); if (Length(v) > 0) c = Normalize(v); }
+  float el = asinf(std::max(-1.f, std::min(1.f, c.z))), lo = sinf(std::max(el, 3 * D2R)); std::vector<float> g, f; std::vector<float> cr, cb; for (int i = 0; i < H / 2 * W; i++) { float d = acosf(std::max(-1.f, std::min(1.f, DotProd(D[i], c)))) / D2R; if (d > 6 && d < 14 && D[i].z > lo) g.push_back(L[i]); if (d > 25 && d < 60) { f.push_back(L[i]); cr.push_back(a[i].x); cb.push_back(a[i].z); } }
+  if (g.empty() || f.empty()) return; double m = 0, m2 = 0; for (float v : g) { double q = log(v + 1e-6); m += q; m2 += q * q; } m /= g.size(); float sm = (float)exp(sqrt(std::max(0., m2 / g.size() - m * m))), G = med(g), F = std::max(1e-6f, med(f)), blue = med(cb) / std::max(1e-6f, med(cr));
+  if (mx < 8 * B || G < 1.3f * B || G < 1.3f * F || !(sm < 2 || (sm < 2.6f && blue > 1))) return;
+  o.sun = true; o.dir = c; o.cut = 1.5f; for (float d = 1.5f; d < 8; d += .5f) { double v = 0; int n = 0; for (int i = 0; i < M * W; i++) { float q = acosf(std::max(-1.f, std::min(1.f, DotProd(D[i], c)))) / D2R; if (fabsf(q - d) < .6f) { v += L[i]; n++; } } if (n && v / n < 8 * B) break; o.cut = d; } }
+const HdriInfo& hdriInfo(const wstr& file) { // 파일이 바뀌지 않는 한 한 번만 읽는다. 메인 스레드에서만 부른다
+  struct E { HdriInfo d; ULONGLONG t = 0; FILETIME ft{}; }; static std::map<wstr, E> c; static const HdriInfo none; if (file.empty()) return none; E& e = c[file]; ULONGLONG now = GetTickCount64(); if (e.t && now - e.t < 2000) return e.d; e.t = now;
+  wstr p = findFile(file); WIN32_FILE_ATTRIBUTE_DATA a{}; if (p.empty() || !GetFileAttributesExW(p.c_str(), GetFileExInfoStandard, &a)) { e.d = HdriInfo(); e.ft = FILETIME{}; return e.d; } if (!CompareFileTime(&a.ftLastWriteTime, &e.ft)) return e.d; e.ft = a.ftLastWriteTime; e.d = HdriInfo(); std::vector<Point3> px; if (load(p, 512, 256, px)) { e.d.ok = true; e.d.path = p; find(px, 512, 256, e.d); } return e.d; }
+// 맵을 따라 들어가 360° 그림 파일을 찾는다. rot에는 맵에서 정한 회전(도)을 넣는다
+wstr hdriFile(Texmap* m, TimeValue t, float* rot) {
+  float r = 0; wstr f; for (int i = 0; i < 8 && m; i++) { Class_ID c = m->ClassID(); Props p(m, t); CorTex ct = coronaTex(p); if (c == SKYBMP_CID) { IParamBlock2* b = m->GetParamBlock(0); if (b) { f = bmpFile(b, t); r -= b->GetFloat(SB_offsetU, t) * 360; } break; }
+    if (c == Class_ID(1734939723, 46203261)) { f = p.S(L"HDRIMapName"); r += p.Deg(L"horizontalrotation"); break; } if (ct == CT_BITMAP) { f = p.S(101); r += p.Deg(130); break; }
+    if (c == Class_ID(BMTEX_CLASS_ID, 0)) { BitmapTex* b = (BitmapTex*)m; MSTR q; f = b->GetMap().GetFullFilePath(q) && q.length() ? q.data() : b->GetMapName() ? b->GetMapName() : L""; if (StdUVGen* g = b->GetUVGen()) r -= g->GetUOffs(t) * 360; break; }
+    Texmap* nx = nullptr; for (int k = 0; k < m->NumSubTexmaps() && !nx; k++) nx = m->GetSubTexmap(k); m = nx; } if (rot) *rot = r; return f; }
+// 화면의 방위각(북=+Y에서 시계 방향)과 고도. rot는 HDRI 회전(도)
+void hdriSunAngles(const HdriInfo& i, float rot, float& az, float& el) { az = 90 - atan2f(i.dir.y, i.dir.x) / D2R + rot; az = fmodf(fmodf(az, 360) + 360, 360); el = asinf(std::max(-1.f, std::min(1.f, i.dir.z))) / D2R; }

@@ -1,0 +1,2 @@
+﻿Add-Type -AssemblyName System.Drawing; $s="E:\SkyGI\tools\shot.ps1"; $d='E:\SkyGI\build\test'; $i=2; foreach($x in 1101,1168,1236,1283){ & $s "SkyGI 렌더 창" "$d\ui$i.png" -Click "${x}:67" | Out-Null; $i++ }
+$o=New-Object Drawing.Bitmap 1600,821; $g=[Drawing.Graphics]::FromImage($o); $i=0; foreach($f in 2..5){ $b=[Drawing.Image]::FromFile("$d\ui$f.png"); $g.DrawImage($b,(New-Object Drawing.Rectangle ($i*400),0,400,821),(New-Object Drawing.Rectangle 1024,0,400,821),'Pixel'); $i++; $b.Dispose() }; $o.Save("$d\tabs.png")

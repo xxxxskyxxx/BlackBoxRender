@@ -1,0 +1,375 @@
+# BLACK BOX RENDER User Guide
+
+Version 0.1 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
+
+BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.
+
+
+## Rendering
+
+1. In Render Setup (F10), set Renderer to <b>BLACK BOX RENDER</b>.
+2. Press Render. The BLACK BOX RENDER render window opens and renders in <b>real time</b> on the GPU. Move objects, change materials and lights, or orbit the view, and the image follows.
+3. Press <b>Final Render</b> in the BLACK BOX RENDER window for the full quality image. It stops by itself when noise reaches the limit (15% by default), then AI denoise is applied.
+
+<b>Clear Render</b> in the render window removes the previous render from the window, with its channels and messages. The scene and settings stay.
+
+Animation ranges, renders with Save File on, scripted and network renders always use the final render. To make the 3ds Max Render button start the final render too, change <b>Render Button</b> in Render Setup &gt; Renderer.
+
+
+## Render size
+
+Above the image, choose an <b>Aspect</b> that AI image and video tools accept (1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 5:4, 4:5, 21:9, 9:21) and the <b>Longest Side</b>, or type a size. The 3ds Max Render Setup window changes to the same size. <b>Real-time Size</b> limits only the real-time image, so it stays fast.
+
+Post corrections and denoise also apply to the real-time image. Lights, Channels and Save work on the finished final render.
+
+
+## Camera exposure
+
+By default the render uses the ISO, shutter and f-stop of the scene camera. If the view has no camera with these values, the Physical Camera Exposure Control of the scene is used, or auto exposure. Auto, Manual (EV) and your own ISO, f-stop and shutter are available in Render Setup. BLACK BOX RENDER tells you by how much to change the EV when the image is far too dark or bright.
+
+
+## Interface language
+
+BLACK BOX RENDER opens in Korean. Press <b>EN</b> at the top of the render window, or <b>English / 한국어</b> in Render Setup &gt; Renderer, to switch everything to English. Press it again to go back. The choice is kept for the next start. MAXScript names and saved file, channel and layer names are always English.
+
+
+## BlackBoxCamera
+
+Create it under Cameras &gt; BLACK BOX RENDER, or press <b>Match Current View</b> to take over the view you are looking at.
+
+| Option | What it does |
+|---|---|
+| **Type** | Perspective, or Orthographic for an isometric or elevation view without distortion. The Iso, Top, Front and Side buttons set the direction; click again for the next side. |
+| **Keep verticals straight** | Walls stay vertical even when the camera looks up or down. Amount sets how much is corrected. |
+| **Shift Up % / Shift Right %** | Moves the picture without turning the camera, like a shift lens. |
+| **Depth of field** | Blurs what is in front of and behind the focus. Focus on the target, a distance or an object, or press Click Focus in View and click a surface. |
+| **Blur By** | f-stop works like a real lens. Blur size sets the blur directly as a percentage of the picture width. |
+| **Blades** | 0 gives round blur; 5 to 9 gives polygons. |
+| **Exposure** | ISO, f-stop and shutter of this camera. |
+| **Clipping** | Cuts away what is nearer or farther, for example a wall in front of the camera. |
+
+
+## BlackBoxScatter
+
+1. Create a BlackBoxScatter helper.
+2. Under <b>1. Surfaces to cover</b>, pick the ground. Under <b>2. Objects to scatter</b>, pick trees, grass or stones. Groups and linked parts stay together.
+3. Set the number, size, turn and slope. <b>Mix</b> sets how many of each object.
+
+A density map, splines or objects can limit the area, and other splines keep it clear. Copies use almost no extra memory, so hundreds of thousands are fine. <b>Make Real Objects</b> turns them into normal instances.
+
+- <b>Show As: Full</b> shows the real shapes in the viewport. Lower Show Max if the view gets slow.
+- <b>Groups</b>: with several objects, turn on Group by object to gather each kind in irregular patches. Set the patch size, uneven edge, blend and empty part.
+- <b>Cutting</b>: Cut at the surface edge trims every copy exactly at the border of the covered spline or open surface, so nothing sticks out. Cut at the areas in Where does the same for the closed splines and objects there. The cut follows the border as seen from above, and the cut ends stay open.
+
+
+## BlackBoxDecal
+
+1. Under Create &gt; Geometry &gt; BLACK BOX RENDER, choose BlackBoxDecal and drag on a surface. It turns to face the surface. <b>Place on Surface</b> moves it to another place you click.
+2. Choose a material, or press <b>Load PBR Maps...</b>. You can also assign a material from the Material Editor. Without a material, Color and Color Map are used.
+3. A <b>Mask Map</b> cuts the shape: white shows, black hides. It works with materials and with plain colors.
+4. Where decals overlap, the higher <b>Order</b> is on top.
+
+- <b>Use displacement</b> raises the surface with the Displacement map of the material.
+- <b>Bend °</b> wraps the decal around columns and other round shapes.
+- <b>Depth</b> is how far it reaches from the surface. Under <b>Where</b> you can limit it to some objects.
+- The viewport shows only the frame. The picture appears in real-time and final renders.
+
+
+## BlackBoxClip
+
+Create it under Create &gt; Geometry &gt; BLACK BOX RENDER. It cuts objects open, and the cut faces are closed. Use the box, or add one or more closed objects under <b>Cut with these objects</b>; those objects are then not rendered. To turn objects into a clip in one step, select them and run <b>Objects to Clip</b> (Customize User Interface, category BLACK BOX RENDER).
+
+Assign a material to the BlackBoxClip in the Material Editor, or choose one under <b>Cut Faces</b>. Both are the same material (an instance), so later changes show in both places. After <b>Remove Material</b>, each cut face uses the material of its own object. <b>Objects to Cut</b> limits the cut to some objects.
+
+
+## Displacement
+
+Put a map in <b>Height Map</b> of the Displacement rollout in BlackBoxMtl; Load PBR Maps does this for you. <b>Show / Hide in Viewport</b> adds a Displace modifier that is used only in the viewport, so you can see the shape while you work. It is coarser than the render. Turn off Edged Faces (F4) to see it clearly. Press the button again to remove it.
+
+
+## HDRI and sky in BlackBoxSun
+
+Leave the HDRI file empty and BLACK BOX RENDER makes a sky to match the sun. Choose an HDRI and BLACK BOX RENDER looks for the sun in the picture, moves the sun there and sets its color and strength. <b>Rotation °</b> turns the picture and the sun together. If the picture has no clear sun, no sun light is added. You can also place the sun yourself.
+
+| Option | What it does |
+|---|---|
+| **Exposure EV** | +1 makes the HDRI twice as bright. |
+| **Gamma** | Midtone contrast of the HDRI |
+| **Color / Hue ° / Saturation** | Tints, shifts or strengthens the colors |
+| **Blur °** | Softens the picture, for a blurred background or softer light |
+
+
+## Light list and light layers
+
+The <b>Lights</b> tab lists every light in the scene after a render; instances share one row, named by the part their names have in common (CoronaLight001, 002 and 003 become CoronaLight x3). The row goes into a light mix layer as one light. Turn each light on or off and change its brightness and color without rendering again. <b>S</b> shows one light alone.
+
+1. Check some lights and press <b>New Layer from Checked</b>.
+2. Make more layers for other moods, such as day, evening and accent. A light can be in several layers.
+3. Turn layers on and off to compare. Add Checked and Remove Checked change what a layer holds; you can also right-click a light.
+
+The settings are saved with the 3ds Max scene and used by the next render and by saved files. If one light is in several layers, it is on when at least one of them is on.
+
+
+## AI Render
+
+After the final render, press <b>AI Render</b>. The window changes to nodes, and the rendered image with your Post corrections is already in the <b>Source Image</b> node.
+
+1. Open <b>AI Accounts</b>. Enter your own Google API key, or log in to Higgsfield in the browser. The key and login are encrypted for your Windows account and stay on this computer.
+2. Choose a mood, write a direction, or add reference images.
+3. Choose the service and model in the AI node and press <b>Create Image</b>. The Higgsfield button shows the estimated credits first.
+4. In the result, compare with the source, draw or paint over a part to change only that part, save a PSD, or use it as the new source.
+
+The <b>Video</b> tab turns the image into a short video. Creating sends the source, references and text to the service you chose, and the cost is charged to your own account. Cancelling does not always refund a job that has started.
+
+
+## Reading lights in the viewport
+
+A BLACK BOX RENDER light shows its direction with an arrow and its spread with side lines: at Directional 0 the light fills the whole 180° in front of it, and the higher Directional is, the narrower the beam. The length shows the strength and the lines take the color of the light. With an IES file, the light shows the shape of that file.
+
+
+## A different background
+
+<b>HDRI in a dome light</b>: set Shape to Dome in BlackBoxLight, click Texture and choose BlackBoxBitmap. A file window opens at once. The image you choose is set to spherical 360° mapping, and a dome whose values you have not changed is set to intensity 1 so it shines as bright as the image.
+
+Light the scene with an HDRI and show something else behind it. Open <b>Background</b> in BlackBoxSun, or in a BlackBoxLight set to Dome.
+
+| Option | What it does |
+|---|---|
+| **Same as lighting** | The camera sees the HDRI or sky that lights the scene. |
+| **Another HDRI** | Shows another picture behind the scene. Its brightness is matched to the lighting; change it with Exposure EV and turn it with Rotation °. |
+| **Color** | Shows this color, whatever the exposure is. Tone mapping and other post corrections still apply to it. |
+
+Only what the camera sees directly or through clear glass changes. The light, the reflections and the exposure stay the same.
+
+
+## Aiming a light
+
+Rectangle, disk and sphere lights and BlackBoxSun can have a target. Move the target and the light turns to it. The sun shines from its icon toward the target. The panel shows only the options that the chosen light shape uses.
+
+| Option | What it does |
+|---|---|
+| **Add Target / Remove Target** | Adds a target on the surface in front of the light, or removes it. The light keeps its direction. |
+| **Select Target** | Selects the target, so you can move it or use the 3ds Max Align tool on it. |
+| **Click Where to Aim** | Click a surface in the viewport and the light points at that spot. |
+| **Aim at Object...** | Click an object and the light points at its center. It keeps pointing there when you move the object or the light. |
+
+To aim several lights at once, select them and run <b>Aim Lights at Object</b> (Customize User Interface, category BLACK BOX RENDER).
+
+
+## Quick PBR materials
+
+1. Open a BlackBoxMtl and press <b>Load PBR Maps...</b>.
+2. Pick any one image of the set. BLACK BOX RENDER reads the file names, finds the other maps in the same folder, and puts each one in its slot.
+3. Set <b>Repeat U / V</b> and <b>Map Angle °</b> once; all maps follow. If the object has no UVs, set Projection to <b>Triplanar</b>.
+
+Recognized maps: color, roughness or glossiness, metalness, normal (OpenGL and DirectX), height, AO, opacity, emission, specular, SSS, and packed ORM/ARM. To replace the material later, load another set into the same BlackBoxMtl; the repeat settings stay.
+
+<b>PBR Material from Files</b> (Customize User Interface, category BLACK BOX RENDER) does the same for the selected objects in one step.
+
+
+## Smart maps
+
+The <b>AO</b>, <b>Dirt</b>, <b>Edge Wear</b> and <b>Color Correct</b> buttons in BlackBoxMtl add the map on top of the current color map. Press again to remove it.
+
+| Option | What it does |
+|---|---|
+| **BlackBoxAO** | Ambient occlusion: one color in corners, another in open areas. |
+| **BlackBoxDirt** | Dirt in corners or wear on edges, broken up by noise so it looks natural. |
+| **BlackBoxColorCorrect** | Hue, saturation, brightness, contrast, gamma, tint, invert, and single-channel output. |
+| **BlackBoxUVRandom** | Shifts, rotates, scales and flips a map differently per object, element, material ID or texture repeat. Shift U and Shift V are set separately. |
+| **BlackBoxMultiTex** | Picks one of up to 10 images or colors at random, with random hue, saturation, brightness and gamma. |
+| **Randomize (in BlackBoxMtl)** | Applies the same random shift to every map in the material, so color, roughness and normal stay aligned. |
+| **SSS (in BlackBoxMtl)** | Skin, wax, milk, marble. Start from the Quick Mtl presets. Radius is in millimeters. |
+
+AO, randomization and SSS appear in renders and in the material preview. The viewport shows only the source image.
+
+
+## BlackBoxBitmap
+
+An image map that knows where it is plugged in. Find it in the Material/Map Browser under Maps &gt; BLACK BOX RENDER.
+
+- In a color slot the image is read as sRGB color. In <b>Normal</b> it is read linear. In roughness, bump, displacement and other value slots it is read linear and gray, so you do not need to set the gamma yourself. The line under <b>View Image</b> shows how it was read; Gamma and Gray can override it.
+- <b>Tiling and Rotation</b>: repeat, offset, W rotation, map channel and mirror. The repeat and angle of BlackBoxMtl set these for every BlackBoxBitmap in the material.
+- <b>Random Placement and Color</b>: with Vary By set to an object, element or polygon, each piece gets its own shift, rotation within ± the angle you enter, size and flip. Vary Hue, Vary Sat and Vary Bright change the color of each piece.
+- <b>Color Correction</b> and <b>Levels</b> change hue, saturation, brightness, contrast, gamma, tint and the black and white points. <b>Invert</b> flips the image. For a curve, turn on Enable Color Map in the Output rollout.
+- The viewport shows the final image with tiling and color correction. To see a roughness or bump map, press Show Shaded Material in Viewport on that map. Random placement and random color appear only in renders.
+- <b>Exposure EV</b> makes the image brighter or darker in stops: +1 doubles the light, -1 halves it. Use it to set the brightness of an HDRI in BlackBoxSun, a dome light or the environment.
+- <b>Use As</b>: choose Environment (360°) when the picture is an HDRI for a dome light or the sky. <b>Crop Start</b> and <b>Crop Size</b> use only part of the image. Turn off <b>Repeat in U</b> or <b>Repeat in V</b> to show the image once.
+- Drag a BlackBoxBitmap from the Material Editor onto Texture in BlackBoxLight, or onto <b>HDRI Map</b> or the <b>Choose HDRI...</b> button in BlackBoxSun and the Background rollout, and choose Instance. The light and the Material Editor then share one map, so a change to its exposure or rotation shows in the light too. A map in HDRI Map is used instead of the HDRI file.
+
+
+## BlackBoxRaySwitch: a different material for each kind of ray
+
+Find it in the Material/Map Browser under Materials &gt; BLACK BOX RENDER. Empty slots use the Camera material.
+
+| Option | What it does |
+|---|---|
+| **Camera** | What the camera sees directly. |
+| **GI / Shadow** | The light the object bounces onto other surfaces, and the shadow it casts. A gray GI material keeps a red sofa from tinting the walls. |
+| **Reflection** | How the object looks in mirrors and shiny surfaces. |
+| **Refraction** | How the object looks through glass and water. |
+
+
+## BlackBoxMatte: shadows on a transparent floor
+
+Put it on a floor or wall that stands in for a photo or a background plate. The camera sees the background through it and only the shadows that fall on it; the alpha is empty everywhere else, so you can composite the render over a photo.
+
+| Option | What it does |
+|---|---|
+| **Shadow** | How dark the shadows are. 0 hides them. |
+| **Color** | The color used for the light it bounces onto other objects and for its look in reflections. |
+
+
+## Less color bleeding
+
+Strongly colored materials tint the walls and floor next to them. <b>GI Desaturate %</b> in Render Setup (BLACK BOX RENDER Quality) takes saturation out of the light that bounces off them; what the camera sees keeps its full color. The default is 70%. Set 0 for physically exact light.
+
+
+## More or less bounced light from one material
+
+Open <b>Global Illumination (GI)</b> in BlackBoxMtl. 1 is physically correct for both values. Light that comes straight from a light, and Emission, do not change.
+
+| Option | What it does |
+|---|---|
+| **Give GI** | How much light this material bounces or passes onto other objects. Raise it when a lit sign or lampshade should brighten the wall around it. The material itself keeps about the same brightness. |
+| **Receive GI** | How much bounced light lights this material. Raise it to brighten a dark wall, lower it to keep bounced light off. |
+
+Dark surfaces reflect very little, so a black wall may need 10 to 30. High values also make noise easier to see.
+
+
+## V-Ray and Corona scenes
+
+1. Save the scene first. Proxy files and converted images go into folders next to it.
+2. Right-click an empty spot in the viewport and choose <b>BLACK BOX RENDER</b> &gt; <b>Convert V-Ray / Corona Scene...</b>. To convert only a part, select it and choose <b>Convert Selected Objects...</b>. The same command is in Render Setup under V-Ray and Corona Scenes.
+3. Check the counts and press OK. Materials and their maps, lights, the sun and sky, dome HDRIs, cameras and V-Ray proxies become BLACK BOX RENDER objects, and the renderer changes with them.
+4. Read the result window. It lists everything that could not be matched exactly, and whether the scene still needs V-Ray or Corona.
+
+In a Corona scene, the HDRI set under Scene Environment in the Corona render settings becomes a BlackBoxLight dome with that HDRI as its Texture. If the scene already has a dome light, that light is kept and the result window says so. Convert before you save: if you only switch the renderer, the Corona environment is lost once the scene is saved and reopened. Instanced lights stay instances, so changing one changes them all.
+
+A Multi/Sub-Object material keeps every slot, so a frame and its glass that share one material each keep their own material. Ctrl+Z undoes the conversion. Save the result under a new name to keep the original. Plugin maps without a match are turned into images in the <b>BlackBox_Maps</b> folder. Corona objects and materials can be read without Corona, except for a few types named in the result window. Clipper objects and Corona decals are not converted.
+
+You can also render the scenes as they are, without converting. Materials, lights, cameras and proxies are read at render time and the scene file is not changed. Use the convert buttons in Render Setup only if you want to edit the result as BlackBoxMtl and BLACK BOX RENDER lights.
+
+| Option | What it does |
+|---|---|
+| **Corona proxy (.cgeo)** | Read without Corona installed. |
+| **V-Ray proxy (.vrmesh)** | V-Ray must be installed. To use the scene without V-Ray, convert the proxies as described below. |
+
+
+## BlackBoxProxy: V-Ray proxies without V-Ray
+
+1. On a computer with V-Ray, open the scene and save it.
+2. In Render Setup, press <b>Convert V-Ray Proxies to BlackBoxProxy...</b>. Each proxy is saved as a .bbproxy file in the <b>BlackBox_Proxies</b> folder next to the scene, and a BlackBoxProxy takes its place.
+3. Also run <b>Convert All Materials</b> and <b>Convert All Lights</b> if the scene uses V-Ray materials and lights. Save the scene, and copy it together with the BlackBox_Proxies folder.
+
+Position, instances, modifiers, material IDs and UVs are kept. The .vrmesh files are not changed, and Ctrl+Z brings the V-Ray proxies back. Animated proxies, hair, particles and proxies with a visibility list are not converted; the result window lists them.
+
+When materials and lights are converted, V-Ray bitmaps become standard 3ds Max Bitmaps with the same tiling, cropping, gamma and brightness. The result window then tells you whether anything in the scene <b>still needs V-Ray</b>.
+
+CoronaShadowCatcherMtl, a VRayMtlWrapper with Matte surface on and the 3ds Max Matte/Shadow material become <b>BlackBoxMatte</b>. CoronaRaySwitchMtl and VRayOverrideMtl become <b>BlackBoxRaySwitch</b>. V-Ray glass stays glass when Fresnel reflections are off, and its fog depth is read in centimeters when Fog Units Scale is on.
+
+BlackBoxProxy stays light in the viewport. Set Display to <b>Preview</b>, <b>Box</b> or <b>Full mesh</b>; the full mesh is always rendered.
+
+
+## Using objects as lights
+
+1. Select one or more objects and run <b>Objects to Light</b> (Customize User Interface, category BLACK BOX RENDER). You can also create a BlackBoxLight and set Shape to <b>Objects</b>.
+2. In the <b>Light Objects</b> rollout, use Pick Object or Choose from List to add objects, and Remove to take one out.
+3. Set intensity, color, texture and light group on the light. With Lumens, the value is the total for all objects in the list.
+
+Turn on <b>Keep object material</b> to add the light on top of the object's own material. When the light is off, the objects render with their normal materials.
+
+
+## Spline lights
+
+1. Create a BlackBoxLight and set Shape to <b>Spline</b>.
+2. In the <b>Spline Light</b> rollout, use Pick Spline or Choose from List to add lines, circles or any other spline.
+3. Set <b>Thickness</b>, intensity and color. The splines glow as round tubes of that thickness, like neon or LED strips.
+
+<b>Light the ends of open splines</b> closes the two ends of an open spline with glowing caps. Turn it off to leave the ends open. Closed splines such as circles have no ends. With Lumens, the value is for all splines together.
+
+
+## Post and saving
+
+- After rendering, you can change exposure, tone mapping, color, curves, LUT (.cube, .3dl) and the brightness and color of each light without rendering again.
+- Right-click a slider or its number to set it back to the default. Clicking the green dot in front of a changed value does the same.
+- <b>Curves</b> start as a straight line with only the two end points. Click the curve to add a point there (up to 4) and drag it. Right-click a point to remove it, or an empty spot to make the curve straight again.
+- Denoise can be Off, Remove Fireflies Only, or AI Denoise with an adjustable amount.
+- <b>Lens Effects</b>: Bloom spreads a soft glow around bright areas and Glare (0 to 1) adds streaks of light. Threshold keeps both to the brightest parts. Vignette and Chromatic Aberr. are in the same group.
+- Save All writes the final image, channels and masks as separate PNG files, and one PSD with every image as a layer.
+- Make mask layers on the <b>Masks</b> tab, or set them up in the scene with the <b>BlackBoxMask</b> helper. Mask layers are enough for most work and can be added after the render. Use BlackBoxMask when you want to merge masks into other scenes or make them by script. <b>Pick in View</b> adds objects by clicking them in the viewport.
+
+
+## Render channels
+
+Choose the channels in Render Setup under <b>Render Channels</b>. They are saved with the final image, and the Channels tab of the render window shows each one. <b>Denoise channels too</b> also removes the noise from them.
+
+| Option | What it does |
+|---|---|
+| **Diffuse Direct, Diffuse Indirect** | Light on the surfaces, coming from lights and bounced from other surfaces. |
+| **Specular, Reflection** | Highlights from lights, and everything else seen in shiny surfaces. |
+| **Refraction, Translucency, Subsurface Scattering** | Light through glass, through thin sheets, and below the surface. |
+| **Emission, Background** | Glowing surfaces and visible lights, and the sky or backdrop. |
+| **Shadow** | White is fully lit, black is fully in shadow. Use it as a Multiply layer. |
+| **Diffuse Color** | The surface color without light. |
+| **Raw Direct Light, Raw Indirect Light** | Light without the surface color. Multiplied by Diffuse Color it gives the diffuse light again. |
+| **Albedo, Normal, Depth, Ambient Occlusion, Object ID, Material ID** | Helper images for selecting and adjusting areas. |
+
+For compositing, turn on <b>EXR</b>. Add the nine light channels from Diffuse Direct to Background in linear color and you get the final image before post. PNG and PSD channels use the exposure and tone of the screen, so their sum is only approximate.
+
+
+## Mask layers
+
+1. Select objects in 3ds Max and press <b>Add Selected Objects</b> on the Masks tab of the render window. <b>Add Their Material</b> makes a layer from every object that uses the same material. You can also turn on <b>Pick by Click</b> and click objects in the image.
+2. Choose what the layer shows in white: <b>Object</b>, <b>Shadow</b> (where it blocks light), <b>Reflection</b> (seen in mirrors and glossy surfaces) and <b>Refraction</b> (seen through glass). Everything else is black.
+3. Start a final render. The masks are calculated right after it. If you change a layer later, press <b>Render Masks</b>; the image itself is not rendered again.
+4. Press <b>Save All</b> with <b>One PSD file</b> on. The PSD holds the final image with the mask layers in a hidden <b>Masks</b> folder above it.
+
+Layers are saved with the 3ds Max scene. Turn off the dot in front of a layer to leave it out of the file.
+
+
+## Hiding lights
+
+A light can stay out of the picture and still light the scene. On the light, turn off <b>Visible to camera</b>, <b>Visible in reflections</b> or <b>Visible in refractions</b>, one by one or together.
+
+
+## What is installed
+
+| Option | What it does |
+|---|---|
+| **BlackBoxMtl** | One material for color, roughness, metal, glass, coat, SSS, emission and layers |
+| **BlackBoxLight** | Area, dome, IES and object lights |
+| **BlackBoxSun** | Sun and sky, also by date and place |
+| **BlackBoxClip** | Cuts objects open with a box or other objects and closes the cut faces |
+| **BlackBoxDecal** | Puts labels, stains and signs on surfaces |
+| **BlackBoxMask** | Makes a mask image of the chosen objects |
+| **BlackBoxProxy** | Large meshes kept in .bbproxy files outside the scene |
+| **BlackBoxCamera** | Perspective and orthographic camera with straight verticals and depth of field |
+| **BlackBoxScatter** | Spreads objects over surfaces |
+
+
+## Not supported yet
+
+Motion blur, volumetric fog, CoronaDecal, displacement in V-Ray and Corona materials (bump is used instead) and some scatter plugins. Items that could not be read are listed in the Log of the render window.
+
+
+## 3ds Max versions
+
+Setup finds every 3ds Max from 2023 to 2027 on the computer and installs BLACK BOX RENDER for all of them at once. If you add another of these versions later, BLACK BOX RENDER is already available in it.
+
+In 3ds Max 2025 and later the default color management (OCIO) uses different color transforms for the frame window and for saved files. Files saved by a render, and files saved from the BLACK BOX RENDER window, match the BLACK BOX RENDER window. If Save File is on, the 3ds Max frame window itself can look different; use the BLACK BOX RENDER window to judge colors.
+
+
+## Installing and updating
+
+Run <code>BlackBoxRender_Setup.exe</code> with 3ds Max closed. The setup window opens in Korean; the <b>English</b> button in the middle of the window switches it to English. Installing over an older version keeps your settings and presets.
+
+When a newer version has been released, a line appears at the top of the render window. <b>Update Now</b> downloads the new setup file, checks that it is the released file and opens it. Save your work, close 3ds Max and the render window, then press Install. <b>What's New</b> opens the release notes and <b>Later</b> hides the line until the window opens again.
+
+The Settings tab has an <b>Updates</b> group: it shows the installed version, <b>Check for Updates Now</b>, and a checkbox to turn the automatic check off. The check only asks the download page for the latest version number. Nothing about you or your scenes is sent.
+
+
+## Uninstalling
+
+Remove BLACK BOX RENDER from the Windows list of installed apps, or run <code>Uninstall.exe</code> in the install folder.
+

@@ -1,0 +1,360 @@
+# 영어<TAB>한국어. %s %d %.1f 같은 자리는 두 글에서 개수와 순서가 같아야 한다. 고친 뒤 python tools/lang.py
+# ---- 렌더 창
+Idle	대기
+Final Image	최종 이미지
+Before Denoise	노이즈 제거 전
+Light: %s	조명: %s
+Object ID	물체 ID
+Material ID	재질 ID
+Alpha	알파
+Mask: %s	마스크: %s
+Applying denoise	노이즈를 제거하는 중
+Denoise applied (%.1f s)	노이즈를 제거했습니다 (%.1f초)
+Saved: %s (%d files)	저장했습니다: %s (파일 %d개)
+Save failed: %s	저장하지 못했습니다: %s
+Very bright for this camera exposure. Raise the camera EV by about %.0f (lower ISO, faster shutter or higher f-stop), or use Auto exposure	이 카메라 노출로는 너무 밝습니다. 카메라 EV를 %.0f쯤 올리거나(ISO 낮게, 셔터 빠르게, 조리개값 크게) 자동 노출을 쓰세요
+Very dark for this camera exposure. Lower the camera EV by about %.0f (higher ISO, slower shutter or lower f-stop), or use Auto exposure	이 카메라 노출로는 너무 어둡습니다. 카메라 EV를 %.0f쯤 내리거나(ISO 높게, 셔터 느리게, 조리개값 작게) 자동 노출을 쓰세요
+Real-time stopped	실시간 렌더를 멈췄습니다
+Real-time render failed: %s	실시간 렌더를 하지 못했습니다: %s
+Canceled	취소했습니다
+Done	완료
+Error	오류
+The plugin and the render engine are different versions. Please reinstall BLACK BOX RENDER	플러그인과 렌더 엔진의 버전이 다릅니다. BLACK BOX RENDER를 다시 설치해 주세요
+Cannot open the light mix memory	조명 조절 값을 주고받지 못했습니다
+Cannot open the camera memory	카메라 값을 주고받지 못했습니다
+Cannot open the scene memory	장면을 주고받지 못했습니다
+Cannot create the result memory	결과 이미지를 보낼 메모리를 만들지 못했습니다
+Unknown command	알 수 없는 명령입니다
+Cannot create the pipe (%lu)	3ds Max와 연결할 통로를 만들지 못했습니다 (%lu)
+Uploading scene	장면을 올리는 중
+Render failed	렌더하지 못했습니다
+Render failed: %s	렌더하지 못했습니다: %s
+Saving	저장하는 중
+Reset to default	기본값으로 되돌리기
+This LUT file cannot be read (.cube and .3dl are supported)	이 LUT 파일은 읽을 수 없습니다 (.cube와 .3dl을 지원합니다)
+None	없음
+%s (file missing)	%s (파일 없음)
+Load LUT File...	LUT 파일 불러오기...
+LUT files (*.cube, *.3dl)	LUT 파일 (*.cube, *.3dl)
+Open LUT Folder	LUT 폴더 열기
+LUT Amount	LUT 강도
+Log-input LUT (film)	로그 입력 LUT (필름용)
+Turn this on for film LUTs made for log (Log, Cineon) input.\nThe LUT then replaces tone mapping. If colors look washed out or too strong, try switching this.	로그(Log, Cineon) 입력용으로 만든 필름 LUT이면 켜세요.\n그러면 LUT이 톤 매핑을 대신합니다. 색이 뿌옇거나 너무 강하면 이 값을 바꿔 보세요.
+Off	끄기
+Remove Fireflies Only	튀는 점만 지우기
+AI Denoise (Intel)	AI 노이즈 제거 (Intel)
+Mode	방식
+You can change this after rendering without rendering again	렌더가 끝난 뒤에도 다시 렌더하지 않고 바꿀 수 있습니다
+Amount	강도
+Lower keeps more of the original texture, higher is smoother	낮추면 원래 질감이 더 남고, 높이면 더 매끈해집니다
+Apply to channels too	채널에도 적용
+Apply while rendering	렌더 중에도 적용
+Shows a smooth preview during rendering (GPU)	렌더 중에도 매끈한 미리보기를 보여 줍니다 (GPU)
+Default	기본
+Bright Interior	밝은 실내
+Crisp Architecture	또렷한 건축
+Soft Film	부드러운 필름
+Warm Evening	따뜻한 저녁
+Cinematic (ACES)	시네마틱 (ACES)
+Brightness. Drag, or double-click to type a number. Right-click for 1x	밝기. 끌어서 바꾸거나 두 번 눌러 숫자를 입력합니다. 오른쪽 단추로 누르면 1배
+Light color (multiplied). Right-click for white	조명 색 (곱하기). 오른쪽 단추로 누르면 흰색
+Back to all lights	모든 조명 다시 보기
+Start Real-time or a final render. Every light in the scene is then listed here, and you can change its brightness and color without rendering again.	실시간 또는 최종 렌더를 시작하세요. 그러면 장면의 모든 조명이 여기에 나오고, 다시 렌더하지 않고도 밝기와 색을 바꿀 수 있습니다.
+Layer %d	레이어 %d
+Layer %d (%d)	레이어 %d (%d)
+Light Layers	조명 레이어
+Check lights below and click New Layer. Turning a layer on or off then switches all of its lights, so you can try different lighting moods.	아래에서 조명을 체크하고 새 레이어를 누르세요. 레이어를 켜고 끄면 그 안의 조명이 모두 함께 켜지고 꺼져서 여러 조명 분위기를 비교할 수 있습니다.
+Turn this layer off	이 레이어 끄기
+Turn this layer on	이 레이어 켜기
+%s: %d lights\nClick to edit which lights it holds, double-click to rename	%s: 조명 %d개\n누르면 담긴 조명을 고치고, 두 번 누르면 이름을 바꿉니다
+Show only this layer	이 레이어만 보기
+Delete this layer. The lights stay in the scene	이 레이어를 지웁니다. 조명은 장면에 그대로 남습니다
+New Empty Layer	빈 레이어 만들기
+New Layer from Checked	체크한 조명으로 새 레이어
+Add Checked	체크한 조명 넣기
+Adds the checked lights to \"%s\"	체크한 조명을 \"%s\"에 넣습니다
+Remove Checked	체크한 조명 빼기
+Takes the checked lights out of \"%s\"	체크한 조명을 \"%s\"에서 뺍니다
+Lights: %d in %d groups	조명: %d개, %d줄
+Check or uncheck every light	모든 조명 체크하거나 풀기
+Find a light	조명 찾기
+Off. Click to turn on	꺼짐. 누르면 켜집니다
+On. Click to turn off	켜짐. 누르면 꺼집니다
+On, but its layer is off	켜져 있지만 레이어가 꺼져 있습니다
+%d instances share one setting	인스턴스 %d개가 한 설정을 함께 씁니다
+Light	조명
+Sun	태양
+Sky and environment	하늘과 환경
+Glowing material	발광 재질
+Light group number	조명 그룹 번호
+Lights beyond the limit, adjusted together	한도를 넘은 조명 (한꺼번에 조절)
+Layers: %s	레이어: %s
+Double-click to select it in 3ds Max	두 번 누르면 3ds Max에서 선택됩니다
+Reset This Light	이 조명 되돌리기
+Show only this light	이 조명만 보기
+Reset All Lights	모든 조명 되돌리기
+Sets every light back to its 3ds Max values. Layers are kept	모든 조명을 3ds Max 값으로 되돌립니다. 레이어는 그대로 둡니다
+Real-time renders again with each change. After a final render the change is instant.	실시간 중에는 바꿀 때마다 다시 렌더합니다. 최종 렌더 뒤에는 바로 바뀝니다.
+Changes are instant and are saved with the 3ds Max scene.	바꾼 값은 바로 적용되고 3ds Max 장면과 함께 저장됩니다.
+Finish Now	지금 마치기
+Denoises what has been rendered so far and finishes	지금까지 렌더한 결과에서 노이즈를 제거하고 마칩니다
+Cancel	취소
+Final Render	최종 렌더
+Starting the final render	최종 렌더를 시작합니다
+Renders the 3ds Max scene in full quality with the settings in Render Setup	Render Setup의 설정대로 3ds Max 장면을 최종 품질로 렌더합니다
+Real-time On	실시간 켜짐
+Click to stop the real-time render	누르면 실시간 렌더를 멈춥니다
+Real-time Off	실시간 꺼짐
+Click to start the real-time render. It follows every change in the scene	누르면 실시간 렌더를 시작합니다. 장면에서 바꾸는 것이 바로 보입니다
+Save...	저장...
+Saves the last final render	마지막 최종 렌더를 저장합니다
+Run a final render first	먼저 최종 렌더를 하세요
+Render Again	다시 렌더
+Renders the last received scene again with the current settings.\nIf you changed the scene, render from 3ds Max.	마지막으로 받은 장면을 지금 설정으로 다시 렌더합니다.\n장면을 바꿨다면 3ds Max에서 렌더하세요.
+AI Render	AI 렌더
+Opens the node screen and continues from the final image with AI	노드 화면을 열고 최종 이미지에서 AI 작업을 이어 갑니다
+Rendering	렌더 중
+Real-time	실시간
+Fit	맞춤
+Region	영역
+Turn on, then drag over the image to render only that part	켜고 이미지 위를 끌면 그 부분만 렌더합니다
+Compare	비교
+Keeps the current image on the left to compare with the changing image	지금 이미지를 왼쪽에 남겨 두고 바뀌는 이미지와 비교합니다
+End Compare	비교 끝내기
+%s %d samples Noise %.1f%% %.1f s	%s 샘플 %d개 노이즈 %.1f%% %.1f초
+%s %d samples %.1f s	%s 샘플 %d개 %.1f초
+Error: %s	오류: %s
+%d x %d %d samples Noise %.1f%% %.1f s	%d x %d  샘플 %d개  노이즈 %.1f%%  %.1f초
+Render from 3ds Max and the image appears here	3ds Max에서 렌더하면 이미지가 여기에 나타납니다
+1:1 Square	1:1 정사각형
+16:9 Wide	16:9 가로
+9:16 Vertical	9:16 세로
+21:9 Cinema	21:9 시네마
+Aspect	비율
+Custom	직접 입력
+Aspect ratios that AI image and video tools accept	AI 이미지와 영상 도구가 받는 비율입니다
+Longest Side	긴 변
+Type a size and press Enter	크기를 입력하고 Enter를 누르세요
+The longest side of the render. The other side follows the aspect ratio	렌더의 긴 변 크기입니다. 다른 변은 비율에 맞춰집니다
+Also set in the 3ds Max Render Setup window	3ds Max의 Render Setup 창에도 함께 적용됩니다
+Real-time Size	실시간 크기
+640 px (fastest)	640 px (가장 빠름)
+Full size	전체 크기
+Largest size while rendering in real time. The final render always uses the full size	실시간 렌더의 최대 크기입니다. 최종 렌더는 늘 전체 크기로 합니다
+Before	이전
+Current	지금
+(%d, %d) R %.3f G %.3f B %.3f Object: %s Material: %s %d%%	(%d, %d)  R %.3f  G %.3f  B %.3f   물체: %s   재질: %s   %d%%
+Click Real-time, or press Render in 3ds Max, to start	실시간을 누르거나 3ds Max에서 Render를 누르면 시작합니다
+Set the 3ds Max renderer to BLACK BOX RENDER and press Render	3ds Max의 렌더러를 BLACK BOX RENDER로 정하고 Render를 누르세요
+Post	보정
+Presets	프리셋
+Save Current as Preset...	지금 값을 프리셋으로 저장...
+BLACK BOX RENDER post preset	BLACK BOX RENDER 보정 프리셋
+Preset saved	프리셋을 저장했습니다
+Could not save the preset	프리셋을 저장하지 못했습니다
+Load Preset...	프리셋 불러오기...
+Cannot read the preset file	프리셋 파일을 읽을 수 없습니다
+Reset All	모두 되돌리기
+Exposure and Tone	노출과 톤
+Exposure (EV)	노출 (EV)
+Highlight Compress	밝은 곳 압축
+Filmic	필름
+Tone Mapping	톤 매핑
+Keeps bright areas such as windows from burning out	창문처럼 밝은 곳이 하얗게 날아가지 않게 합니다
+Contrast	대비
+Brightness	밝기
+Gamma	감마
+Lift Shadows	어두운 곳 밝게
+Whites	흰색
+Blacks	검은색
+Film Highlights	필름 밝은 곳
+Film Shadows	필름 어두운 곳
+Use Camera Exposure	카메라 노출 사용
+Denoise	노이즈 제거
+Color	색상
+White Balance (K)	화이트 밸런스(K)
+Green-Magenta	초록-자홍
+Saturation	채도
+Vibrance	활기
+Color Balance	색상 균형
+Shadows	어두운 곳
+Midtones	중간 밝기
+Highlights	밝은 곳
+Reset	되돌리기
+Curves	커브
+Lens Effects	렌즈 효과
+Bloom	빛 번짐
+Bloom Size	번짐 크기
+Glare	빛줄기
+Threshold	시작 밝기
+Only areas brighter than this will glow	이보다 밝은 곳만 빛이 번집니다
+Rays	줄기 수
+Ray Angle	줄기 각도
+Vignette	가장자리 어둡게
+Chromatic Aberr.	색 번짐
+Finishing	마무리
+Sharpen	선명하게
+Sharpen Radius	선명 반경
+Film Grain	필름 입자
+Lights	조명
+Channels	채널
+View	보기
+No render result yet	아직 렌더 결과가 없습니다
+Create Mask	마스크 만들기
+Turn on, then click objects in the image to select them. You can combine several into one mask.	켜고 이미지에서 물체를 눌러 고르세요. 여러 개를 한 마스크로 묶을 수 있습니다.
+Pick by Click	눌러서 고르기
+By Material	재질별
+By Object	물체별
+Mask name	마스크 이름
+Add Mask	마스크 추가
+Clear Selection	선택 풀기
+Masks	마스크
+%s (Materials: %zu)	%s (재질 %zu개)
+%s (Objects: %zu)	%s (물체 %zu개)
+Delete	지우기
+Save	저장
+File Formats	파일 형식
+PNG images	PNG 이미지
+Saves the final image, channels and masks as separate PNG files	최종 이미지, 채널, 마스크를 각각 PNG 파일로 저장합니다
+One PSD file (all layers)	PSD 파일 하나 (모든 레이어)
+EXR (raw values before post)	EXR (보정 전 원본 값)
+Save as 16-bit	16비트로 저장
+Automatic Masks	자동 마스크
+One mask per material	재질마다 마스크 하나
+One mask per object	물체마다 마스크 하나
+Max count	최대 개수
+File name (formats follow the options)	파일 이름 (형식은 옵션을 따릅니다)
+Saving...	저장하는 중...
+Save All...	모두 저장...
+Final Image Only (PNG)...	최종 이미지만 (PNG)...
+Open Save Folder	저장 폴더 열기
+Settings	설정
+Noise limit, supersampling, bounces and exposure are in the 3ds Max Render Setup window, Renderer tab.	노이즈 한도, 슈퍼샘플링, 빛 반사 횟수, 노출은 3ds Max의 Render Setup 창 Renderer 탭에 있습니다.
+For Render Again	다시 렌더할 때
+Target Noise (%)	목표 노이즈 (%)
+Lower is cleaner but slower	낮을수록 깨끗하지만 느립니다
+1x (quick check)	1배 (빠른 확인)
+2x, then reduce to 50%	2배로 렌더해 50%로 줄이기
+3x (very fine patterns)	3배 (아주 촘촘한 무늬)
+Supersampling	슈퍼샘플링
+Max Samples	최대 샘플
+Window	창
+Show window when rendering starts	렌더를 시작하면 창 열기
+Always on top	늘 맨 위에
+Help	도움말
+User Guide (English)	사용 설명서 (영어)
+User Guide (Korean)	사용 설명서 (한국어)
+Log	기록
+Cannot start Direct3D 11.	Direct3D 11을 시작할 수 없습니다.
+Cannot open the file: %s	파일을 열 수 없습니다: %s
+# ---- 엔진
+GPU denoiser unavailable, switching to CPU: %s	GPU 노이즈 제거를 쓸 수 없어 CPU로 합니다: %s
+Denoiser out of memory	노이즈 제거에 쓸 메모리가 부족합니다
+Denoiser error	노이즈 제거 오류
+Cannot start the denoiser	노이즈 제거를 시작할 수 없습니다
+Denoise failed: %s	노이즈를 제거하지 못했습니다: %s
+GPU unavailable, rendering on CPU: %s	GPU를 쓸 수 없어 CPU로 렌더합니다: %s
+Auto exposure: %.4g	자동 노출: %.4g
+%s. Keeping %d separate lights	%s. 조명을 %d개로 나누어 둡니다
+%s. Retrying without supersampling	%s. 슈퍼샘플링 없이 다시 합니다
+GPU failed (%s). Rendering on CPU	GPU로 하지 못했습니다 (%s). CPU로 렌더합니다
+Device: %s, meshes %zu, instances %zu, lights %zu, setup %.2f s	장치: %s, 메시 %zu, 인스턴스 %zu, 조명 %zu, 준비 %.2f초
+Denoising and preparing channels	노이즈를 제거하고 채널을 준비하는 중
+Preparing channels	채널을 준비하는 중
+Albedo	재질 색
+Normal	노멀
+Diffuse Direct	확산 직접광
+Diffuse Indirect (GI)	확산 간접광 (GI)
+Emission and Background	발광과 배경
+Emission	발광
+Reflection	반사
+Refraction	굴절
+Depth (near is bright)	깊이 (가까울수록 밝음)
+Ambient Occlusion	주변 차폐 (AO)
+Done: %d spp, noise %.1f%%, render %.2f s, total %.2f s	완료: %d spp, 노이즈 %.1f%%, 렌더 %.2f초, 전체 %.2f초
+Real-time scene update: %.2f s	실시간 장면 갱신: %.2f초
+Real-time (converged)	실시간 (다 모임)
+CUDA error	CUDA 오류
+Kernel compilation failed: %s	커널을 만들지 못했습니다: %s
+GPU code for feature set %d prepared in %.1f s	기능 묶음 %d의 GPU 코드를 %.1f초에 준비했습니다
+NVIDIA driver not found	NVIDIA 드라이버를 찾을 수 없습니다
+No CUDA device	CUDA 장치가 없습니다
+The graphics driver is too old (555 or newer required)	그래픽 드라이버가 오래되었습니다 (555 이상 필요)
+blackbox_kernels.optixir is missing	blackbox_kernels.optixir 파일이 없습니다
+Low GPU memory, uploading textures at 1/%d size	GPU 메모리가 부족해 텍스처를 1/%d 크기로 올립니다
+Not enough GPU memory	GPU 메모리가 부족합니다
+Embree initialization failed	Embree를 시작하지 못했습니다
+Not a BLACK BOX RENDER scene file	BLACK BOX RENDER 장면 파일이 아닙니다
+The plugin and engine versions differ. Please reinstall	플러그인과 엔진의 버전이 다릅니다. 다시 설치해 주세요
+The scene data is truncated	장면 데이터가 잘렸습니다
+Mesh data error	메시 데이터 오류
+Mesh cache mismatch	메시 캐시가 맞지 않습니다
+Mesh data size error	메시 데이터 크기 오류
+Mesh index error	메시 번호 오류
+Image data error	이미지 데이터 오류
+Image cache mismatch	이미지 캐시가 맞지 않습니다
+Image size error	이미지 크기 오류
+Light Group %d	조명 그룹 %d
+Instance mesh index error	인스턴스 메시 번호 오류
+Material table range error	재질 표 범위 오류
+Other lights	나머지 조명
+PSD supports up to 30,000 pixels per side	PSD는 한 변이 30,000픽셀까지만 됩니다
+The PSD exceeds 2 GB. Switch to 8-bit or reduce the channels	PSD가 2GB를 넘습니다. 8비트로 바꾸거나 채널을 줄이세요
+Cannot create the PSD file	PSD 파일을 만들 수 없습니다
+Error while writing the PSD (check disk space)	PSD를 쓰는 중 오류가 났습니다 (디스크 공간을 확인하세요)
+%d files could not be saved	파일 %d개를 저장하지 못했습니다
+Could not save the EXR	EXR을 저장하지 못했습니다
+# ---- AI 렌더
+Bad address from the server	서버가 잘못된 주소를 보냈습니다
+The server asked for an unsecured connection	서버가 안전하지 않은 연결을 요구했습니다
+Could not start the connection	연결을 시작하지 못했습니다
+The server did not answer in time (%lu)	서버가 제때 답하지 않았습니다 (%lu)
+No internet connection (%lu)	인터넷에 연결되어 있지 않습니다 (%lu)
+Connection error (%lu)	연결 오류 (%lu)
+The answer is too large	받은 답이 너무 큽니다
+Could not read the image: %s	이미지를 읽지 못했습니다: %s
+Could not prepare the image	이미지를 준비하지 못했습니다
+Enter the Google API key in AI Accounts first	먼저 AI 계정에서 Google API 키를 입력하세요
+Preparing the image	이미지를 준비하는 중
+Analyzing the scene	장면을 분석하는 중
+Generating	만드는 중
+Uploading	올리는 중
+Downloading	내려받는 중
+The model returned no image	모델이 이미지를 돌려주지 않았습니다
+The model returned no image: %s	모델이 이미지를 돌려주지 않았습니다: %s
+Could not save the result to %s	결과를 저장하지 못했습니다: %s
+Making the video	영상을 만드는 중
+It is taking too long, so waiting was stopped	너무 오래 걸려 기다리기를 멈췄습니다
+It is taking too long, so waiting was stopped. The result will still appear on higgsfield.ai	너무 오래 걸려 기다리기를 멈췄습니다. 결과는 higgsfield.ai에서 볼 수 있습니다
+No video came back: %s	영상을 받지 못했습니다: %s
+Download failed (%d)	내려받지 못했습니다 (%d)
+Reading the model list	모델 목록을 읽는 중
+This key has no image model	이 키로 쓸 수 있는 이미지 모델이 없습니다
+Log in to Higgsfield in AI Accounts first	먼저 AI 계정에서 Higgsfield에 로그인하세요
+The Higgsfield login has expired. Log in again in AI Accounts	Higgsfield 로그인이 만료되었습니다. AI 계정에서 다시 로그인하세요
+Could not connect to Higgsfield	Higgsfield에 연결하지 못했습니다
+Higgsfield gave no upload address	Higgsfield가 올릴 주소를 주지 않았습니다
+Upload failed (%d)	올리지 못했습니다 (%d)
+Connecting to Higgsfield	Higgsfield에 연결하는 중
+This model does not take an input image. Choose another model	이 모델은 입력 이미지를 받지 않습니다. 다른 모델을 고르세요
+This model cannot edit with a mask. Use Nano Banana 3 or draw marks	이 모델은 칠한 자리로 고칠 수 없습니다. Nano Banana 3을 쓰거나 표시 그리기를 쓰세요
+Could not read the video	영상을 읽지 못했습니다
+Not enough Higgsfield credits	Higgsfield 크레딧이 부족합니다
+The generation failed (%s)	만들지 못했습니다 (%s)
+Looking for the login page	로그인 페이지를 찾는 중
+Could not find the Higgsfield login page	Higgsfield 로그인 페이지를 찾지 못했습니다
+Could not open a local port for the login	로그인에 쓸 로컬 포트를 열지 못했습니다
+Log in in the web browser	웹 브라우저에서 로그인하세요
+The login took too long. Try again	로그인이 너무 오래 걸렸습니다. 다시 해 보세요
+Higgsfield login failed: %s	Higgsfield에 로그인하지 못했습니다: %s
+Finishing the login	로그인을 마치는 중
+There is no input image	입력 이미지가 없습니다
+Cancelled	취소했습니다
+Sky	하늘
+Mask %d	마스크 %d
+Object ID (object_id)	물체 ID (object_id)
+Material ID (material_id)	재질 ID (material_id)
+Alpha (alpha)	알파 (alpha)
+No Material	재질 없음
+%s (sky)	%s (하늘)
+Click to add a point (up to 4) and drag it. Right-click a point to remove it, or an empty spot to straighten the curve.	누르면 점이 생기고(최대 4개) 끌어 옮깁니다. 점을 오른쪽 단추로 누르면 지우고, 빈 곳을 누르면 직선으로 돌아갑니다.
