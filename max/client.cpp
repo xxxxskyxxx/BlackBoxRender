@@ -9,7 +9,7 @@ bool findEngine(wstr& path) {
   for (auto r : {L"\\engine\\BlackBoxRender.exe", L"\\BlackBoxRender.exe", L"\\..\\engine\\BlackBoxRender.exe", L"\\..\\BlackBoxRender.exe"}) { wstr q = d + r; if (PathFileExistsW(q.c_str())) { path = q; return true; } } return false; }
 static HANDLE openPipe(int waitMs) {
   wchar_t n[64]; swprintf_s(n, SGI_PIPE_FMT, GetCurrentProcessId()); ULONGLONG t0 = GetTickCount64();
-  for (;;) { HANDLE h = CreateFileW(n, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr); if (h != INVALID_HANDLE_VALUE) return h; DWORD e = GetLastError(); if ((int)(GetTickCount64() - t0) >= waitMs) return INVALID_HANDLE_VALUE; if (e == ERROR_PIPE_BUSY) WaitNamedPipeW(n, 50); else Sleep(20); } }
+  for (;;) { HANDLE h = CreateFileW(n, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr); if (h != INVALID_HANDLE_VALUE) { ULONG sp = 0; if (g_proc && GetNamedPipeServerProcessId(h, &sp) && sp == GetProcessId(g_proc)) return h; CloseHandle(h); return INVALID_HANDLE_VALUE; } /* 우리가 띄운 렌더 창이 연 파이프만 믿는다. 같은 이름을 다른 프로그램이 먼저 열었으면 쓰지 않는다 */ DWORD e = GetLastError(); if ((int)(GetTickCount64() - t0) >= waitMs) return INVALID_HANDLE_VALUE; if (e == ERROR_PIPE_BUSY) WaitNamedPipeW(n, 50); else Sleep(20); } }
 static bool alive() { return g_proc && WaitForSingleObject(g_proc, 0) == WAIT_TIMEOUT; }
 bool engineAlive() { return alive(); }
 bool engineSimple(uint32_t cmd, IpcMsg* out, int waitMs, uint64_t size, const wchar_t* map) {
@@ -31,10 +31,10 @@ static DWORD WINAPI jobMain(void* v) {
   if (h == INVALID_HANDLE_VALUE) { bad(L"Cannot connect to the render engine"); j.done = true; return 0; }
   if (!ipcWrite(h, &j.req, sizeof j.req)) bad(L"Could not send the scene to the render engine");
   else for (;;) {
-    IpcMsg m; if (!ipcRead(h, &m, sizeof m)) { bad(L"The render engine stopped unexpectedly"); break; } EnterCriticalSection(&j.cs); j.last = m; LeaveCriticalSection(&j.cs); if (m.type == IM_STATUS) continue;
+    IpcMsg m; if (!ipcRead(h, &m, sizeof m)) { bad(L"The render engine stopped unexpectedly"); break; } m.map[63] = 0; m.text[sizeof m.text - 1] = 0; /* 받은 글은 끝을 막아 둔다 */ EnterCriticalSection(&j.cs); j.last = m; LeaveCriticalSection(&j.cs); if (m.type == IM_STATUS) continue;
     if (m.type == IM_NEEDDATA) { j.needData = true; break; } if (m.type == IM_ERROR) { bad(fromU8(m.text).c_str()); break; }
     j.cancelled = m.cancelled != 0; j.w = m.w; j.h = m.h; j.ok = true;
-    if (m.size) { HANDLE f = OpenFileMappingW(FILE_MAP_READ, FALSE, m.map); void* p = f ? MapViewOfFile(f, FILE_MAP_READ, 0, 0, 0) : nullptr; if (p && m.size == (uint64_t)m.w * m.h * 16) { j.px.resize((size_t)m.w * m.h * 4); memcpy(j.px.data(), p, (size_t)m.size); } else { j.ok = false; bad(L"Could not receive the result"); } if (p) UnmapViewOfFile(p); if (f) CloseHandle(f); char a = 1; ipcWrite(h, &a, 1); }
+    if (m.size) { HANDLE f = OpenFileMappingW(FILE_MAP_READ, FALSE, m.map); void* p = f ? MapViewOfFile(f, FILE_MAP_READ, 0, 0, 0) : nullptr; MEMORY_BASIC_INFORMATION bi{}; bool fit = p && m.w > 0 && m.h > 0 && m.w <= 65536 && m.h <= 65536 && m.size == (uint64_t)m.w * m.h * 16 && VirtualQuery(p, &bi, sizeof bi) && bi.RegionSize >= m.size; /* 적힌 크기만 믿지 않고 실제로 열린 메모리가 그만큼인지 본다 */ if (fit) { j.px.resize((size_t)m.w * m.h * 4); memcpy(j.px.data(), p, (size_t)m.size); } else { j.ok = false; bad(L"Could not receive the result"); } if (p) UnmapViewOfFile(p); if (f) CloseHandle(f); char a = 1; ipcWrite(h, &a, 1); }
     break; }
   CloseHandle(h); j.done = true; return 0; }
 void Job::start(uint32_t cmd, const SharedScene* sc, uint32_t flags) { req = IpcReq{}; req.magic = SGI_MAGIC; req.version = SGS_VERSION; req.cmd = cmd; req.flags = flags; if (sc) { req.size = sc->size; wcscpy_s(req.map, sc->name.c_str()); } done = false; ok = needData = cancelled = false; th = CreateThread(nullptr, 0, jobMain, this, 0, nullptr); if (!th) { err = L"Cannot create the worker thread"; done = true; } }
