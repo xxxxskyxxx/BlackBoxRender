@@ -581,7 +581,7 @@ Masks: %s	마스크: %s
 Select objects in 3ds Max first	먼저 3ds Max에서 물체를 고르세요
 Mask of	마스크 대상
 Chosen objects	선택된 물체
-All objects with their materials	그 재질을 쓰는 모든 물체
+All with their materials	그 재질의 모든 물체
 A render is running	렌더가 진행 중입니다
 The render has changed	렌더 결과가 바뀌었습니다
 Use displacement	변위 사용
@@ -827,3 +827,26 @@ YouTube	유튜브
 Community	커뮤니티
 Open-source components: Intel Embree, Intel Open Image Denoise, oneTBB (Apache-2.0), Dear ImGui (MIT). GPU rendering uses NVIDIA OptiX.	함께 쓰는 공개 소프트웨어: Intel Embree, Intel Open Image Denoise, oneTBB (Apache-2.0), Dear ImGui (MIT). GPU 렌더에는 NVIDIA OptiX를 씁니다.
 3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk. V-Ray and Corona are trademarks of their owners.	3ds Max는 Autodesk, Inc.의 상표입니다. BLACK BOX RENDER는 독립된 제품이며 Autodesk와 제휴하거나 Autodesk의 후원·보증을 받지 않습니다. V-Ray와 Corona는 각 소유자의 상표입니다.
+Placed	고정 배치
+Placed: the saved places of a converted Forest Pack object.	고정 배치: Forest Pack 물체를 바꿀 때 저장한 자리 그대로.
+Stretch Min	키 늘림 최소
+Stretch Max	키 늘림 최대
+Stretch changes the height only.	키 늘림은 높이만 바꿉니다.
+Sizes	물체별 크기
+A size for each object in list order, for example 1, 2, 0.5. Empty: 1.	목록 순서대로 물체마다 크기 적기. 예: 1, 2, 0.5. 비우면 1
+Limit the height	높이 제한
+Lowest	가장 낮은 곳
+Highest	가장 높은 곳
+No saved places. Choose another Pattern	저장된 자리가 없습니다. 다른 배치 방식을 고르세요
+%s objects (placed)	물체 %s개 (고정 배치)
+Forest Pack objects: %d	Forest Pack 물체: %d개
+Forest Pack objects: %d converted	Forest Pack 물체: %d개를 바꿨습니다
+Forest Pack is not installed in this 3ds Max, so its places cannot be read. Convert the scene in a 3ds Max that has Forest Pack: %s	이 3ds Max에는 Forest Pack이 없어 놓인 자리를 읽을 수 없습니다. Forest Pack이 있는 3ds Max에서 장면을 바꾸세요: %s
+Only the first %d of %d Forest Pack items were kept: %s	앞의 %d개만 남김(Forest Pack 개체는 모두 %d개): %s
+This object is set to not render, so its copies will not render either: %s	렌더되지 않게 설정된 물체라서 뿌린 것도 렌더되지 않음: %s
+This Forest Pack object uses only billboards or library items, not scene objects, so it was left as it is: %s	장면의 물체가 아니라 판이나 라이브러리 물체만 쓰는 Forest Pack 물체라서 그대로 둠: %s
+No items could be read from the Forest Pack object: %s	Forest Pack 물체에서 개체를 읽지 못함: %s
+%d Forest Pack items are billboards or library items, not scene objects, and were left out: %s	장면의 물체가 아닌 판이나 라이브러리 물체라서 뺀 Forest Pack 개체 %d개: %s
+Forest Color became a random map for each object: %s	Forest Color를 물체마다 무작위로 고르는 맵으로 바꿈: %s
+Forest Color tint became a small brightness change for each object: %s	Forest Color의 색 변화를 물체마다 조금씩 다른 밝기로 바꿈: %s
+Forest Edge is not supported, only the map inside was kept: %s	Forest Edge는 지원하지 않아 안에 든 맵만 남김: %s

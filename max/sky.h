@@ -161,7 +161,7 @@ struct CamView { Matrix3 M; bool ortho = false; float tanX = .5f, sx = 0, sy = 0
 void camStraight(CamView& c, Point3 ex, Point3 ey); // 화면의 가로·세로 축을 ex, ey로 세우고 그만큼 화면을 밀어 보이는 범위를 지킨다
 bool readSkyCam(INode* n, TimeValue t, CamView& c); INode* skyCamFromView(); bool camCommandByName(INode* n, const wchar_t* s); bool lightCommand(INode* n, const wchar_t* c, INode* o, const Point3* p); int scatBake(INode* n); void camInit(); void camQuit();
 struct ScatItem { int src; Matrix3 tm; }; struct ScatSet { std::shared_ptr<cutg::Shape2> cut; /* 이 경계 밖은 잘라 낸다 */ std::vector<ScatItem> items; std::vector<INode*> src; std::vector<Matrix3> inv; wstr note; }; // 원본 i의 노드 변환에 inv[i] * tm을 곱하면 놓인 자리가 된다
-const ScatSet& scatterOf(INode* n, TimeValue t); void scatParts(INode* head, TimeValue t, std::vector<INode*>& out); // 그룹이나 딸린 물체까지 모은다
+const ScatSet& scatterOf(INode* n, TimeValue t); void scatPlaced(Object* o, std::vector<ScatItem>& v); /* 다른 플러그인이 놓은 자리를 넣는다(v는 비워진다) */ void scatParts(INode* head, TimeValue t, std::vector<INode*>& out); // 그룹이나 딸린 물체까지 모은다
 // ---- 화면 글(uilang.cpp): 코드에는 영어로 적고 보여 줄 때 바꾼다
 #include "../core/lang.h"
 void langDlg(HWND h, IParamMap2* m); void langSet(bool ko, bool tellEngine); bool viewClick(IPoint2 at); INode* decalAt(IPoint2 a, IPoint2 b); void uiItem(HWND h, int id, const wchar_t* en); int uiMsg(HWND h, const wchar_t* s, const wchar_t* t, UINT f); const wchar_t* TW(const wchar_t* s);

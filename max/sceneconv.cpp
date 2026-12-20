@@ -10,12 +10,15 @@
 #include <shlwapi.h>
 #include <shlobj.h>
 #include <control.h>
+#include <icustattribcontainer.h>
+#include <tvnode.h>
 #if MAX_PRODUCT_YEAR_NUMBER >= 2025
 #include <CUI/ICuiQuadMenuManager.h>
 #include <CUI/ICuiQuadMenu.h>
 #include <CUI/ICuiMenu.h>
 #endif
 static bool isCid(Animatable* a, unsigned long x, unsigned long y) { return a && a->ClassID() == Class_ID(x, y); }
+static const Class_ID kForest(2046706114, 494620593), kForestColor(1613723927, 104154128), kForestEdge(1568227357, 1783892597); // Forest Pack의 물체와 맵
 static float mxc(Color c) { return std::max(c.r, std::max(c.g, c.b)); }
 static Point3 axisZ(INode* n, TimeValue t) { return Normalize(n->GetObjTMAfterWSM(t).GetRow(2)); }
 static void walk(INode* n, const std::function<void(INode*)>& f) { for (int i = 0; i < n->NumberOfChildren(); i++) { f(n->GetChildNode(i)); walk(n->GetChildNode(i), f); } }
@@ -152,6 +155,11 @@ static Texmap* freeMap(Texmap* m, Memo& memo, int depth = 0, bool env = false) {
     if (v.empty() && p.I(L"default_texmap_on", 1) && p.T(L"default_texmap")) v.push_back({sub(p.T(L"default_texmap")), p.C(L"default_color", Color(.5f, .5f, .5f))}); // 목록이 비면 V-Ray는 기본 맵을 쓴다
     return done(v.empty() ? colTex(p.C(L"default_color", Color(.5f, .5f, .5f)), m) : manyTex(m, v, el ? 1 : ti ? 3 : ob ? 0 : 2, !el && !ti && !ob && !fm, p.F(L"random_hue"), p.F(L"random_saturation"), p.F(L"random_gamma"), p.I(L"seed"))); }
   if (m->ClassID() == kVrRand) { Texmap* a = first(); return done(a ? freeRand(m, a) : nullptr); }
+  if (m->ClassID() == kForestColor) { // Forest Color: 물체마다 맵을 고르거나 색을 조금씩 바꾼다
+    auto ml = p.find(L"maplist"), on = p.find(L"maponlist"); std::vector<std::pair<Texmap*, Color>> v; for (int i = 0; i < p.count(ml); i++) { ReferenceTarget* q = p.ref(ml, i); if (q && q->SuperClassID() == TEXMAP_CLASS_ID && p.fAt(on, i, 0) != 0) if (Texmap* z = sub((Texmap*)q)) v.push_back({z, Color(.5f, .5f, .5f)}); }
+    bool many = !v.empty(); if (!many) v.push_back({sub(p.T(L"mapbase")), p.C(L"colorbase", Color(1, 1, 1))}); Texmap* r = manyTex(m, v, 0, false, 0, 0, 0, 1); if (!r) return m; Put{r->GetParamBlock(0)}.F(SX_brightness, .1f);
+    why((many ? L"Forest Color became a random map for each object: " : L"Forest Color tint became a small brightness change for each object: ") + nm); return done(r); }
+  if (m->ClassID() == kForestEdge) { Texmap* a = first(); why(L"Forest Edge is not supported, only the map inside was kept: " + nm); return done(a); }
   if (p.missing) { Texmap* a = first(); why((a ? L"Plugin not installed, only the map inside was kept: " : L"Plugin not installed, map removed: ") + nm); return done(a); }
   for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { Texmap* z = sub(q); if (z != q) m->SetSubTexmap(i, z); }
   if (foreign(p) && !(env && p.cls.find(L"Sky") != wstr::npos)) return done(bakeTex(m)); return m; }
@@ -191,11 +199,24 @@ static Mtl* conv(Mtl* m, TimeValue t, std::map<Mtl*, Mtl*>& done, int& n, int de
   if (x.kind == 2) { Mtl* s = (Mtl*)GetCOREInterface()->CreateInstance(MATERIAL_CLASS_ID, SKYMATTE_CID); if (!s) return m; s->SetName(m->GetName()); IParamBlock2* b = s->GetParamBlock(0); // 그림자만 받는 재질
     b->SetValue(MT_color, 0, Color(x.base.v[0], x.base.v[1], x.base.v[2])); b->SetValue(MT_shadowAmount, 0, x.shadow); n++; return done[m] = s; }
   Mtl* s = newSky(m); if (!s) return m; writeSky(x, s->GetParamBlock(0)); n++; return done[m] = s; }
+static bool reaches(ReferenceMaker* from, ReferenceTarget* what, std::set<ReferenceMaker*>& seen, int depth = 0) { if (!from || depth > 24 || !seen.insert(from).second) return false; for (int i = 0; i < from->NumRefs(); i++) { ReferenceTarget* r = from->GetReference(i); if (r == what) return true; if (r && r->SuperClassID() != BASENODE_CLASS_ID && reaches(r, what, seen, depth + 1)) return true; } return false; }
+// 장면 물체가 아닌 곳(재질 편집기 Slate의 보관함 등)이 쥐고 있는 재질을 모은다
+static void heldMtls(ReferenceMaker* from, std::set<ReferenceMaker*>& seen, std::vector<Mtl*>& out, std::vector<Texmap*>& tex, int depth = 0) {
+  if (!from || depth > 16 || !seen.insert(from).second) return; auto go = [&](ReferenceTarget* r) { if (!r) return; SClass_ID sc = r->SuperClassID(); if (sc == BASENODE_CLASS_ID) return; if (sc == TEXMAP_CLASS_ID) { tex.push_back((Texmap*)r); return; } if (sc == MATERIAL_CLASS_ID) { out.push_back((Mtl*)r); return; } heldMtls(r, seen, out, tex, depth + 1); };
+  for (int i = 0; i < from->NumRefs(); i++) go(from->GetReference(i)); if (ICustAttribContainer* c = from->GetCustAttribContainer()) go(c); }
+static bool hasForeign(Mtl* m, TimeValue t, int depth = 0) { if (!m || depth > 8) return false; if (foreign(Props(m, t, false))) return true; for (int i = 0; i < m->NumSubMtls(); i++) if (hasForeign(m->GetSubMtl(i), t, depth + 1)) return true; return false; }
 static int convMtls(bool sel) {
   Keep kp; Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::map<Mtl*, Mtl*> done; Memo maps; std::set<Mtl*> sm; int n = 0; theHold.Begin();
-  walk(ip->GetRootNode(), [&](INode* q) { if (sel && !q->Selected()) return; Mtl* m = q->GetMtl(); if (!m) return; Mtl* r = conv(m, t, done, n); if (r != m) q->SetMtl(r); freeMaps(r, maps, sm); });
+  std::set<INode*> more; // 선택된 Forest Pack 물체가 뿌리는 원본 물체도 함께 바꾼다(선택하지 않았어도 그 물체의 일부다)
+  if (sel) walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (!q->Selected() || !o || o->ClassID() != kForest) return; Props p(o, t); auto e = p.find(L"cobjlist"); for (int i = 0; i < p.count(e); i++) { ReferenceTarget* r = p.ref(e, i); if (r && r->SuperClassID() == BASENODE_CLASS_ID && r != q) { std::vector<INode*> ps; scatParts((INode*)r, t, ps); more.insert(ps.begin(), ps.end()); } } });
+  walk(ip->GetRootNode(), [&](INode* q) { if (sel && !q->Selected() && !more.count(q)) return; Mtl* m = q->GetMtl(); if (!m) return; Mtl* r = conv(m, t, done, n); if (r != m) q->SetMtl(r); freeMaps(r, maps, sm); });
   for (int i = 0; i < 24; i++) { // 재질 편집기의 칸도 같은 재질로 맞춘다. 장면에 쓰지 않은 V-Ray·Corona 재질도 바꾼다
     MtlBase* b = ip->GetMtlSlot(i); if (!b || b->SuperClassID() != MATERIAL_CLASS_ID) continue; Mtl* m = (Mtl*)b; auto it = done.find(m); Mtl* r = it != done.end() ? it->second : nullptr; if (!r && !sel && foreign(Props(m, t, false))) { int z = 0; r = conv(m, t, done, z); freeMaps(r, maps, sm); } if (r && r != m) ip->PutMtlToMtlEditor(r, i); }
+  if (!sel) { // 장면 전체를 바꿀 때는 재질 편집기(Slate)의 보관함처럼 장면 밖에서 옛 재질과 맵을 쥔 곳도 새것을 가리키게 한다. 그러지 않으면 옛 플러그인이 파일에 남아, 그 플러그인이 없는 3ds Max에서 열 때 빠진 플러그인으로 뜬다
+    std::vector<Mtl*> held; std::vector<Texmap*> heldT; std::set<ReferenceMaker*> hs; heldMtls(ip->GetTrackViewRootNode(), hs, held, heldT); for (Mtl* m : held) if (!done.count(m) && hasForeign(m, t)) { int z = 0; Mtl* r = conv(m, t, done, z); freeMaps(r, maps, sm); }
+    for (Texmap* m : heldT) { bool fo = m->ClassID() == kForestColor || m->ClassID() == kForestEdge; if (maps.count(m) && (maps[m] || !fo)) continue; if (!fo && !foreign(Props(m, t, false))) continue; Texmap* z = maps.count(m) ? nullptr : freeMap(m, maps); if (!z && fo) maps[m] = colTex(Color(1, 1, 1), m); } /* 편집기에 맵만 따로 놓아 둔 것. 안에 맵이 없는 Forest 맵은 흰색으로 둔다 */
+    auto swap = [&](ReferenceTarget* a, ReferenceTarget* b) { if (!a || !b || a == b) return; std::set<ReferenceMaker*> seen; if (!reaches(b, a, seen)) b->TransferReferences(a); };
+    for (auto& q : done) swap(q.first, q.second); for (auto& q : maps) swap(q.first, q.second); }
   theHold.Accept(L"Convert to BlackBoxMtl"); ip->RedrawViews(t); return n; }
 int convertMaterials(bool sel) { g_why.clear(); return convMtls(sel); }
 
@@ -267,23 +288,66 @@ static int convCams(bool sel) {
   theHold.Accept(L"Convert to BlackBoxCamera"); ip->RedrawViews(t); return n; }
 int convertCameras(bool sel) { g_why.clear(); return convCams(sel); }
 
+// ---------------------------------------------------------------- Forest Pack
+// Forest Pack이 놓은 자리를 그대로 읽어 BlackBoxScatter에 담는다. 저장해 두면 Forest Pack이 없는 3ds Max에서도 같은 자리에 나온다
+struct ForestApi { // Forest Pack이 스크립트에 내놓은 trees 함수들을 이름으로 찾아 부른다
+  FPInterface* fi = nullptr; FunctionID fN = FP_NO_FUNCTION, fT = FP_NO_FUNCTION, fG = FP_NO_FUNCTION, fU = FP_NO_FUNCTION; int aT = TYPE_INT, aG = TYPE_INT;
+  bool open(Object* o) {
+    ClassDesc* cd = GetCOREInterface()->GetDllDir().ClassDir().FindClass(o->SuperClassID(), o->ClassID()); if (!cd) return false;
+    for (int i = 0; i < cd->NumInterfaces() && !fi; i++) {
+      FPInterface* q = cd->GetInterfaceAt(i); FPInterfaceDesc* d = q ? q->GetDesc() : nullptr; if (!d || !d->internal_name.data() || _wcsicmp(d->internal_name.data(), L"trees")) continue; BaseInterface* b = o->GetInterface(d->GetID()); if (!b) continue;
+      fi = (FPInterface*)b; fN = d->FindFn(_M("count")); fT = d->FindFn(_M("getFullTransform")); fG = d->FindFn(_M("getGeomID")); fU = d->FindFn(_M("update"));
+      auto ty = [&](FunctionID f) { FPFunctionDef* k = f == FP_NO_FUNCTION ? nullptr : d->GetFnDef(f); return k && k->params.Count() ? (int)k->params[0]->type : (int)TYPE_INT; }; aT = ty(fT); aG = ty(fG); }
+    return fi && fN != FP_NO_FUNCTION && fT != FP_NO_FUNCTION && fG != FP_NO_FUNCTION; }
+  int count(TimeValue t) { FPValue r; return fi->Invoke(fN, t, r, nullptr) == FPS_OK ? r.i : 0; } void update(TimeValue t) { if (fU != FP_NO_FUNCTION) fi->Invoke(fU, t, nullptr); }
+  bool item(TimeValue t, int i, Matrix3& m, int& g) { FPParams a(1, aT, i), b(1, aG, i); FPValue x, y; if (fi->Invoke(fT, t, x, &a) != FPS_OK || (int)root_type(x.type) != (int)TYPE_MATRIX3 || !x.m || fi->Invoke(fG, t, y, &b) != FPS_OK) return false; m = *x.m; g = y.i; return true; } };
+static int convForests(bool sel) {
+  Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::vector<INode*> v; walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (o && o->ClassID() == kForest && (!sel || q->Selected())) v.push_back(q); }); if (v.empty()) return 0;
+  int n = 0; std::map<Object*, Object*> ins; const int kMax = 10000000; theHold.Begin();
+  for (INode* q : v) {
+    Object* o = baseObj(q); wstr nm = q->GetName(); if (auto it = ins.find(o); it != ins.end()) { q->SetObjectRef(it->second); n++; continue; }
+    ForestApi a; if (!a.open(o)) { why(L"Forest Pack is not installed in this 3ds Max, so its places cannot be read. Convert the scene in a 3ds Max that has Forest Pack: " + nm); continue; }
+    int cnt = a.count(t); if (cnt <= 0) { a.update(t); cnt = a.count(t); } if (cnt > kMax) { why(fmt(L"Only the first %d of %d Forest Pack items were kept: ", kMax, cnt) + nm); cnt = kMax; } Props p(o, t);
+    auto node = [&](const Props::E* e, int i) -> INode* { ReferenceTarget* r = p.ref(e, i); return r && r->SuperClassID() == BASENODE_CLASS_ID ? (INode*)r : nullptr; };
+    // 뿌릴 물체: 장면에 있는 물체만 옮길 수 있다(Forest Pack 안에만 있는 판이나 라이브러리 물체는 꺼낼 수 없다)
+    auto ol = p.find(L"cobjlist"), pl = p.find(L"problist"), sl = p.find(L"scalelist"); int no = p.count(ol), lost = 0; std::vector<int> slot(no, -1); std::vector<INode*> srcs; std::vector<Matrix3> fix; wstr mix, own; bool anyOwn = false;
+    for (int i = 0; i < no; i++) {
+      INode* z = node(ol, i); std::vector<INode*> ps; if (z && z != q) scatParts(z, t, ps); if (ps.empty()) { lost++; continue; } slot[i] = (int)srcs.size(); srcs.push_back(z);
+      Matrix3 O = z->GetObjectTM(t); O.SetTrans(O.GetTrans() - z->GetNodeTM(t).GetTrans()); fix.push_back(Inverse(O)); /* Forest Pack의 행렬은 원본의 피벗 어긋남과 회전, 크기까지 품고 있어서 그만큼 덜어 낸다 */
+      float sc = p.fAt(sl, i, 100) / 100; mix += (mix.empty() ? L"" : L", ") + fmt(L"%g", p.fAt(pl, i, 100)); own += (own.empty() ? L"" : L", ") + fmt(L"%g", sc); anyOwn |= fabsf(sc - 1) > 1e-4f; if (!z->Renderable()) why(L"This object is set to not render, so its copies will not render either: " + wstr(z->GetName())); }
+    struct Raw { int g; Matrix3 m; }; std::vector<Raw> raw; raw.reserve(cnt); int base = 1; for (int i = 0; i < cnt; i++) { Raw r; if (!a.item(t, i, r.m, r.g)) continue; if (r.g <= 0) base = 0; raw.push_back(r); } // 물체 번호는 1부터 센다. 0이 보이면 0부터 세는 판이다
+    std::vector<ScatItem> it; it.reserve(raw.size()); int bad = 0; for (auto& r : raw) { int g = r.g - base, d = g >= 0 && g < no ? slot[g] : -1; if (d < 0) { bad++; continue; } it.push_back({d, fix[d] * r.m}); }
+    if (it.empty()) { logMsg(L"Forest Pack %s: items %d, read %d, kinds %d", nm.c_str(), cnt, (int)raw.size(), no); why((bad ? L"This Forest Pack object uses only billboards or library items, not scene objects, so it was left as it is: " : L"No items could be read from the Forest Pack object: ") + nm); continue; }
+    Object* s = (Object*)ip->CreateInstance(HELPER_CLASS_ID, SKYSCATTER_CID); IParamBlock2* b = s ? s->GetParamBlock(0) : nullptr; if (!b) continue; Put w{b}; for (INode* z : srcs) b->Append(CT_sources, 1, &z); w.S(CT_ratios, mix); if (anyOwn) w.S(CT_sizes, own);
+    // 다시 뿌릴 때 쓸 값. 고정 배치를 쓰는 동안에는 자리에 영향을 주지 않는다
+    auto su = p.find(L"surflist"), an = p.find(L"arnodelist"), ie = p.find(L"arincexclist"); int ns = 0; std::vector<INode*> inc; for (int i = 0; i < p.count(su); i++) if (INode* z = node(su, i)) { b->Append(CT_surfaces, 1, &z); ns++; }
+    for (int i = 0; i < p.count(an); i++) if (INode* z = node(an, i)) { bool ex = p.fAt(ie, i, 0) != 0; b->Append(ex ? CT_avoid : CT_areas, 1, &z); if (!ex) inc.push_back(z); } if (!ns) for (INode* z : inc) b->Append(CT_surfaces, 1, &z); // 표면 없이 선 안에만 뿌린 숲은 그 선을 바닥으로 쓴다
+    bool rot = p.I(L"applyrotation", 1) != 0, scl = p.I(L"applyscale", 1) != 0; auto mx = [&](const wchar_t* x, const wchar_t* y) { return std::min(180.f, std::max(fabsf(p.Deg(x)), fabsf(p.Deg(y)))); }; int kept = (int)it.size();
+    w.I(CT_pattern, 2); w.I(CT_countMode, 0); w.I(CT_count, std::min(kept, 5000000)); w.I(CT_maxCount, std::min(kMax, std::max(1000000, kept))); w.I(CT_seed, abs(p.I(L"seed", 1)) % 1000000); w.I(CT_base, 1); w.F(CT_raise, 0);
+    float a0 = scl ? p.F(L"scalexmin", 100) / 100 : 1, a1 = scl ? p.F(L"scalexmax", 100) / 100 : 1; w.F(CT_sizeMin, std::max(.001f, a0)); w.F(CT_sizeMax, std::max(.001f, std::max(a0, a1))); if (scl && p.I(L"scalelock", 1) == 0) { float md = std::max(1e-3f, (a0 + a1) * .5f); w.F(CT_tallMin, std::max(.001f, p.F(L"scalezmin", 100) / 100 / md)); w.F(CT_tallMax, std::max(.001f, p.F(L"scalezmax", 100) / 100 / md)); }
+    w.F(CT_turn, rot ? mx(L"zrotmin", L"zrotmax") : 0); w.F(CT_tilt, rot ? std::max(mx(L"xrotmin", L"xrotmax"), mx(L"yrotmin", L"yrotmax")) : 0); w.F(CT_align, ns ? std::max(0.f, std::min(1.f, 1 - p.F(L"direction", 100) / 100)) : 0); // direction: 100 곧게 위로, 0 면을 따라
+    w.I(CT_noOverlap, p.I(L"collision") != 0); w.F(CT_spacing, std::max(.01f, std::min(100.f, p.F(L"radius", 100) / 100))); bool lim = p.I(L"slopelimited") != 0; w.F(CT_slopeMin, lim ? p.Deg(L"slopemin") : 0); w.F(CT_slopeMax, lim ? p.Deg(L"slopemax") : 180);
+    if (p.I(L"altlimited")) { w.I(CT_levelOn, 1); w.F(CT_levelMin, p.F(L"altmin")); w.F(CT_levelMax, p.F(L"altmax")); }
+    scatPlaced(s, it); q->SetObjectRef(s); ins[o] = s; n++; if (bad) why(fmt(L"%d Forest Pack items are billboards or library items, not scene objects, and were left out: ", bad) + nm); logMsg(L"Forest Pack %s: %d places kept", nm.c_str(), kept); }
+  theHold.Accept(L"Convert Forest Pack"); ip->RedrawViews(t); return n; }
+
 // ---------------------------------------------------------------- 장면 전체
-struct Found { int mtl = 0, light = 0, cam = 0, proxy = 0; };
+struct Found { int mtl = 0, light = 0, cam = 0, proxy = 0, forest = 0; };
 static Found look(bool sel) {
   Found f; TimeValue t = GetCOREInterface()->GetTime(); std::set<Mtl*> seen; std::function<void(Mtl*, int)> mt = [&](Mtl* m, int d) { if (!m || d > 12 || !seen.insert(m).second) return; if (m->ClassID() != SKYMTL_CID && !m->IsMultiMtl()) f.mtl++; for (int i = 0; i < m->NumSubMtls(); i++) mt(m->GetSubMtl(i), d + 1); };
   walk(GetCOREInterface()->GetRootNode(), [&](INode* n) {
     if (sel && !n->Selected()) return; mt(n->GetMtl(), 0); Object* o = baseObj(n); if (!o) return; SClass_ID sc = o->SuperClassID(); Class_ID c = o->ClassID();
     if (sc == LIGHT_CLASS_ID) f.light += c != SKYLIGHT_CID && c != SKYSUN_CID; else if (sc == CAMERA_CLASS_ID) f.cam += c != SKYCAM_CID;
-    else if (sc == GEOMOBJECT_CLASS_ID) { if (c == Class_ID(1828010099, 536368280)) f.proxy++; else if (c.PartA() == 0xffffffff || clsOf(o) == L"CoronaProxy") { if (coronaObj(Props(o, t), sc) == CO_PROXY) f.proxy++; } } }); if (!sel) { CorEnv e; coronaEnv(t, e); Texmap* m = e.own ? e.map : GetCOREInterface()->GetUseEnvironmentMap() ? GetCOREInterface()->GetEnvironmentMap() : nullptr; f.light += m && (e.scene || isCorona(Props(m, t, false))); } /* Corona 환경은 돔이 된다 */ return f; }
+    else if (c == kForest) f.forest++; else if (sc == GEOMOBJECT_CLASS_ID) { if (c == Class_ID(1828010099, 536368280)) f.proxy++; else if (c.PartA() == 0xffffffff || clsOf(o) == L"CoronaProxy") { if (coronaObj(Props(o, t), sc) == CO_PROXY) f.proxy++; } } }); if (!sel) { CorEnv e; coronaEnv(t, e); Texmap* m = e.own ? e.map : GetCOREInterface()->GetUseEnvironmentMap() ? GetCOREInterface()->GetEnvironmentMap() : nullptr; f.light += m && (e.scene || isCorona(Props(m, t, false))); } /* Corona 환경은 돔이 된다 */ return f; }
 static wstr pickFolder() { BROWSEINFOW b{}; wstr d; b.hwndOwner = GetCOREInterface()->GetMAXHWnd(); b.lpszTitle = TW(L"The scene is not saved yet. Choose a folder for the proxy files"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t f[MAX_PATH]; if (SHGetPathFromIDListW(q, f)) d = f; CoTaskMemFree(q); } return d; }
 wstr convertScene(bool sel, bool ask) { // 무엇이 몇 개 있는지 먼저 보여 주고, 끝나면 바꾼 수와 살펴볼 것을 알려 준다
   Interface* ip = GetCOREInterface(); HWND h = ip->GetMAXHWnd(); auto num = [](const wchar_t* a, int n, const wchar_t* b = L"") { return wstr(a) + std::to_wstring(n) + b; }; if (liveOn()) liveStop(true);
   if (sel && !ip->GetSelNodeCount()) { if (ask) MessageBoxW(h, L"Select one or more objects first.", L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return L"Select one or more objects first."; } Found f = look(sel);
-  if (ask) { wstr q = wstr(sel ? L"Converts the selected objects to BLACK BOX RENDER." : L"Converts this whole scene to BLACK BOX RENDER.") + L"\n\n" + num(L"Materials: ", f.mtl) + num(L"\nLights: ", f.light) + num(L"\nCameras: ", f.cam) + num(L"\nProxies: ", f.proxy) + L"\n\n" + (sel ? L"You can undo this with Ctrl+Z." : L"The current renderer also changes to BLACK BOX RENDER.\nSave the scene under a new name to keep the original. You can undo this with Ctrl+Z."); if (MessageBoxW(h, q.c_str(), L"BLACK BOX RENDER", MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return L"Canceled"; }
+  if (ask) { wstr q = wstr(sel ? L"Converts the selected objects to BLACK BOX RENDER." : L"Converts this whole scene to BLACK BOX RENDER.") + L"\n\n" + num(L"Materials: ", f.mtl) + num(L"\nLights: ", f.light) + num(L"\nCameras: ", f.cam) + num(L"\nProxies: ", f.proxy) + (f.forest ? num(L"\nForest Pack objects: ", f.forest) : L"") + L"\n\n" + (sel ? L"You can undo this with Ctrl+Z." : L"The current renderer also changes to BLACK BOX RENDER.\nSave the scene under a new name to keep the original. You can undo this with Ctrl+Z."); if (MessageBoxW(h, q.c_str(), L"BLACK BOX RENDER", MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return L"Canceled"; }
   wstr dir = proxyFolder(); if (f.proxy && dir.empty() && ask) dir = pickFolder(); HCURSOR cur = SetCursor(LoadCursor(nullptr, IDC_WAIT)); g_why.clear(); wstr px;
-  theHold.SuperBegin(); int b = convLights(sel), a = convMtls(sel), c = convCams(sel); if (f.proxy) px = convertProxies(sel, dir); theHold.SuperAccept(L"Convert Scene");
+  theHold.SuperBegin(); int b = convLights(sel), a = convMtls(sel), c = convCams(sel), e = f.forest ? convForests(sel) : 0; if (f.proxy) px = convertProxies(sel, dir); theHold.SuperAccept(L"Convert Scene");
   if (!sel) { Renderer* r = ip->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID) runMxs(L"(renderers.current = BLACK_BOX_RENDER(); \"\")"); coronaUsed(); } ip->RedrawViews(ip->GetTime()); SetCursor(cur);
-  wstr s = num(L"Materials: ", a, L" converted") + num(L"\nLights: ", b, L" converted") + num(L"\nCameras: ", c, L" converted"); if (!px.empty()) s += L"\n" + px; if (!g_why.empty()) { s += L"\n\nPlease check:"; for (size_t i = 0; i < g_why.size() && i < 12; i++) s += L"\n" + g_why[i]; if (g_why.size() > 12) s += num(L"\n... and ", (int)g_why.size() - 12, L" more"); }
+  wstr s = num(L"Materials: ", a, L" converted") + num(L"\nLights: ", b, L" converted") + num(L"\nCameras: ", c, L" converted"); if (f.forest) s += num(L"\nForest Pack objects: ", e, L" converted"); if (!px.empty()) s += L"\n" + px; if (!g_why.empty()) { s += L"\n\nPlease check:"; for (size_t i = 0; i < g_why.size() && i < 12; i++) s += L"\n" + g_why[i]; if (g_why.size() > 12) s += num(L"\n... and ", (int)g_why.size() - 12, L" more"); }
   if (!sel) { wstr l = vrayLeft(); s += l.empty() ? L"\n\nThe scene no longer needs V-Ray or Corona." : L"\n\nStill needs V-Ray or Corona: " + l; } if (ask) MessageBoxW(h, s.c_str(), L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return s; }
 
 // ---------------------------------------------------------------- 뷰포트의 오른쪽 클릭 메뉴

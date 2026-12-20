@@ -77,6 +77,9 @@ Create it under Cameras &gt; BLACK BOX RENDER, or press <b>Match Current View</b
 
 A density map, splines or objects can limit the area, and other splines keep it clear. Copies use almost no extra memory, so hundreds of thousands are fine. <b>Make Real Objects</b> turns them into normal instances.
 
+- <b>Stretch Min / Max</b> changes only the height of each copy. <b>Sizes</b> gives each object in the list its own size, for example 1, 2, 0.5.
+- <b>Limit the height</b> scatters only between the Lowest and Highest levels.
+- <b>Pattern: Placed</b> keeps the exact places of a converted Forest Pack object. Choose Random or Rows to scatter again with the settings of the panel.
 - <b>Show As: Full</b> shows the real shapes in the viewport. Lower Show Max if the view gets slow.
 - <b>Groups</b>: with several objects, turn on Group by object to gather each kind in irregular patches. Set the patch size, uneven edge, blend and empty part.
 - <b>Cutting</b>: Cut at the surface edge trims every copy exactly at the border of the covered spline or open surface, so nothing sticks out. Cut at the areas in Where does the same for the closed splines and objects there. The cut follows the border as seen from above, and the cut ends stay open.
@@ -354,6 +357,13 @@ In a Corona scene, the HDRI set under Scene Environment in the Corona render set
 A Multi/Sub-Object material keeps every slot, so a frame and its glass that share one material each keep their own material. Ctrl+Z undoes the conversion. Save the result under a new name to keep the original. Plugin maps without a match are turned into images in the <b>BlackBox_Maps</b> folder. Corona objects and materials can be read without Corona, except for a few types named in the result window. Clipper objects and Corona decals are not converted.
 
 You can also render the scenes as they are, without converting. Materials, lights, cameras and proxies are read at render time and the scene file is not changed. Use the convert buttons in Render Setup only if you want to edit the result as BlackBoxMtl and BLACK BOX RENDER lights.
+
+
+### Forest Pack
+
+A <b>Forest Pack</b> object becomes a <b>BlackBoxScatter</b> when you convert the scene or the selected objects. Every tree, plant and stone keeps the place, turn and size that Forest Pack gave it, and the saved scene then opens and renders in a 3ds Max that has no Forest Pack. Convert in a 3ds Max that has Forest Pack installed, because the places can only be read there. With <b>Convert Selected Objects...</b>, the materials of the trees and plants that the selected Forest Pack objects use are converted with them.
+
+The objects, their amounts and sizes, the surface, the areas to fill and to keep clear, and the size, turn, slope and collision settings are copied too, so you can scatter again by changing Pattern from Placed to Random. Items that are not scene objects (billboards and library items) are left out and named in the result window. A Forest Color map becomes a random map or a small brightness change for each object, and a Forest Edge map keeps only the map inside it. Converting the whole scene also replaces the old materials and maps that only the Material Editor still holds, so the saved file no longer asks for Forest Pack.
 
 | Option | What it does |
 |---|---|

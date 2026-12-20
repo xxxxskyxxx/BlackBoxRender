@@ -1,4 +1,5 @@
-﻿import re
+﻿import re, os, math
+from PIL import ImageFont
 # 값 정의(ParamBlock2)와 대화상자(.rc)를 한 표에서 만든다. 실행: python gen.py → ui_gen.h, SkyGI.rc
 # 한 줄: R(이름표, 칸...)  칸: F 실수, I 정수, W 길이(장면 단위), C 색, T 맵, M 재질, B 체크, L 목록, N 노드, S 문자
 from collections import OrderedDict
@@ -8,6 +9,22 @@ def sid(s):
     if s not in strs: strs[s] = IDS[0]; IDS[0] += 1
     return strs[s]
 def q(s): return s.replace('"', '""')
+# 글이 잘리지 않게 글 칸의 크기를 잰다. 패널 글꼴은 Tahoma 8pt(11px, 한글은 맑은 고딕으로 바뀐다), 가로 1칸(DU)은 1.5px, 한 줄은 13px
+FE = ImageFont.truetype('C:/Windows/Fonts/tahoma.ttf', 11); FK = ImageFont.truetype('C:/Windows/Fonts/malgun.ttf', 11); KO = {}; notes = []
+for _n in ('lang_a.tsv', 'lang_b.tsv'):
+    for _l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'core', _n), encoding='utf-8-sig'):
+        if '\t' in _l and not _l.startswith('#'): _a, _b = _l.rstrip('\n').split('\t')[:2]; KO[_a] = _b
+def tw(t): return sum((FK if ord(c) > 0x2E7F else FE).getlength(c) for c in t)   # 글의 너비(px)
+def both(t): return [t, KO[t]] if t in KO else [t]   # 영어와 한글 화면 글
+def need(t): return max(math.ceil(tw(u) / 1.5) for u in both(t))   # 한 줄로 쓸 때 필요한 너비(DU)
+def lines(t, wdu):   # 그 너비에서 낱말 단위로 줄을 바꿀 때의 줄 수
+    n = 1; x = 0; sp = tw(' ')
+    for w in t.split(' '):
+        ww = tw(w)
+        if x and x + sp + ww > wdu * 1.5 - 2: n += 1; x = ww
+        else: x += (sp if x else 0) + ww
+    return n
+def th(t, wdu): return max(math.ceil(13 * lines(u, wdu) / 1.5) for u in both(t))   # 글 칸의 높이(DU)
 class P:
     def __init__(s, k, name, d=None, lo=0, hi=1, step=.01, ui='', items=None, key=None): s.k, s.name, s.d, s.lo, s.hi, s.step, s.ui, s.items, s.key, s.acc = k, name, d, lo, hi, step, ui, items, key or name, ''
     def on(s, acc): s.acc = acc; return s   # 값을 바꿀 때 부를 PBAccessor
@@ -44,12 +61,27 @@ def build(blk, refs, width, rolls, nid0=0):
         if len(roll) > 5: pid = roll[5]   # 나중에 더한 값은 번호를 따로 매겨 예전 장면 파일의 번호를 지킨다
         y = 3; ctl = []; dlg = 2000 + len(dlgs); narrow = width < 150
         lw = 40 if narrow else 54; right = width - 4
+        def edw(p): return (42 if abs(p.d) >= 100000 else 34) if p.k == 'W' else 38 if p.k == 'I' and p.hi >= 10000000 else 34 if p.k == 'I' and p.hi >= 1000000 else 28   # 일곱 자리가 넘는 정수는 칸을 넓힌다
+        def fixed(p, last):   # 그 칸이 적어도 차지해야 하는 너비
+            if p.k in ('F', 'W', 'I'): return edw(p) + (46 if p.ui == 'slider' and not narrow else 12)
+            if p.k == 'C': return 32
+            if p.k == 'T': return 60
+            if p.k == 'B': return need(p.ui) + 12 if last else (70 if p.ui else 12) + 2
+            if p.k == 'L': return min(right - lw - 4, max(need(z) for z in p.items) + 14)
+            return 30
+        def fit(label, room):   # 이름표가 길면 그 줄만 이름표 칸을 넓힌다(오른쪽 칸에 남는 자리만큼)
+            n = need(label)
+            if n <= lw: return lw
+            r = lw + max(0, min(n - lw, room)); notes.append(f'{blk} {title}: "{label}" {lw} -> {r}' + (f' (still short, needs {n})' if r < n else '')); return r
         for row in rows:
             if row[0] == 'at':
                 if row[1] is None: pid = back
                 else: back, pid = pid, row[1]
                 continue
-            if row[0] == 'text': ctl.append(f'LTEXT "{q(row[1])}",-1,4,{y},{width-8},{row[2]}'); y += row[2] + 2; continue
+            if row[0] == 'text':
+                hh = max(row[2], th(row[1], width - 8))
+                if hh > row[2]: notes.append(f'{blk} {title}: text height {row[2]} -> {hh} "{row[1][:40]}"')
+                ctl.append(f'LTEXT "{q(row[1])}",-1,4,{y},{width-8},{hh}'); y += hh + 2; continue
             if row[0] == 'btn':
                 i = nid(); ids.append((f'IDC_{blk}_{row[1]}', i)); ctl.append(f'CONTROL "{q(row[2])}",{i},"CustButton",WS_TABSTOP,4,{y},{width-8},14'); y += 17; continue
             if row[0] == 'btns':
@@ -57,13 +89,23 @@ def build(blk, refs, width, rolls, nid0=0):
                 for k, (kk, lb) in enumerate(row[1]): i = nid(); ids.append((f'IDC_{blk}_{kk}', i)); ctl.append(f'CONTROL "{q(lb)}",{i},"CustButton",WS_TABSTOP,{4 + k * (bw + 3)},{y},{bw},14')
                 y += 17; continue
             if row[0] == 'cmb':
-                i = nid(); ids.append((f'IDC_{blk}_{row[1]}', i)); ctl.append(f'LTEXT "{q(row[2])}",-1,4,{y+2},{lw},9'); ctl.append(f'COMBOBOX {i},{lw+4},{y},{right-lw-4},300,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP'); y += 16; continue
+                i = nid(); ids.append((f'IDC_{blk}_{row[1]}', i)); lr = fit(row[2], right - lw - 4 - 44); ctl.append(f'LTEXT "{q(row[2])}",-1,4,{y+2},{lr},9'); ctl.append(f'COMBOBOX {i},{lr+4},{y},{right-lr-4},300,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP'); y += 16; continue
             if row[0] == 'list': # 물체 목록: 화면에서 찍어 넣고, 고른 줄을 뺀다
                 p = row[1]; a, b, c = nid(), nid(), nid(); en = f'{blk}_{p.name}'; enum.append((en, pid)); hw = (width - 10) // 2
                 ctl.append(f'LISTBOX {a},4,{y},{width-8},58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP'); y += 60; ctl.append(f'CONTROL "{row[2]}",{b},"CustButton",WS_TABSTOP,4,{y},{hw},13'); ctl.append(f'CONTROL "{row[3]}",{c},"CustButton",WS_TABSTOP,{6+hw},{y},{hw},13'); y += 16
                 out.append(f'  {en}, _T("{p.name}"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, {sid(title)}, p_ui, {mi}, TYPE_NODELISTBOX, {a}, {b}, 0, {c}, ' + ('p_sclassID, GEOMOBJECT_CLASS_ID, p_accessor, &lightAcc' if len(row) < 5 else (row[5] if len(row) > 5 else '') + f'p_accessor, &{row[4]}') + ', p_end,'); pid += 1; continue
             label, ps = row[1], row[2]; x = 4; hid = row[0] == 'hid'
-            if label: ctl.append(f'LTEXT "{q(label)}",-1,4,{y+1},{lw},9'); x = lw + 4
+            if label and not hid:
+                lr = fit(label, right - lw - 4 - sum(fixed(p, p is ps[-1]) for p in ps))
+                own = False
+                if len(ps) == 1 and ps[0].k == 'L':   # 목록의 가장 긴 글이 다 보여야 한다. 모자라면 이름표 칸을 줄이고, 그래도 모자라면 목록을 아랫줄에 둔다
+                    wc = max(need(z) for z in ps[0].items) + 17; l2 = max(need(label), right - 4 - wc)
+                    if right - lr - 4 < wc:
+                        if right - l2 - 4 >= wc: notes.append(f'{blk} {title}: "{label}" list {lr} -> {l2}'); lr = l2
+                        else: own = True; notes.append(f'{blk} {title}: "{label}" list on its own line' + (' (still short)' if right - 4 < wc else ''))
+                if own: ctl.append(f'LTEXT "{q(label)}",-1,4,{y+1},{right-4},9'); y += 11; x = 4
+                else: ctl.append(f'LTEXT "{q(label)}",-1,4,{y+1},{lr},9'); x = lr + 4
+            elif label: ctl.append(f'LTEXT "{q(label)}",-1,4,{y+1},{lw},9'); x = lw + 4
             hasT = any(p.k in 'TM' for p in ps); h = 13
             for p in ps:
                 en = f'{blk}_{p.name}'; enum.append((en, pid)); ty = {'F': 'TYPE_FLOAT', 'W': 'TYPE_WORLD', 'I': 'TYPE_INT', 'C': 'TYPE_RGBA', 'T': 'TYPE_TEXMAP', 'M': 'TYPE_MTL', 'B': 'TYPE_BOOL', 'L': 'TYPE_INT', 'N': 'TYPE_INODE', 'NT': 'TYPE_INODE_TAB', 'S': 'TYPE_STRING', 'FN': 'TYPE_FILENAME'}[p.k]
@@ -79,7 +121,7 @@ def build(blk, refs, width, rolls, nid0=0):
                 if p.k == 'M': o.append(f'p_submtlno, {len(mtl)}'); mtl.append(en)
                 if not hid:
                     if p.k in 'FWI':
-                        e, s = nid(), nid(); et = {'F': 'EDITTYPE_FLOAT', 'W': 'EDITTYPE_UNIVERSE', 'I': 'EDITTYPE_INT'}[p.k]; ew = 34 if p.k == 'W' else 28
+                        e, s = nid(), nid(); et = {'F': 'EDITTYPE_FLOAT', 'W': 'EDITTYPE_UNIVERSE', 'I': 'EDITTYPE_INT'}[p.k]; ew = edw(p)
                         ctl.append(f'CONTROL "",{e},"CustEdit",WS_TABSTOP,{x},{y},{ew},10')
                         if p.ui == 'slider' and not narrow:
                             sw = (right - 62 if hasT else right) - x - ew - 4; ctl.append(f'CONTROL "",{s},"SliderControl",WS_TABSTOP,{x+ew+2},{y-1},{sw},14'); o.append(f'p_ui, {mi}, TYPE_SLIDER, {et}, {e}, {s}, 4'); x += ew + sw + 6; h = 15
@@ -87,7 +129,11 @@ def build(blk, refs, width, rolls, nid0=0):
                     elif p.k == 'C': e = nid(); ctl.append(f'CONTROL "",{e},"ColorSwatch",WS_TABSTOP,{x},{y},28,10'); o.append(f'p_ui, {mi}, TYPE_COLORSWATCH, {e}'); x += 32
                     elif p.k in 'TM':
                         e = nid(); bw = 58 if p.k == 'T' else right - x; bx = right - bw; ctl.append(f'CONTROL "None",{e},"CustButton",WS_TABSTOP,{bx},{y},{bw},11'); o.append(f'p_ui, {mi}, {"TYPE_TEXMAPBUTTON" if p.k == "T" else "TYPE_MTLBUTTON"}, {e}')
-                    elif p.k == 'B': e = nid(); w = (right - x) if p is ps[-1] else 70 if p.ui else 12; ctl.append(f'AUTOCHECKBOX "{q(p.ui)}",{e},{x},{y},{w},10,WS_TABSTOP'); o.append(f'p_ui, {mi}, TYPE_SINGLECHEKBOX, {e}'); x += w + 2
+                    elif p.k == 'B':
+                        e = nid(); w = (right - x) if p is ps[-1] else max(70, need(p.ui) + 12) if p.ui else 12; two = bool(p.ui) and need(p.ui) + 12 > w   # 한 줄에 안 들어가는 글은 두 줄로
+                        if two: notes.append(f'{blk} {title}: check "{p.ui}" on two lines' + (' (still short)' if need(p.ui) + 12 > 2 * w else '')); h = max(h, 19)
+                        ml = ' | BS_MULTILINE | BS_TOP' if two else ''
+                        ctl.append(f'AUTOCHECKBOX "{q(p.ui)}",{e},{x},{y},{w},{18 if two else 10},WS_TABSTOP{ml}'); o.append(f'p_ui, {mi}, TYPE_SINGLECHEKBOX, {e}'); x += w + 2
                     elif p.k == 'L': e = nid(); ctl.append(f'COMBOBOX {e},{x},{y},{right-x},200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP'); o.append(f'p_ui, {mi}, TYPE_INT_COMBOBOX, {e}, {len(p.items)}, ' + ', '.join(str(sid(z)) for z in p.items)); x = right; h = 15
                     elif p.k == 'N': e = nid(); ctl.append(f'CONTROL "Pick",{e},"CustButton",WS_TABSTOP,{x},{y},{right-x},11'); o.append(f'p_ui, {mi}, TYPE_PICKNODEBUTTON, {e}' + (', p_sclassID, GEOMOBJECT_CLASS_ID' if blk == 'SC' else ''))
                     elif p.k == 'S': e = nid(); ctl.append(f'CONTROL "",{e},"CustEdit",WS_TABSTOP,{x},{y},{right-x},10'); o.append(f'p_ui, {mi}, TYPE_EDITBOX, {e}')
@@ -241,7 +287,7 @@ sun = build('SU', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('Background', 'BG', '0', BGROWS(), '&sunProc', 120),
 ])
 helper = build('SH', {'PB': 0, 'T': 1, 'M': 90}, 108, [
- ('BlackBoxMask', 'MASK', '0', [TXT('Saves the chosen objects as one mask image.', 18), R('Name', S('maskName', 'Mask')), HID(NT('nodes')), R('Mask of', L('maskOf', 0, 'Chosen objects', 'All objects with their materials')), TXT('Show in white:'), R('', B('fxObject', True, 'Object')), R('', B('fxShadow', False, 'Shadow')), R('', B('fxReflect', False, 'Reflection')), R('', B('fxRefract', False, 'Refraction')), BTN('PICK', 'Pick in View'), BTN('ADD', 'Choose from List...'), BTN('CLEAR', 'Clear'), BTN('INFO', 'Objects: 0')], '&maskProc')])
+ ('BlackBoxMask', 'MASK', '0', [TXT('Saves the chosen objects as one mask image.', 18), R('Name', S('maskName', 'Mask')), HID(NT('nodes')), R('Mask of', L('maskOf', 0, 'Chosen objects', 'All with their materials')), TXT('Show in white:'), R('', B('fxObject', True, 'Object')), R('', B('fxShadow', False, 'Shadow')), R('', B('fxReflect', False, 'Reflection')), R('', B('fxRefract', False, 'Refraction')), BTN('PICK', 'Pick in View'), BTN('ADD', 'Choose from List...'), BTN('CLEAR', 'Clear'), BTN('INFO', 'Objects: 0')], '&maskProc')])
 clip = build('SC', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('BlackBoxClip', 'CLIP', '0', [R('', B('enabled', True, 'On')), R('Width', W('length', 100)), R('Length', W('width', 100)), R('Height', W('height', 100)), R('', B('invert', False, 'Cut outside the shape')),
   HID(N('shapeObject')), TXT('Cut with these objects instead of the box (closed shapes only):', 26), AT(40), ('list', NT('shapeNodes'), 'Pick', 'Remove', 'clipAcc', 'p_sclassID, GEOMOBJECT_CLASS_ID, '), AT(None), BTN('SPICK', 'Pick in View'), BTN('SLIST', 'Choose from List...'), BTN('BOX', 'Use the Box')], '&clipProc'),
@@ -298,14 +344,16 @@ cam = build('CA', {'PB': 0, 'T': 1, 'M': 90}, 108, [
 scat = build('CT', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('BlackBoxScatter', 'MAIN', '0', [R('', B('enabled', True, 'On')), BTN('INFO', ''), TXT('1. Surfaces to cover'), ('list', NT('surfaces'), 'Pick', 'Remove', 'scatAcc'), BTN('SURFLIST', 'Choose from List...'),
   TXT('2. Objects to scatter'), ('list', NT('sources'), 'Pick', 'Remove', 'scatAcc'), BTN('SRCLIST', 'Choose from List...'), R('Mix', S('ratios')), TXT('Amounts in list order, for example 5, 2, 1. Empty: equal.', 18)], '&scatProc'),
- ('Amount and Pattern', 'AMOUNT', '0', [R('Pattern', L('pattern', 0, 'Random', 'Rows')), R('Amount By', L('countMode', 0, 'Total number', 'Per square meter')), R('Number', I('count', 500, 0, 5000000)), R('Per m²', FS('density', 1, 0, 1e6, .1)),
+ ('Amount and Pattern', 'AMOUNT', '0', [R('Pattern', L('pattern', 0, 'Random', 'Rows', 'Placed')), TXT('Placed: the saved places of a converted Forest Pack object.', 18), R('Amount By', L('countMode', 0, 'Total number', 'Per square meter')), R('Number', I('count', 500, 0, 5000000)), R('Per m²', FS('density', 1, 0, 1e6, .1)),
   R('Row X', W('rowX', 100, .001)), R('Row Y', W('rowY', 100, .001)), R('Row Angle °', FS('rowAngle', 0, -360, 360, 1)), R('Row Shift', FS('rowShift', 0)), R('Scatter %', FS('rowJitter', 0, 0, 100, 1)),
   R('', B('noOverlap', False, 'No overlapping')), R('Spacing x', FS('spacing', 1, .01, 100, .05)), R('Limit', I('maxCount', 1000000, 1, 10000000)), R('Seed', I('seed', 1, 0, 999999)), BTN('SEED', 'New Arrangement')], '&scatProc'),
  ('Groups', 'GROUP', '0', [R('', B('groupOn', False, 'Group by object')), TXT('Each object gathers in irregular patches.', 10), R('Group Size', W('groupSize', 300, .001)), R('Uneven Edge', FS('groupEdge', .6, 0, 1, .05)), R('Blend', FS('groupMix', .1, 0, 1, .05)), R('Empty %', FS('groupEmpty', 0, 0, 95, 5))], '&scatProc', 110),
  ('Cutting', 'CUT', '0', [R('', B('cutEdge', False, 'Cut at the surface edge')), TXT('Cuts off the parts that stick out past the border of the surface or spline.', 26), R('', B('cutAreas', False, 'Cut at the areas in Where')), TXT('Cuts at the closed splines and objects of Where too.', 18)], '&scatProc', 120),
  ('Variation', 'VARY', '0', [R('Size Min', FS('sizeMin', .8, .001, 1000, .05)), R('Size Max', FS('sizeMax', 1.2, .001, 1000, .05)), R('Turn ° ±', FS('turn', 180, 0, 180, 5)), R('Tilt ° ±', FS('tilt', 0, 0, 180, 1)), R('Follow Slope', FS('align', 0, 0, 1, .1)),
-  R('Base', L('base', 0, 'Bottom center', 'Pivot')), R('Raise', W('raise', 0, -1e9))], 'nullptr'),
- ('Where', 'WHERE', '0', [R('Slope Max °', FS('slopeMax', 80, 0, 180, 1)), R('Slope Min °', FS('slopeMin', 0, 0, 180, 1)), R('Density Map', T('densityMap')), TXT('White: many, black: none. Map channel 1.', 18),
+  R('Base', L('base', 0, 'Bottom center', 'Pivot')), R('Raise', W('raise', 0, -1e9)),
+  AT(130), R('Stretch Min', FS('tallMin', 1, .001, 1000, .05)), R('Stretch Max', FS('tallMax', 1, .001, 1000, .05)), TXT('Stretch changes the height only.', 9), R('Sizes', S('sizes')), TXT('A size for each object in list order, for example 1, 2, 0.5. Empty: 1.', 18), AT(None)], 'nullptr'),
+ ('Where', 'WHERE', '0', [R('Slope Max °', FS('slopeMax', 80, 0, 180, 1)), R('Slope Min °', FS('slopeMin', 0, 0, 180, 1)), AT(140), R('', B('levelOn', False, 'Limit the height')), R('Lowest', W('levelMin', 0, -1e9)), R('Highest', W('levelMax', 1000, -1e9)), AT(None),
+  R('Density Map', T('densityMap')), TXT('White: many, black: none. Map channel 1.', 18),
   TXT('Only inside these splines or objects'), ('list', NT('areas'), 'Pick', 'Remove', 'scatAcc'), TXT('Keep away from these splines or objects', 18), ('list', NT('avoid'), 'Pick', 'Remove', 'scatAcc'), R('Margin', W('margin', 0))], 'nullptr'),
  ('Viewport and Objects', 'SHOW', '0', [R('Show As', L('display', 1, 'Nothing', 'Boxes', 'Crosses', 'Full')), R('Show Max', I('showMax', 2000, 0, 200000)), TXT('Full: the real shapes. Lower Show Max if the view gets slow.', 18), BTN('BAKE', 'Make Real Objects')], '&scatProc')])
 import io, os
@@ -318,3 +366,5 @@ with io.open(os.path.join(here, 'SkyGI.rc'), 'w', encoding='utf-8', newline='\r\
     for i, w, h, c, t in dlgs: o.write(f'{i} DIALOGEX 0,0,{w},{h}\nSTYLE DS_SETFONT | WS_CHILD | WS_VISIBLE\nFONT 8,"MS Sans Serif",0,0,1\nBEGIN\n  CONTROL "{q(t)}",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1\n  ' + '\n  '.join(c) + '\nEND\n')
     o.write('STRINGTABLE\nBEGIN\n' + '\n'.join(f'  {i} "{q(s)}"' for s, i in strs.items()) + '\nEND\n')
 print('generated: dialogs', len(dlgs), 'strings', len(strs))
+if os.environ.get('GEN_NOTES'): print('\n'.join(notes))   # 글에 맞춰 넓히거나 높인 칸
+print('fitted', len(notes), 'still short', sum('still short' in n for n in notes))
