@@ -116,6 +116,7 @@ PANELS = {
     'p_bitmap': (medit, 'meditMaterials[1] = BlackBoxBitmap name:"Bitmap"'),
     'p_multitex': (medit, 'meditMaterials[1] = BlackBoxMultiTex name:"MultiTex"'),
     'p_uvrandom': (medit, 'meditMaterials[1] = BlackBoxUVRandom name:"UVRandom"'),
+    'p_autotile': (medit, 'meditMaterials[1] = BlackBoxAutoTile name:"AutoTile"'),
     'p_colorcorrect': (medit, 'meditMaterials[1] = BlackBoxColorCorrect name:"ColorCorrect"'),
     'p_ao': (medit, 'meditMaterials[1] = BlackBoxAO name:"AO"'),
     'p_dirt': (medit, 'meditMaterials[1] = BlackBoxDirt name:"Dirt"'),

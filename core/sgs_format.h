@@ -21,7 +21,7 @@ enum SgTexType : int32_t { SGT_IMAGE = 0, SGT_FALLOFF = 1, SGT_MIX = 2, SGT_NOIS
 // CC:     texA/colA 입력, mul 물들임, colB 색상(바퀴)·채도·대비, scale 밝기, power 감마, amount 섞는 양
 // MULTI:  texA 첫 항목 노드, image 항목 수, mode 기준, m 칸 나누기, ior 줄마다 밀기, colB 색상·채도·밝기 폭, power 감마 폭, scale 씨앗
 // UVRAND: 그림·노이즈 노드의 texM이 가리킨다. mode 기준, colA U폭·V폭·회전(바퀴), colB 최소 크기·최대 크기·이음매, m0 U뒤집기 m1 V뒤집기 m2 90도 단위, scale 씨앗
-enum SgRandBy : int32_t { SGR_OBJECT = 0, SGR_ELEMENT = 1, SGR_MTLID = 2, SGR_TILE = 3, SGR_POLY = 4 }; // SGR_POLY: 3ds Max의 폴리곤(숨은 모서리로 이어진 삼각형들)
+enum SgRandBy : int32_t { SGR_OBJECT = 0, SGR_ELEMENT = 1, SGR_MTLID = 2, SGR_TILE = 3, SGR_POLY = 4, SGR_STOCH = 5 /* 자동 타일: 세모 격자의 조각을 섞는다 */ }; // SGR_POLY: 3ds Max의 폴리곤(숨은 모서리로 이어진 삼각형들)
 enum SgTexFlags : int32_t {
   SGTF_CLAMP_U = 1, SGTF_CLAMP_V = 2, SGTF_MIRROR_U = 4, SGTF_MIRROR_V = 8, SGTF_TRIPLANAR = 16,
   SGTF_INVERT = 32, SGTF_UV1 = 64, SGTF_SWAP = 128,

@@ -36,6 +36,7 @@ static bool ask(HWND h, const wchar_t* s) { return MessageBoxW(h, s, L"BLACK BOX
       case IDC_SR_DIR: { BROWSEINFOW b{}; b.hwndOwner = h; b.lpszTitle = TW(L"Folder for saved renders"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t d[MAX_PATH]; if (SHGetPathFromIDListW(q, d)) { p->SetValue(SR_outDir, t, d); m->Invalidate(); } CoTaskMemFree(q); } return TRUE; }
       case IDC_SR_SHOW: showRenderWindow(); return TRUE;
       case IDC_SR_CHALL: case IDC_SR_CHNONE: for (int i : {SR_chDiffuse, SR_chSpecular, SR_chReflection, SR_chRefraction, SR_chTranslucency, SR_chSSS, SR_chEmission, SR_chBackground, SR_chShadow, SR_chColor, SR_chRaw, SR_chLights, SR_chAlbedo, SR_chNormal, SR_chDepth, SR_chAO, SR_chObjectID, SR_chMaterialID}) p->SetValue(i, t, LOWORD(w) == IDC_SR_CHALL ? TRUE : FALSE); m->Invalidate(); return TRUE;
+      case IDC_SR_FRAME: showRenderWindow(); return TRUE; /* 렌더 창(프레임)을 앞으로 가져온다. 닫혀 있으면 연다 */
       case IDC_SR_LANG: langSet(!lang::ko, true); return TRUE;
       case IDC_SR_CONVSCENE: convertScene(false, true); return TRUE;
       case IDC_SR_CONVALL: if (ask(h, L"Converts all V-Ray, Corona and 3ds Max materials in the scene to BlackBoxMtl.\nThe scene also renders without converting. You can undo this with Ctrl+Z.")) MessageBoxW(h, (L"Materials: " + std::to_wstring(convertMaterials(false)) + L" converted" + leftMsg()).c_str(), L"BLACK BOX RENDER", MB_OK); return TRUE;

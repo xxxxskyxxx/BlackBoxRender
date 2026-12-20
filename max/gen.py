@@ -232,8 +232,14 @@ uvr = build('SV', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxUVRandom', 'MAIN',
   R('Shift U', F('shiftU', 1)), R('Shift V', F('shiftV', 1)), R('Rotation °', F('rotation', 0, 0, 180)), R('', B('rot90', False, '90° steps only')), R('Size Min/Max', FS('sizeMin', 1, .05, 20, .05), FS('sizeMax', 1, .05, 20, .05)),
   R('', B('flipU', False, 'Flip U'), B('flipV', False, 'Flip V')), R('Edge Blend', F('blend', .2)), R('Seed', I('seed', 1, 0, 999999)),
   R('Projection', L('projection', 0, 'UV coordinates', 'Triplanar (no UVs needed)')), R('Tri. Size', W('triSize', 100, .001))], 'nullptr')])
+tile = build('ST', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxAutoTile', 'MAIN', '0', [
+  R('Map', T('map')), TXT('Hides the repeat of a tiling map. Pieces of the map are laid at random places and turns, and their edges fade into each other.', 27),
+  R('Edge Softness', F('blend', .5)), R('Piece Size', FS('patch', 1, .05, 100, .05)), R('', B('randPos', True, 'Random position')), R('Rotation ± °', F('rotation', 180, 0, 180)),
+  R('Size Min/Max', FS('sizeMin', 1, .05, 20, .05), FS('sizeMax', 1, .05, 20, .05)), R('Seed', I('seed', 1, 0, 999999)),
+  R('Projection', L('projection', 0, 'All directions XYZ (no UVs needed)', 'UV coordinates')), R('Map Size', W('size', 100, .001)),
+  TXT('All directions XYZ: a flat object is covered on its own plane, a solid object from every side. Map Size is the size of one repeat of the map.', 27)], 'nullptr')])
 NSLOT = 10
-multi = build('SX', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxMultiTex Maps and Colors', 'MAPS', '0', [BTN('LOAD', 'Load Several Images...'),
+multi = build('SX', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxMultiTex Maps and Colors', 'MAPS', '0', [BTN('LOAD', 'Load Several Images...'), AT(40), R('Use', L('useSlot', 0, 'All checked slots', *[f'Slot {i} only' for i in range(1, NSLOT + 1)])), AT(None),
   *[R(f'Slot {i}', B(f'on{i}', i <= 3, ''), C(f'color{i}', *[(.45, .32, .2), (.55, .42, .28), (.36, .25, .16)][(i - 1) % 3]), T(f'map{i}')) for i in range(1, NSLOT + 1)]], '&texProc'),
  ('Random Choice and Color', 'RAND', '0', [R('Vary By', L('varyBy', 0, 'Each object', 'Each element', 'Each material ID', 'Each tile', 'Each polygon')), R('Order', L('order', 0, 'Random', 'In order')),
   R('Hue ± °', F('hue', 0, 0, 180)), R('Saturation ±', F('saturation', 0)), R('Brightness ±', F('brightness', 0)), R('Gamma ±', F('gamma', 0)), R('Seed', I('seed', 1, 0, 999999)),
@@ -273,6 +279,7 @@ light = build('SL', {'PB': 0, 'T': 1, 'M': 90}, 108, [
   R('', B('keepMaterial', False, 'Keep object material'))], '&lightProc'),
  ('Shape and Visibility', 'OPT', '0', [
   R('Directional', FS('directional', 0)), R('Cone Angle', FS('cone', 180, 1, 180, 1)), R('Softness', FS('penumbra', 10, 0, 90, 1)),
+  AT(131), R('', B('showExtent', False, 'Show size and angle in views')), AT(None), TXT('Off: views show only the direction arrow.', 18),
   R('', B('twoSided', False, 'Two-sided')), R('', B('visible', True, 'Visible to camera')), R('', B('visibleReflect', True, 'Visible in reflections')), AT(30), R('', B('visibleRefract', True, 'Visible in refractions')), AT(None),
   TXT('Hidden: the light still lights the scene, but its shape and highlights do not show there.', 26),
   R('Light Group', I('lightGroup', 1, 1, 8)), R('IES File', S('iesFile')), BTN('IES', 'Choose IES File...'), AT(130), R('IES Brightness', FS('iesBrightness', 1, 0, 100000, .05)), AT(None)], '&lightProc'),
@@ -309,9 +316,9 @@ decal = build('DC', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('Decal Material', 'MTL', '0', [R('Material', M('decalMtl').on('mtlAcc')), TXT('Or assign one in the Material Editor.', 18), BTN('PBR', 'Load PBR Maps...'), BTN('NOMTL', 'Remove Material'), BTN('INFO', '-'), TXT('Without a material:'), R('Color', C('color', .8, .1, .05)), R('Color Map', T('colorMap')),
   R('Mask Map', T('maskMap')), TXT('White shows the decal, black hides it.', 18), R('', B('maskInvert', False, 'Invert mask')), R('Opacity', FS('opacity', 1, 0, 1, .05)),
   R('', B('useDisp', True, 'Use displacement')), R('Displace x', FS('dispMul', 1, -100, 100, .1)), TXT('Uses the Displacement map of the material.', 18)], '&decalProc', 20),
- ('Where', 'WHERE', '0', [R('Angle Max °', FS('angleMax', 80, 1, 90, 1)), R('', B('bothSides', False, 'Also on back faces')), TXT('Only on these objects. Empty: every object the box touches.', 18), ('list', NT('nodes'), 'Pick', 'Remove', 'decalAcc'), BTN('LIST', 'Choose from List...')], '&decalProc', 40)])
+ ('Where', 'WHERE', '0', [R('Angle Max °', FS('angleMax', 80, 1, 90, 1)), R('', B('bothSides', False, 'Also on back faces')), TXT('Only on these objects. Empty: every object the box touches.', 18), ('list', NT('nodes'), 'Pick', 'Remove', 'decalAcc'), BTN('LIST', 'Choose from List...'), R('', B('excludeNodes', False, 'Leave out the objects in the list'))], '&decalProc', 40)])
 rend = build('SR', {'PB': 0, 'T': 1, 'M': 11}, 222, [
- ('BLACK BOX RENDER Quality', 'QUAL', '0', [BTN('LANG', 'English / 한국어'), CMB('QPRESET', 'Quality'),
+ ('BLACK BOX RENDER Quality', 'QUAL', '0', [BTN('FRAME', 'Show the Render Window'), BTN('LANG', 'English / 한국어'), CMB('QPRESET', 'Quality'),
   R('Supersampling', L('superSample', 1, '1x (output size)', '2x, then reduce to 50% (recommended)')),
   R('Noise Limit %', FS('noiseLimit', 15, 0, 100, 1)), R('Max Samples', I('maxSamples', 512, 1, 1000000)), R('Time Limit (s)', FS('timeLimit', 0, 0, 1e6, 10)), R('Light Bounces', I('maxDepth', 12, 1, 64)),
   R('Denoise', L('denoise', 2, 'Off', 'Remove fireflies only', 'Intel AI Denoiser')), R('Amount', F('denoiseAmount', .85)), R('', B('denoiseChannels', True, 'Denoise channels too')),
@@ -376,7 +383,7 @@ scat = build('CT', {'PB': 0, 'T': 1, 'M': 90}, 108, [
 import io, os
 here = os.path.dirname(os.path.abspath(__file__))
 with io.open(os.path.join(here, 'ui_gen.h'), 'w', encoding='utf-8-sig', newline='\n') as o:
-    o.write('// gen.py가 만든 파일. 직접 고치지 말 것\n#pragma once\n' + '\n'.join(f'#define {a} {b}' for a, b in ids) + '\n' + '\n'.join([mtl, ao, dirt, cc, uvr, multi, bmp, light, sun, helper, clip, rend, proxy, cam, scat, decal, sw, mt]) + '\n')
+    o.write('// gen.py가 만든 파일. 직접 고치지 말 것\n#pragma once\n' + '\n'.join(f'#define {a} {b}' for a, b in ids) + '\n' + '\n'.join([mtl, ao, dirt, cc, uvr, tile, multi, bmp, light, sun, helper, clip, rend, proxy, cam, scat, decal, sw, mt]) + '\n')
 with io.open(os.path.join(here, 'SkyGI.rc'), 'w', encoding='utf-8', newline='\r\n') as o:
     o.write('#pragma code_page(65001)\n#include <windows.h>\nLANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US\n')
     o.write('1 VERSIONINFO FILEVERSION 0,1,0,0 PRODUCTVERSION 0,1,0,0 BEGIN BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN VALUE "FileDescription","BLACK BOX RENDER Renderer for 3ds Max" VALUE "ProductName","BLACK BOX RENDER" VALUE "FileVersion","0.1.0" END END BLOCK "VarFileInfo" BEGIN VALUE "Translation",0x0409,1200 END END\n')

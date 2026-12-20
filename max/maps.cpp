@@ -2,13 +2,13 @@
 #include "sky.h"
 #include <algorithm>
 #include <cmath>
-enum { K_AO, K_DIRT, K_CC, K_UVR, K_MULTI, K_N };
-static const TCHAR* kName[K_N] = {_T("BlackBoxAO"), _T("BlackBoxDirt"), _T("BlackBoxColorCorrect"), _T("BlackBoxUVRandom"), _T("BlackBoxMultiTex")};
-static const Class_ID kCid[K_N] = {SKYAO_CID, SKYDIRT_CID, SKYCC_CID, SKYUVR_CID, SKYMULTI_CID};
+enum { K_AO, K_DIRT, K_CC, K_UVR, K_MULTI, K_TILE, K_N };
+static const TCHAR* kName[K_N] = {_T("BlackBoxAO"), _T("BlackBoxDirt"), _T("BlackBoxColorCorrect"), _T("BlackBoxUVRandom"), _T("BlackBoxMultiTex"), _T("BlackBoxAutoTile")};
+static const Class_ID kCid[K_N] = {SKYAO_CID, SKYDIRT_CID, SKYCC_CID, SKYUVR_CID, SKYMULTI_CID, SKYTILE_CID};
 class SkyTexCD : public ClassDesc2 { public: int k; SkyEntry en; SkyCompat co; SkyTexCD(int i) : k(i) { en.d = this; en.cat = _M("Maps\\BLACK BOX RENDER"); co.Init(*this); } FPInterface* GetInterface(Interface_ID i) override { return i == IMATERIAL_BROWSER_ENTRY_INFO_INTERFACE ? &en : ClassDesc2::GetInterface(i); }
   int IsPublic() override { return TRUE; } void* Create(BOOL loading) override; const TCHAR* ClassName() override { return kName[k]; } const TCHAR* NonLocalizedClassName() override { return kName[k]; } SClass_ID SuperClassID() override { return TEXMAP_CLASS_ID; } Class_ID ClassID() override { return kCid[k]; }
   const TCHAR* Category() override { return TEXMAP_CAT_3D; } const TCHAR* InternalName() override { return kName[k]; } HINSTANCE HInstance() override { return hInstance; } };
-static SkyTexCD cdT[K_N] = {0, 1, 2, 3, 4}; // 주소를 등록하므로 복사하지 않는다
+static SkyTexCD cdT[K_N] = {0, 1, 2, 3, 4, 5}; // 주소를 등록하므로 복사하지 않는다
  ClassDesc2* descSkyTex(int i) { return &cdT[i]; }
 
 class TexProc : public LangProc { public:
@@ -22,7 +22,8 @@ SD_BLOCK(&cdT[K_DIRT], 0);
 SK_BLOCK(&cdT[K_CC], 0);
 SV_BLOCK(&cdT[K_UVR], 0);
 SX_BLOCK(&cdT[K_MULTI], 0);
-static ParamBlockDesc2* kBlk[K_N] = {&blkSA, &blkSD, &blkSK, &blkSV, &blkSX};
+ST_BLOCK(&cdT[K_TILE], 0);
+static ParamBlockDesc2* kBlk[K_N] = {&blkSA, &blkSD, &blkSK, &blkSV, &blkSX, &blkST};
 
 // ---- 다른 렌더러와 미리보기를 위한 계산. SkyGI 렌더에서는 엔진이 정확히 계산한다
 static uint32_t hs(uint32_t x) { x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16; return x; }
@@ -43,18 +44,19 @@ class SkyTex : public Texmap { public:
   int NumRefs() override { return 1; } RefTargetHandle GetReference(int i) override { return i == 0 ? pb : nullptr; } void SetReference(int i, RefTargetHandle r) override { if (i == 0) pb = (IParamBlock2*)r; }
   int NumSubs() override { return 1; } Animatable* SubAnim(int i) override { return i == 0 ? pb : nullptr; } MSTR SubAnimName(int, bool) override { return _T("params"); }
   int texId(int n) const { for (int i = 0; pb && i < pb->NumParams(); i++) { ParamID id = pb->IndextoID(i); if (pb->GetParameterType(id) == TYPE_TEXMAP && !n--) return id; } return -1; }
-  int NumSubTexmaps() override { static const int n[K_N] = {SA_NTEX, SD_NTEX, SK_NTEX, SV_NTEX, SX_NTEX}; return n[k]; } Texmap* GetSubTexmap(int i) override { int id = texId(i); return id < 0 ? nullptr : pb->GetTexmap(id); } void SetSubTexmap(int i, Texmap* m) override { int id = texId(i); if (id >= 0) pb->SetValue(id, 0, m); } MSTR GetSubTexmapSlotName(int i, bool) override { MSTR s; int id = texId(i); if (id >= 0) s = pb->GetLocalName(id); return s; }
+  int NumSubTexmaps() override { static const int n[K_N] = {SA_NTEX, SD_NTEX, SK_NTEX, SV_NTEX, SX_NTEX, ST_NTEX}; return n[k]; } Texmap* GetSubTexmap(int i) override { int id = texId(i); return id < 0 ? nullptr : pb->GetTexmap(id); } void SetSubTexmap(int i, Texmap* m) override { int id = texId(i); if (id >= 0) pb->SetValue(id, 0, m); } MSTR GetSubTexmapSlotName(int i, bool) override { MSTR s; int id = texId(i); if (id >= 0) s = pb->GetLocalName(id); return s; }
   RefResult NotifyRefChanged(const Interval&, RefTargetHandle h, PartID&, RefMessage m, BOOL) override { if (m == REFMSG_CHANGE) { iv = thv = NEVER; if (h == pb && pb) kBlk[k]->InvalidateUI(pb->LastNotifyParamID()); } return REF_SUCCEED; }
   RefTargetHandle Clone(RemapDir& r) override { SkyTex* m = new SkyTex(k, TRUE); *((MtlBase*)m) = *((MtlBase*)this); m->ReplaceReference(0, r.CloneRef(pb)); BaseClone(this, m, r); return m; }
   IOResult Save(ISave* s) override { s->BeginChunk(0x100); IOResult r = MtlBase::Save(s); s->EndChunk(); return r; } IOResult Load(ILoad* l) override { IOResult r; while (IO_OK == (r = l->OpenChunk())) { if (l->CurChunkID() == 0x100) r = MtlBase::Load(l); l->CloseChunk(); if (r != IO_OK) return r; } return IO_OK; }
   // 화면에 대표로 보일 안쪽 맵과 색
-  Texmap* mainMap() { if (!pb) return nullptr; if (k == K_AO) return pb->GetTexmap(SA_unoccMap); if (k == K_DIRT) return pb->GetTexmap(SD_unoccMap); if (k == K_CC) return pb->GetTexmap(SK_map); if (k == K_UVR) return pb->GetTexmap(SV_map); for (int i = 0; i < SKY_SLOTS; i++) if (pb->GetInt(SX_on1 + i * 3)) if (Texmap* m = pb->GetTexmap(SX_map1 + i * 3)) return m; return nullptr; }
-  Color mainCol() { if (!pb) return Color(.5f, .5f, .5f); if (k == K_AO) return pb->GetColor(SA_unoccColor); if (k == K_DIRT) return pb->GetColor(SD_unoccColor); if (k == K_CC) return pb->GetColor(SK_color); if (k == K_UVR) return Color(.5f, .5f, .5f); for (int i = 0; i < SKY_SLOTS; i++) if (pb->GetInt(SX_on1 + i * 3)) return pb->GetColor(SX_color1 + i * 3); return Color(.5f, .5f, .5f); }
+  std::vector<int> slots() { std::vector<int> s; if (!pb) return s; int u = pb->GetInt(SX_useSlot); if (u > 0 && u <= SKY_SLOTS) { s.push_back(u - 1); return s; } for (int i = 0; i < SKY_SLOTS; i++) if (pb->GetInt(SX_on1 + i * 3)) s.push_back(i); return s; } // BlackBoxMultiTex가 쓸 슬롯: 하나를 골랐으면 체크와 상관없이 그것만, 아니면 체크한 것 모두
+  Texmap* mainMap() { if (!pb) return nullptr; if (k == K_AO) return pb->GetTexmap(SA_unoccMap); if (k == K_DIRT) return pb->GetTexmap(SD_unoccMap); if (k == K_CC) return pb->GetTexmap(SK_map); if (k == K_UVR) return pb->GetTexmap(SV_map); if (k == K_TILE) return pb->GetTexmap(ST_map); for (int i : slots()) if (Texmap* m = pb->GetTexmap(SX_map1 + i * 3)) return m; return nullptr; }
+  Color mainCol() { if (!pb) return Color(.5f, .5f, .5f); if (k == K_AO) return pb->GetColor(SA_unoccColor); if (k == K_DIRT) return pb->GetColor(SD_unoccColor); if (k == K_CC) return pb->GetColor(SK_color); if (k == K_UVR || k == K_TILE) return Color(.5f, .5f, .5f); for (int i : slots()) return pb->GetColor(SX_color1 + i * 3); return Color(.5f, .5f, .5f); }
   void fix(Color& c) { // SkyColorCorrect의 보정
     if (k != K_CC || !pb) return; Color o = c; int ch = pb->GetInt(SK_channel); if (ch > 0 && ch < 4) c = Color(o[ch - 1], o[ch - 1], o[ch - 1]); else if (ch == 5) { float l = .2126f * o.r + .7152f * o.g + .0722f * o.b; c = Color(l, l, l); }
     Color b = c; cc(c, pb->GetFloat(SK_hue) / 360, 1 + pb->GetFloat(SK_saturation), 1 + pb->GetFloat(SK_brightness), 1 + pb->GetFloat(SK_contrast), pb->GetFloat(SK_gamma)); c *= pb->GetColor(SK_tint); if (pb->GetInt(SK_invert)) c = Color(1, 1, 1) - c; c = b + (c - b) * pb->GetFloat(SK_amount); }
   AColor multi(ShadeContext& sc) {
-    std::vector<int> s; for (int i = 0; i < SKY_SLOTS; i++) if (pb->GetInt(SX_on1 + i * 3)) s.push_back(i); if (s.empty()) return AColor(.5f, .5f, .5f, 1.f); int by = pb->GetInt(SX_varyBy); uint32_t h = hs(pb->GetInt(SX_seed) + 77); bool ed = sc.InMtlEditor() != FALSE; // 편집기 견본에서는 4x4 칸으로 나눠 여러 색을 한눈에 보인다
+    std::vector<int> s = slots(); if (s.empty()) return AColor(.5f, .5f, .5f, 1.f); int by = pb->GetInt(SX_varyBy); uint32_t h = hs(pb->GetInt(SX_seed) + 77); bool ed = sc.InMtlEditor() != FALSE; // 편집기 견본에서는 4x4 칸으로 나눠 여러 색을 한눈에 보인다
     if (by == 3 || ed) { Point3 uv = sc.UVW(1); float a = uv.x * (by == 3 ? pb->GetFloat(SX_tilesU) : 4), b = uv.y * (by == 3 ? pb->GetFloat(SX_tilesV) : 4); if (by == 3) a += floorf(b) * pb->GetFloat(SX_rowShift); h = hs(h ^ hs((uint32_t)(int)floorf(a) * 73856093u ^ (uint32_t)(int)floorf(b) * 19349663u)); }
     else if (by == 2) h = hs(h + sc.mtlNum); else if (INode* n = sc.Node()) h = hs(h + n->GetHandle());
     int i = s[pb->GetInt(SX_order) && by == 2 ? sc.mtlNum % s.size() : hs(h) % s.size()]; Texmap* q = pb->GetTexmap(SX_map1 + i * 3); Color c = pb->GetColor(SX_color1 + i * 3); if (q) { AColor e = q->EvalColor(sc); c = Color(e.r, e.g, e.b); }
@@ -72,7 +74,7 @@ class SkyTex : public Texmap { public:
     if (b && k == K_CC && b->bmiHeader.biBitCount == 32) { BYTE* p = (BYTE*)b + sizeof(BITMAPINFOHEADER); int n = b->bmiHeader.biWidth * abs(b->bmiHeader.biHeight); BYTE l[3] = {}, o[3] = {}; bool f = true;
       for (int i = 0; i < n; i++, p += 4) { if (f || memcmp(p, l, 3)) { f = false; memcpy(l, p, 3); Color c(powf(p[2] / 255.f, 2.2f), powf(p[1] / 255.f, 2.2f), powf(p[0] / 255.f, 2.2f)); fix(c); for (int q = 0; q < 3; q++) o[q] = b8(c[2 - q]); } memcpy(p, o, 3); } }
     if (b) return b; int s = k == K_MULTI ? 64 : 4, n = s * s; b = (BITMAPINFO*)calloc(1, sizeof(BITMAPINFOHEADER) + n * 4); BITMAPINFOHEADER& H = b->bmiHeader; H.biSize = sizeof H; H.biWidth = H.biHeight = s; H.biPlanes = 1; H.biBitCount = 32; H.biCompression = BI_RGB; H.biSizeImage = n * 4; DWORD* p = (DWORD*)((BYTE*)b + sizeof H);
-    std::vector<int> on; if (k == K_MULTI && pb) for (int i = 0; i < SKY_SLOTS; i++) if (pb->GetInt(SX_on1 + i * 3)) on.push_back(i);
+    std::vector<int> on; if (k == K_MULTI && pb) on = slots();
     for (int y = 0; y < s; y++) for (int x = 0; x < s; x++) { Color c = on.empty() ? mainCol() : pb->GetColor(SX_color1 + 3 * on[hs((x / 16) * 31 + (y / 16) * 57 + 5) % on.size()]); fix(c); p[y * s + x] = 0xff000000u | b8(c.r) << 16 | b8(c.g) << 8 | b8(c.b); } return b; }
   BITMAPINFO* GetVPDisplayDIB(TimeValue t, TexHandleMaker& mk, Interval& v, BOOL, int, int) override { v.SetInfinite(); return dib(t, mk, v); }
   DWORD_PTR GetActiveTexHandle(TimeValue t, TexHandleMaker& mk) override { if (th && thv.InInterval(t)) return th->GetHandle(); if (th) { th->DeleteThis(); th = nullptr; } thv.SetInfinite(); BITMAPINFO* b = dib(t, mk, thv); if (!b) return 0; th = mk.MakeHandle(b); return th ? th->GetHandle() : 0; }

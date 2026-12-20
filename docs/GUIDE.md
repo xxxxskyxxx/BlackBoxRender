@@ -38,7 +38,7 @@ By default the render uses the ISO, shutter and f-stop of the scene camera. If t
 
 ## Interface language
 
-BLACK BOX RENDER opens in Korean. Press <b>EN</b> at the top of the render window, or <b>English / 한국어</b> in Render Setup &gt; Renderer, to switch everything to English. Press it again to go back. The choice is kept for the next start. MAXScript names and saved file, channel and layer names are always English.
+BLACK BOX RENDER opens in Korean. Press <b>EN</b> at the top of the render window, or <b>English / 한국어</b> in Render Setup &gt; Renderer, to switch everything to English. <b>Show the Render Window</b> above it brings the render window to the front. Press it again to go back. The choice is kept for the next start. MAXScript names and saved file, channel and layer names are always English.
 
 
 ## BlackBoxCamera
@@ -105,7 +105,7 @@ A density map, splines or objects can limit the area, and other splines keep it 
 
 - <b>Use displacement</b> raises the surface with the Displacement map of the material.
 - <b>Bend °</b> wraps the decal around columns and other round shapes.
-- <b>Depth</b> is how far it reaches from the surface. Under <b>Where</b> you can limit it to some objects.
+- <b>Depth</b> is how far it reaches from the surface. Under <b>Where</b> you can limit it to some objects, or with <b>Leave out the objects in the list</b> keep it off them.
 - The viewport shows only the frame. The picture appears in real-time and final renders.
 
 
@@ -159,6 +159,8 @@ The <b>Lights</b> tab lists every light in the scene after a render; instances s
 
 The settings are saved with the 3ds Max scene and used by the next render and by saved files. If one light is in several layers, it is on when at least one of them is on.
 
+Click a layer to pick it. Its lights are shown in green in the list, and BLACK BOX RENDER lights of that layer are drawn in green in the 3ds Max views, so you can see at once which lights belong to it. The green goes away when the render window is closed.
+
 
 ## AI Render
 
@@ -174,7 +176,7 @@ The <b>Video</b> tab turns the image into a short video. Creating sends the sour
 
 ## Reading lights in the viewport
 
-A BLACK BOX RENDER light shows its direction with an arrow and its spread with side lines: at Directional 0 the light fills the whole 180° in front of it, and the higher Directional is, the narrower the beam. The length shows the strength and the lines take the color of the light. With an IES file, the light shows the shape of that file.
+In the views a BLACK BOX RENDER light shows only its shape and an arrow for its direction. Turn on <b>Show size and angle in views</b> under Shape and Visibility to also see the strength and the spread: at Directional 0 the light fills the whole 180° in front of it, and the higher Directional is, the narrower the beam. The length shows the strength and the lines take the color of the light. With an IES file, the light shows the shape of that file.
 
 
 ## A different background
@@ -268,9 +270,21 @@ Recognized maps: color, roughness or glossiness, metalness, normal (OpenGL and D
 
 *BlackBoxUVRandom.*
 
+![](../installer/guide_img/p_autotile.png)
+
+*BlackBoxAutoTile.*
+
+![](../installer/guide_img/r_autotile.jpg)
+
+*The same map repeated as it is (left) and through BlackBoxAutoTile (right).*
+
+<b>BlackBoxAutoTile</b> hides the repeat of a tiling map. Pieces of the map are laid at random places and turns, and <b>Edge Softness</b> sets how far their edges fade into each other. With <b>All directions XYZ</b> no UVs are needed: a flat object is covered on its own plane and a solid object from every side, and <b>Map Size</b> is the size of one repeat. <b>UV coordinates</b> follows the mapping of the object instead. Put it between the bitmap and the material slot; it works for color, roughness, bump and normal maps. Each point reads the map up to three times (nine with All directions XYZ), so it renders a little slower than a plain map.
+
 ![](../installer/guide_img/p_multitex.png)
 
 *BlackBoxMultiTex.*
+
+BlackBoxMultiTex holds up to ten colors or maps and gives each object, element or tile one of them. <b>Use</b> chooses between all checked slots and one slot only, so you can try a single color or map without unchecking the others.
 
 The <b>AO</b>, <b>Dirt</b>, <b>Edge Wear</b> and <b>Color Correct</b> buttons in BlackBoxMtl add the map on top of the current color map. Press again to remove it.
 
@@ -280,6 +294,7 @@ The <b>AO</b>, <b>Dirt</b>, <b>Edge Wear</b> and <b>Color Correct</b> buttons in
 | **BlackBoxDirt** | Dirt in corners or wear on edges, broken up by noise so it looks natural. |
 | **BlackBoxColorCorrect** | Hue, saturation, brightness, contrast, gamma, tint, invert, and single-channel output. |
 | **BlackBoxUVRandom** | Shifts, rotates, scales and flips a map differently per object, element, material ID or texture repeat. Shift U and Shift V are set separately. |
+| **BlackBoxAutoTile** | Lays pieces of a map at random places and turns with soft edges, so a tiling map no longer shows its repeat. Works without UVs from every side. |
 | **BlackBoxMultiTex** | Picks one of up to 10 images or colors at random, with random hue, saturation, brightness and gamma. |
 | **Randomize (in BlackBoxMtl)** | Applies the same random shift to every map in the material, so color, roughness and normal stay aligned. |
 | **SSS (in BlackBoxMtl)** | Skin, wax, milk, marble. Start from the Quick Mtl presets. Radius is in millimeters. |
@@ -361,7 +376,7 @@ Dark surfaces reflect very little, so a black wall may need 10 to 30. High value
 
 In a Corona scene, the HDRI set under Scene Environment in the Corona render settings becomes a BlackBoxLight dome with that HDRI as its Texture. If the scene already has a dome light, that light is kept and the result window says so. Convert before you save: if you only switch the renderer, the Corona environment is lost once the scene is saved and reopened. Instanced lights stay instances, so changing one changes them all.
 
-A Multi/Sub-Object material keeps every slot, so a frame and its glass that share one material each keep their own material. Ctrl+Z undoes the conversion. Save the result under a new name to keep the original. Plugin maps without a match are turned into images in the <b>BlackBox_Maps</b> folder. Corona objects and materials can be read without Corona, except for a few types named in the result window. Clipper objects and Corona decals are not converted.
+A Multi/Sub-Object material keeps every slot, so a frame and its glass that share one material each keep their own material. Ctrl+Z undoes the conversion. Save the result under a new name to keep the original. Plugin maps without a match are turned into images in the <b>BlackBox_Maps</b> folder. Corona objects and materials can be read without Corona, except for a few types named in the result window. V-Ray and Corona decals become <b>BlackBoxDecal</b> with their size, depth, bend, order, mask and list of objects; the fade by angle and the exclusion by layer or object ID are not brought over, and Corona decals are read only in a 3ds Max that has Corona. A decal that is not converted is still rendered. Clipper objects are not converted.
 
 You can also render the scenes as they are, without converting. Materials, lights, cameras and proxies are read at render time and the scene file is not changed. Use the convert buttons in Render Setup only if you want to edit the result as BlackBoxMtl and BLACK BOX RENDER lights.
 
@@ -502,7 +517,7 @@ A light can stay out of the picture and still light the scene. On the light, tur
 
 ## Not supported yet
 
-Motion blur, volumetric fog, CoronaDecal, displacement in V-Ray and Corona materials (bump is used instead) and some scatter plugins. Items that could not be read are listed in the Log of the render window.
+Motion blur, volumetric fog, displacement in V-Ray and Corona materials (bump is used instead) and some scatter plugins. Items that could not be read are listed in the Log of the render window.
 
 
 ## 3ds Max versions

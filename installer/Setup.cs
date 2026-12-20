@@ -134,15 +134,24 @@ static class P {
 class Wnd : Form {
   readonly bool un; readonly Button go = new Button(), no = new Button(), lg = new Button(); readonly ProgressBar bar = new ProgressBar(); readonly Label info = new Label(), st = new Label(); bool done, busy, failed;
   static readonly Color Bg = Color.FromArgb(25, 27, 31), Fg = Color.FromArgb(232, 234, 238), Gr = Color.FromArgb(255, 176, 84);
+  float k = 1f; /* 화면 배율. 100%가 1이고, 창이 화면에 다 들어가지 않으면 그만큼 줄인다 */
+  int S(float v) { return (int)Math.Round(v * k); }
+  Font F(float pt) { return new Font("Malgun Gothic", pt * k * 96f / 72f, GraphicsUnit.Pixel); }
   public Wnd(bool u) {
-    un = u; Text = un ? "BLACK BOX RENDER Uninstall" : "BLACK BOX RENDER Setup"; SuspendLayout(); AutoScaleDimensions = new SizeF(96, 96); AutoScaleMode = AutoScaleMode.Dpi; Font = new Font("Malgun Gothic", 10f);
-    ClientSize = new Size(600, 487); DoubleBuffered = true; BackColor = Bg; ForeColor = Fg; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+    un = u; Text = un ? "BLACK BOX RENDER Uninstall" : "BLACK BOX RENDER Setup"; SuspendLayout(); AutoScaleMode = AutoScaleMode.None; /* 자리와 크기, 글자 크기에 배율을 직접 곱한다. WinForms의 자동 배율은 150%에서 글 상자만 두 번 키워 진행 글과 단추를 덮었다 */
+    DoubleBuffered = true; BackColor = Bg; ForeColor = Fg; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+    using (var g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f; Size wa = Screen.FromPoint(Cursor.Position).WorkingArea.Size, nc = SizeFromClientSize(Size.Empty);
+#if TEST // 시험: 배율과 화면 크기를 정해 주고, 끝난 화면이나 실패한 화면을 바로 띄운다
+    string ts = Environment.GetEnvironmentVariable("BBR_TEST_SCALE"), tw = Environment.GetEnvironmentVariable("BBR_TEST_WORK"), tt = Environment.GetEnvironmentVariable("BBR_TEST_STATE");
+    if (!string.IsNullOrEmpty(ts)) k = float.Parse(ts, System.Globalization.CultureInfo.InvariantCulture); if (!string.IsNullOrEmpty(tw)) wa = new Size(int.Parse(tw.Split('x')[0]), int.Parse(tw.Split('x')[1])); done = tt == "done"; failed = tt == "fail";
+#endif
+    k = Math.Max(0.75f, Math.Min(k, Math.Min((wa.Width - nc.Width) / 600f, (wa.Height - nc.Height) / 487f))); Font = F(10f); ClientSize = new Size(S(600), S(487));
     try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
     try { using (var q = Assembly.GetExecutingAssembly().GetManifestResourceStream("banner.jpg")) using (var b = Image.FromStream(q)) art = new Bitmap(b); } catch { }
-    info.Location = new Point(28, 268); info.Size = new Size(544, 122); /* 영어는 여섯 줄이 된다 */
-    st.Location = new Point(28, 393); st.Size = new Size(544, 22); st.ForeColor = Color.FromArgb(165, 170, 180); bar.Location = new Point(31, 419); bar.Size = new Size(538, 6); bar.Visible = false;
+    info.SetBounds(S(28), S(268), S(544), S(122)); /* 영어는 여섯 줄이 된다 */
+    st.SetBounds(S(28), S(393), S(544), S(22)); st.ForeColor = Color.FromArgb(165, 170, 180); bar.SetBounds(S(31), S(419), S(538), S(6)); bar.Visible = false;
     Btn(go, "", 363, Gr, Color.FromArgb(28, 18, 6)); Btn(no, "", 471, Color.FromArgb(52, 56, 64), Fg); go.Enabled = un || P.HasMax; AcceptButton = go; CancelButton = no;
-    Btn(lg, "", 484, Color.FromArgb(38, 41, 47), Fg); lg.Location = new Point(484, 221); lg.Size = new Size(88, 26); lg.Font = new Font("Malgun Gothic", 9f); lg.TabStop = false; /* 언어 단추: 그림 아래쪽, 화면 가운데 높이 */
+    Btn(lg, "", 484, Color.FromArgb(38, 41, 47), Fg); lg.SetBounds(S(484), S(221), S(88), S(26)); lg.Font = F(9f); lg.TabStop = false; if (done) { no.Visible = false; go.Left = no.Left; } /* 언어 단추: 그림 아래쪽, 화면 가운데 높이 */
     no.Click += delegate { Close(); }; go.Click += delegate { Go(); }; lg.Click += delegate { P.Ko = !P.Ko; Texts(); }; Texts();
     Controls.AddRange(new Control[] { info, st, bar, go, no, lg }); FormClosing += (s, e) => { if (busy) e.Cancel = true; }; ResumeLayout(true);
   }
@@ -151,18 +160,20 @@ class Wnd : Form {
   void Texts() {
     lg.Text = P.Ko ? "English" : "한국어"; no.Text = P.L("Cancel", "취소"); go.Text = done ? P.L("Close", "닫기") : un ? P.L("Uninstall", "제거") : P.L("Install", "설치");
     if (done) { st.Text = un ? P.L("Uninstall complete", "제거했습니다") : P.L("Installation complete", "설치했습니다");
-      info.Text = un ? P.L("BLACK BOX RENDER has been removed.", "BLACK BOX RENDER를 제거했습니다.") : P.L("Installed for " + P.Names + ".\n\nOpen 3ds Max and choose BLACK BOX RENDER under Render Setup (F10) > Renderer. The user guide is in the Settings tab of the BLACK BOX RENDER render window, in English and Korean.", P.Names + "에 설치했습니다.\n\n3ds Max를 열고 Render Setup(F10) > Renderer에서 BLACK BOX RENDER를 고르세요. 사용 설명서는 BLACK BOX RENDER 렌더 창의 설정 탭에 있습니다."); return; }
+      info.Text = un ? P.L("BLACK BOX RENDER has been removed.", "BLACK BOX RENDER를 제거했습니다.") : P.L("Installed for " + P.Names + ".\n\nOpen 3ds Max and choose BLACK BOX RENDER under Render Setup (F10) > Renderer. The user guide is in the Settings tab of the BLACK BOX RENDER render window, in English and Korean.", P.Names + "에 설치했습니다.\n\n3ds Max의 Render Setup(F10) > Renderer에서 BLACK BOX RENDER를 고르세요.\n사용 설명서는 BLACK BOX RENDER 렌더 창의 설정 탭에 있습니다."); Fit(); return; }
     if (failed) st.Text = P.L("Could not finish", "끝내지 못했습니다");
     info.Text = un ? P.L("Removes BLACK BOX RENDER from every version of 3ds Max on this computer.\n\nScene files, rendered images and saved presets are kept.\nPlease close 3ds Max first.", "이 컴퓨터의 모든 3ds Max에서 BLACK BOX RENDER를 제거합니다.\n\n장면 파일, 렌더한 이미지, 저장한 프리셋은 남습니다.\n먼저 3ds Max를 닫아 주세요.")
-      : (P.HasMax ? P.L("Found on this computer:  ", "이 컴퓨터에 있는 버전:  ") + P.Names + (P.Found.Length > 1 ? P.L("\nBLACK BOX RENDER will be installed for all of them at once.", "\n모든 버전에 한꺼번에 설치합니다.") : P.L("\nBLACK BOX RENDER will be installed for it.", "\n이 버전에 설치합니다.")) : P.L("3ds Max 2023 - 2027 was not found on this computer.", "이 컴퓨터에서 3ds Max 2023~2027을 찾지 못했습니다.")) + P.L("\n\nIncludes the renderer, material, smart maps, lights, cameras, scatter, proxies and render window.\nPlease close 3ds Max first. Administrator rights are not needed.", "\n\n렌더러, 재질, 스마트 맵, 조명, 카메라, 스캐터, 프록시, 렌더 창이 들어 있습니다.\n먼저 3ds Max를 닫아 주세요. 관리자 권한은 필요 없습니다.");
+      : (P.HasMax ? P.L("Found on this computer:  ", "이 컴퓨터에 있는 버전:  ") + P.Names + (P.Found.Length > 1 ? P.L("\nBLACK BOX RENDER will be installed for all of them at once.", "\n모든 버전에 한꺼번에 설치합니다.") : P.L("\nBLACK BOX RENDER will be installed for it.", "\n이 버전에 설치합니다.")) : P.L("3ds Max 2023 - 2027 was not found on this computer.", "이 컴퓨터에서 3ds Max 2023~2027을 찾지 못했습니다.")) + P.L("\n\nIncludes the renderer, material, smart maps, lights, cameras, scatter, proxies and render window.\nPlease close 3ds Max first. Administrator rights are not needed.", "\n\n렌더러, 재질, 스마트 맵, 조명, 카메라, 스캐터, 프록시, 렌더 창이 들어 있습니다.\n먼저 3ds Max를 닫아 주세요. 관리자 권한은 필요 없습니다."); Fit();
   }
+  // 글이 상자보다 길면 글자를 조금 줄인다. 배율마다 줄이 바뀌는 자리가 달라서 한 줄이 더 생기기도 한다
+  void Fit() { for (float pt = 10f; ; pt -= 0.5f) { var f = F(pt); if (pt <= 8f || TextRenderer.MeasureText(info.Text, f, new Size(info.Width - S(8), 0), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height <= info.Height) { info.Font = f; return; } f.Dispose(); } }
   // 위쪽 그림과 제목
   protected override void OnPaint(PaintEventArgs e) {
     base.OnPaint(e); var g = e.Graphics; int w = ClientSize.Width, h = w * 514 / 1200; float k = w / 600f;
     if (art != null) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality; g.DrawImage(art, new Rectangle(0, 0, w, h)); }
     g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; using (var f = new Font("Segoe UI Semibold", 30f * k, GraphicsUnit.Pixel)) using (var v = new Font("Segoe UI", 13f * k, GraphicsUnit.Pixel)) { g.DrawString("BLACK BOX RENDER", f, Brushes.White, 24 * k, 22 * k); g.DrawString("Version 0.1 for 3ds Max 2023 - 2027", v, Brushes.White, 27 * k, 64 * k); }
   }
-  void Btn(Button b, string t, int x, Color bg, Color fg) { b.Text = t; b.Location = new Point(x, 437); b.Size = new Size(98, 36); b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = bg; b.ForeColor = fg; }
+  void Btn(Button b, string t, int x, Color bg, Color fg) { b.Text = t; b.SetBounds(S(x), S(437), S(98), S(36)); b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = bg; b.ForeColor = fg; }
   void Tell(int p, string s) { BeginInvoke((Action)(() => { bar.Value = p; st.Text = s; })); }
   void Go() {
     if (done) { Close(); return; }

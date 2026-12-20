@@ -10,7 +10,7 @@ enum IpcCmd : uint32_t { IC_PING = 0, IC_RENDER, IC_PREVIEW, IC_INTERACTIVE, IC_
 // LANG: 화면 글을 size가 1이면 한국어, 0이면 영어로. 창에서 바꾸면 CC_LANG(lParam 같음)으로 3ds Max에 알린다
 // LIVE: 실시간 렌더에 쓸 장면, LIVECAM: 카메라만(공유메모리에 SgCamera), SIZE: size = 가로<<32 | 세로. 창에서 3ds Max로는 창 메시지를 보낸다
 #define SGI_WM_CTL (WM_APP + 70)
-enum CtlCmd : uint32_t { CC_LIVE = 1, CC_STOP, CC_FINAL, CC_SIZE, CC_SELECT, CC_LANG, CC_MASKSEL, CC_PICK /* lParam 0 선택 비움, -1 끝, 나머지 노드 핸들을 선택에 더함 */ }; // wParam. SIZE의 lParam = 가로<<16 | 세로, SELECT의 lParam = 조명 노드 번호
+enum CtlCmd : uint32_t { CC_LIVE = 1, CC_STOP, CC_FINAL, CC_SIZE, CC_SELECT, CC_LANG, CC_MASKSEL, CC_PICK /* lParam 0 선택 비움, -1 끝, 나머지 노드 핸들을 선택에 더함 */, CC_MARK /* 고른 조명 레이어의 조명을 뷰에서 다른 색으로: lParam 0 비움, -1 끝, 나머지 조명 노드 번호 */ }; // wParam. SIZE의 lParam = 가로<<16 | 세로, SELECT의 lParam = 조명 노드 번호
 enum IpcFlags : uint32_t { IF_SCENEPOST = 1, IF_NORESULT = 2, IF_FINAL_FRAME = 4, IF_NOWINDOW = 8 }; // SCENEPOST: 장면에 저장된 보정값을 창에 적용
 enum IpcMsgType : uint32_t { IM_STATUS = 1, IM_DONE, IM_ERROR, IM_NEEDDATA };       // NEEDDATA: 캐시가 달라 전체 데이터를 다시 보내야 함
 struct IpcReq { uint32_t magic, version, cmd, flags; uint64_t size; wchar_t map[64]; };

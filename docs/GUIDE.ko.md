@@ -22,7 +22,7 @@ BLACK BOX RENDER를 쓰는 동안 3ds Max 기본 렌더 창은 뜨지 않습니�
 
 ## 한글과 영어 바꾸기
 
-렌더 창 위쪽의 <b>EN</b>을 누르면 화면 전체가 영어로 바뀌고, <b>한글</b>을 누르면 돌아옵니다. Render Setup &gt; Renderer의 <b>English / 한국어</b> 단추도 같습니다. 렌더 창과 3ds Max의 BLACK BOX RENDER 패널이 함께 바뀌고, 다음에 켤 때도 그대로입니다. 3ds Max 자체의 메뉴, 물체 이름, 저장되는 파일·채널·레이어 이름은 바뀌지 않습니다.
+렌더 창 위쪽의 <b>EN</b>을 누르면 화면 전체가 영어로 바뀌고, <b>한글</b>을 누르면 돌아옵니다. Render Setup &gt; Renderer의 <b>English / 한국어</b> 단추도 같습니다. 그 위의 <b>렌더 창 보기 (Show the Render Window)</b>(렌더 창 보기) 단추는 렌더 창을 앞으로 가져옵니다. 렌더 창과 3ds Max의 BLACK BOX RENDER 패널이 함께 바뀌고, 다음에 켤 때도 그대로입니다. 3ds Max 자체의 메뉴, 물체 이름, 저장되는 파일·채널·레이어 이름은 바뀌지 않습니다.
 
 
 ## 렌더 크기
@@ -301,6 +301,31 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 | **입히기 / 세 방향 크기 (Projection / Tri. Size)** | UV 없이 세 방향에서 비추기와 그 크기 |
 
 
+### BlackBoxAutoTile
+
+![](../installer/guide_img/p_autotile_ko.png)
+
+*BlackBoxAutoTile의 설정.*
+
+![](../installer/guide_img/r_autotile.jpg)
+
+*같은 맵을 그대로 반복한 것(왼쪽)과 BlackBoxAutoTile을 거친 것(오른쪽).*
+
+타일처럼 반복되는 무늬를 없애는 맵입니다. 맵 조각을 불규칙한 자리와 각도로 놓고, 조각의 가장자리는 투명하게 흐려져 이웃 조각과 섞입니다. 그림 맵과 재질 슬롯 사이에 넣어 쓰고, 색·거칠기·범프·노멀 맵에 모두 쓸 수 있습니다. 한 점에서 맵을 세 번까지(XYZ 모든 방향에서는 아홉 번까지) 읽으므로 그냥 맵보다 조금 느립니다.
+
+| 옵션 | 설명 |
+|---|---|
+| **맵 (Map)** | 반복을 없앨 맵 |
+| **가장자리 부드러움 (Edge Softness)** | 조각 가장자리가 흐려지는 정도. 0에 가까우면 경계가 또렷하고 1이면 넓게 섞입니다. |
+| **조각 크기 (Piece Size)** | 조각의 크기. 1이면 맵 한 장쯤입니다. |
+| **불규칙한 위치 (Random position)** | 조각마다 맵의 다른 곳을 보여 줍니다. |
+| **회전 ± ° (Rotation ± °)** | 조각마다 돌리는 폭. 180이면 모든 방향, 0이면 돌리지 않습니다. 나뭇결처럼 방향이 있는 맵은 작게 둡니다. |
+| **크기 최소/최대 (Size Min/Max)** | 조각마다 다르게 할 배율의 범위 |
+| **씨앗값 (Seed)** | 무작위 배치 번호 |
+| **입히기 (Projection)** | All directions XYZ는 UV 없이 입힙니다. 평면 물체는 그 평면에, 입체 물체는 XYZ 모든 방향에서 입힙니다. UV coordinates는 물체의 UV를 따릅니다. |
+| **맵 크기 (Map Size)** | All directions XYZ에서 맵 한 장이 차지하는 크기 |
+
+
 ### BlackBoxBitmap
 
 ![](../installer/guide_img/p_bitmap_ko.png)
@@ -355,6 +380,7 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 | 옵션 | 설명 |
 |---|---|
 | **이미지 여러 장 불러오기... (Load Several Images...)** | 그림 여러 장을 한 번에 넣습니다. |
+| **Use** | 체크한 칸을 모두 쓸지, 한 칸만 쓸지 고릅니다. 한 칸을 고르면 체크를 풀지 않고도 그 색이나 맵 하나만 써 볼 수 있습니다. |
 | **칸 1–10 (Slot 1–10)** | 쓸지 여부, 색, 맵. 맵이 있으면 색 대신 맵을 씁니다. |
 | **달라지는 단위 (Vary By)** | Each tile은 아래 칸 나누기로 고릅니다. |
 | **순서 (Order)** | Random은 무작위, In order는 차례대로 |
@@ -417,9 +443,9 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 
 | 옵션 | 설명 |
 |---|---|
-| **물체 찍기 (Pick Object)** | 화면에서 찍어 더합니다. |
+| **물체 선택 (Pick Object)** | 화면에서 선택해 더합니다. |
 | **빼기 (Remove)** | 고른 줄을 뺍니다. |
-| **목록에서 고르기... (Choose from List...)** | 목록에서 여러 개를 고릅니다. |
+| **목록에서 선택... (Choose from List...)** | 목록에서 여러 개를 선택합니다. |
 | **비우기 (Clear)** | 모두 뺍니다. |
 | **물체 재질 유지 (Keep object material)** | 원래 재질 위에 빛을 더합니다. |
 
@@ -434,8 +460,8 @@ Shape를 Spline으로 고르면 고른 스플라인이 이 두께의 관 모양�
 
 | 옵션 | 설명 |
 |---|---|
-| **스플라인 찍기 (Pick Spline)** | 화면에서 스플라인을 찍어 더합니다. |
-| **목록에서 고르기... (Choose from List...)** | 목록에서 여러 개를 고릅니다. |
+| **스플라인 선택 (Pick Spline)** | 화면에서 스플라인을 선택해 더합니다. |
+| **목록에서 선택... (Choose from List...)** | 목록에서 여러 개를 선택합니다. |
 | **빼기 (Remove)** | 고른 줄을 뺍니다. |
 | **비우기 (Clear)** | 모두 뺍니다. |
 | **두께 (Thickness)** | 빛나는 관의 두께 |
@@ -457,7 +483,7 @@ Shape를 Spline으로 고르면 고른 스플라인이 이 두께의 관 모양�
 | **조명 그룹 (Light Group)** | 그룹 번호(1–8). Light Mix를 그룹 번호로 바꿨을 때 씁니다. |
 | **IES 파일 / IES 파일 고르기... (IES File / Choose IES File...)** | 조명 회사가 주는 배광 파일 |
 
-뷰포트에서 화살표는 빛의 방향, 옆으로 벌어진 선과 활 모양은 퍼지는 정도입니다. Directional이 0이면 앞쪽 180도 전체로 펼쳐지고, 올릴수록 좁아집니다. 길이는 세기, 선의 색은 조명의 색입니다. IES 파일을 넣으면 그 배광 모양이 그대로 보입니다.
+뷰포트에는 조명의 모양과 방향 화살표만 보입니다. Shape and Visibility의 <b>뷰에 크기와 각도 표시 (Show size and angle in views)</b>(뷰에 크기와 각도 표시)를 켜면 세기와 퍼지는 각도까지 보입니다. 이때 화살표는 빛의 방향, 옆으로 벌어진 선과 활 모양은 퍼지는 정도입니다. Directional이 0이면 앞쪽 180도 전체로 펼쳐지고, 올릴수록 좁아집니다. 길이는 세기, 선의 색은 조명의 색입니다. IES 파일을 넣으면 그 배광 모양이 그대로 보입니다.
 
 
 ## 해와 하늘: BlackBoxSun
@@ -622,7 +648,7 @@ HDRI로 장면을 밝히면서 배경에는 다른 그림이나 색을 보여 �
 
 | 옵션 | 설명 |
 |---|---|
-| **선택된 물체 양 (Selected Amount)** | 목록에서 고른 물체의 양. 목록의 줄마다 그 물체의 몫이 %로 보입니다. |
+| **선택된 물체 양 (Selected Amount)** | 목록에서 선택된 물체의 양. 목록의 줄마다 그 물체의 몫이 %로 보입니다. |
 | **비율 (Mix)** | 물체마다 얼마나 섞을지. 목록 순서대로 5, 2, 1처럼 한 번에 적을 수도 있습니다. |
 | **빈 자리 넣기 (Add an empty slot)** | 목록에 빈 자리를 넣습니다. 그 몫만큼의 자리는 비워 둡니다. 무리 짓기를 켜면 빈 자리가 모여 물체 사이에 빈 땅이 생깁니다. |
 | **빈 자리 양 (Empty Amount)** | 빈 자리의 양. 물체의 양과 같은 단위입니다(물체 둘이 1씩이고 빈 자리가 2면 절반이 빕니다). |
@@ -748,6 +774,7 @@ Pattern이 <b>스플라인 따라 (Along splines)</b>일 때 씁니다. 목록�
 1. 만들기 패널의 Geometry &gt; BLACK BOX RENDER에서 BlackBoxDecal을 고르고 표면 위에서 끕니다. 표면 방향에 맞춰 붙습니다.
 2. 재질을 고르거나 <b>PBR 맵 불러오기... (Load PBR Maps...)</b>로 불러옵니다. 재질 편집기에서 바로 적용해도 됩니다. 재질이 없으면 Color와 Color Map을 씁니다.
 3. 모양을 오려 내려면 <b>마스크 맵 (Mask Map)</b>에 흑백 그림을 넣습니다.
+4. <b>위치 (Where)</b>의 목록에 물체를 넣으면 그 물체에만 붙고, <b>목록의 물체는 빼기 (Leave out the objects in the list)</b>(목록의 물체는 빼기)를 켜면 그 물체만 빼고 붙습니다.
 
 뷰포트에는 틀만 보이고, 그림은 실시간 렌더와 최종 렌더에서 보입니다.
 
@@ -792,7 +819,7 @@ Pattern이 <b>스플라인 따라 (Along splines)</b>일 때 씁니다. 목록�
 | **마스크 대상 (Mask of)** | 선택된 물체만 넣을지, 그 재질을 쓰는 모든 물체를 넣을지 |
 | **물체 / 그림자 / 반사 / 굴절 (Object / Shadow / Reflection / Refraction)** | 흰색으로 할 것: 물체, 다른 면에 생긴 그림자, 비친 모습, 유리 너머로 보이는 모습 |
 | **뷰에서 클릭해 선택 (Pick in View)** | 뷰에서 물체를 클릭해 넣습니다. 다시 클릭하면 빠지고, 오른쪽 클릭으로 끝냅니다. |
-| **목록에서 고르기... / 비우기 (Choose from List... / Clear)** | 목록에서 고르거나 비웁니다. |
+| **목록에서 선택... / 비우기 (Choose from List... / Clear)** | 목록에서 고르거나 비웁니다. |
 
 보통은 렌더 창의 <b>마스크 레이어</b>로 충분하고, 렌더한 뒤에도 추가할 수 있습니다. BlackBoxMask는 마스크를 다른 장면으로 가져가거나 스크립트로 만들 때 씁니다.
 
@@ -897,7 +924,7 @@ Corona 장면에서는 Corona 렌더 설정의 Scene Environment에 넣은 HDRI�
 
 Multi/Sub-Object 재질은 칸마다 따로 바뀝니다. 그래서 같은 재질을 쓰는 창틀과 유리도 각자 제 재질을 유지합니다.
 
-결과 창은 똑같이 옮기지 못한 항목과, 장면에 아직 V-Ray나 Corona가 필요한지를 알려 줍니다. Ctrl+Z로 되돌릴 수 있지만, 원본을 남기려면 새 이름으로 저장하세요. 짝이 없는 플러그인 맵은 장면 옆 <b>BlackBox_Maps</b> 폴더에 이미지로 만들어 넣습니다. 자르기 물체(Clipper)와 Corona 데칼은 바꾸지 않습니다.
+결과 창은 똑같이 옮기지 못한 항목과, 장면에 아직 V-Ray나 Corona가 필요한지를 알려 줍니다. Ctrl+Z로 되돌릴 수 있지만, 원본을 남기려면 새 이름으로 저장하세요. 짝이 없는 플러그인 맵은 장면 옆 <b>BlackBox_Maps</b> 폴더에 이미지로 만들어 넣습니다. V-Ray와 Corona의 데칼은 크기, 깊이, 굽힘, 순서, 마스크, 물체 목록을 가진 <b>BlackBoxDecal</b>로 바뀝니다. 각도에 따라 흐려지는 값과 레이어·물체 ID로 빼는 설정은 옮기지 않고, Corona 데칼은 Corona가 설치된 3ds Max에서만 읽습니다. 바꾸지 않은 데칼도 렌더에는 나옵니다. 자르기 물체(Clipper)는 바꾸지 않습니다.
 
 <b>Forest Pack</b>: 장면 전체나 선택된 물체를 바꿀 때 Forest Pack 물체는 <b>BlackBoxScatter</b>로 바뀝니다. 나무와 풀, 돌 하나하나가 Forest Pack이 놓은 자리와 방향, 크기를 그대로 가지므로, 저장한 장면은 Forest Pack이 없는 3ds Max에서도 열리고 렌더됩니다. 놓인 자리는 Forest Pack이 있어야 읽을 수 있으니, 자리를 그대로 지키려면 Forest Pack이 설치된 3ds Max에서 바꾸세요. <b>선택된 물체만 바꾸기...</b>로 Forest Pack 물체를 바꾸면 그 물체가 뿌리는 나무와 풀의 재질도 함께 바뀝니다.
 
@@ -997,6 +1024,8 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 2. 낮, 저녁, 포인트 조명처럼 레이어를 여러 개 만듭니다. 한 조명을 여러 레이어에 넣을 수 있습니다.
 3. 레이어를 켜고 끄며 조명 느낌을 비교합니다. 레이어를 하나라도 켜 두면 그 안의 조명은 켜집니다.
 
+레이어를 눌러 선택하면 그 레이어의 조명이 목록에서 초록으로 보이고, 3ds Max 뷰에서도 그 레이어의 BLACK BOX RENDER 조명이 초록으로 그려져 어느 조명이 들어 있는지 바로 알 수 있습니다. 렌더 창을 닫으면 원래 색으로 돌아옵니다.
+
 | 옵션 | 설명 |
 |---|---|
 | **체크한 조명 넣기 / 체크한 조명 빼기 (Add Checked / Remove Checked)** | 선택된 레이어에 체크한 조명을 넣거나 뺍니다. 조명을 오른쪽 단추로 눌러도 됩니다. |
@@ -1044,7 +1073,7 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 | **3ds Max에서 선택 (Select in 3ds Max)** | 레이어의 물체를 3ds Max에서 선택 |
 | **화살표** | 순서 바꾸기. 목록 순서대로 PSD에 쌓입니다. |
 | **마스크 렌더 (Render Masks)** | 렌더한 뒤 레이어를 바꿨을 때 마스크만 다시 계산 |
-| **눌러서 고르기 (Pick by Click)** | 켜고 이미지에서 물체를 눌러 고르기. By Object는 물체별, By Material은 재질별 |
+| **눌러서 선택 (Pick by Click)** | 켜고 이미지에서 물체를 눌러 선택. By Object는 물체별, By Material은 재질별 |
 | **새 레이어 / 이 레이어에 더하기 (New Layer / Add to This Layer)** | 누른 것으로 새 레이어를 만들거나 지금 레이어에 더하기 |
 
 레이어는 3ds Max 장면 파일에 함께 저장됩니다.
@@ -1118,13 +1147,13 @@ Customize &gt; Customize User Interface에서 분류 <b>BLACK BOX RENDER</b>를 
 | **추가 / Remove Dirt (Add / Remove Dirt)** | 선택된 물체의 BlackBoxMtl에 때 넣기·빼기 |
 | **추가 / Remove Edge Wear (Add / Remove Edge Wear)** | 닳은 모서리 넣기·빼기 |
 | **BlackBoxCamera from View** | 지금 뷰와 똑같이 보이는 BlackBoxCamera 만들기 |
-| **Scatter on Surface** | 뿌릴 물체를 고르고 실행한 뒤 덮을 면을 누르기 |
+| **Scatter on Surface** | 뿌릴 물체를 선택하고 실행한 뒤 덮을 면을 누르기 |
 | **Randomize per Object On/Off** | 복사한 물체들이 똑같아 보이지 않게 맵을 조금씩 다르게 |
 
 
 ## 아직 지원하지 않는 것
 
-모션 블러, 볼륨 안개, CoronaDecal, V-Ray·Corona 재질의 변위(범프로 대신함), 일부 스캐터 플러그인. 읽지 못한 항목은 렌더 창의 Log에 나옵니다.
+모션 블러, 볼륨 안개, V-Ray·Corona 재질의 변위(범프로 대신함), 일부 스캐터 플러그인. 읽지 못한 항목은 렌더 창의 Log에 나옵니다.
 
 
 ## 3ds Max 버전

@@ -51,3 +51,36 @@ INT_PTR DecalProc::Dlg(TimeValue t, IParamMap2* m, HWND h, UINT msg, WPARAM w, L
   else if (id == IDC_DC_NOMTL) { theHold.Begin(); p->SetValue(DC_decalMtl, t, (Mtl*)nullptr); theHold.Accept(L"Remove Material"); }
   else if (id == IDC_DC_LIST) pickNodes(p, DC_nodes, _M("Objects that Get the Decal")); else return FALSE;
   m->Invalidate(); info(h, p); ip->RedrawViews(t); return TRUE; }
+
+// ---------------------------------------------------------------- V-Ray·Corona 데칼 읽기
+static const Class_ID kVRayDecal(0x598f50c6, 0x2fad0247);
+DecalKind decalKind(Object* o, TimeValue t) {
+  if (!o || o->SuperClassID() != GEOMOBJECT_CLASS_ID) return DK_NONE; Class_ID c = o->ClassID(); if (c == kVRayDecal) return DK_VRAY; if (c == SKYDECAL_CID) return DK_NONE; MSTR s; o->GetClassName(s, false); std::wstring cls = s.data() ? s.data() : L"";
+  if (c.PartA() != 0xffffffff && cls != L"CoronaDecal" && cls != L"CDecal" && cls.rfind(L"Missing", 0) != 0) return DK_NONE; Props p(o, t); return p.cls == L"CDecal" || coronaObj(p, GEOMOBJECT_CLASS_ID) == CO_DECAL ? DK_CORONA : DK_NONE; }
+// V-Ray 데칼의 제외·포함 목록은 값 블록이 아니라 물체 안에 들어 있어서 스크립트로 읽는다
+static void decalList(INode* n, const wchar_t* expr, std::vector<INode*>& out) {
+  wchar_t b[600]; swprintf_s(b, L"(local o = maxOps.getNodeByHandle %u; local s = \"\"; local a = try (%s) catch (undefined); if classOf a == Array do for q in a where isValidNode q do s += (q.inode.handle as string) + \" \"; s)", (unsigned)n->GetHandle(), expr);
+  std::wstring r = runMxs(b); const wchar_t* c = r.c_str(); for (;;) { wchar_t* e = nullptr; unsigned long h = wcstoul(c, &e, 10); if (e == c) break; c = e; if (INode* q = GetCOREInterface()->GetINodeByHandle(h)) out.push_back(q); } }
+DecalKind readDecal(INode* n, TimeValue t, XDecal& x) {
+  Object* o = n && n->GetObjectRef() ? n->GetObjectRef()->FindBaseObject() : nullptr; DecalKind k = decalKind(o, t); x = XDecal(); if (k == DK_NONE) return k; Props p(o, t);
+  if (k == DK_VRAY) { // 상자는 물체 원점에서 +Z로 깊이만큼 올라가 있고, 투영 오프셋(깊이의 %)만큼 내려온다. 굽힘은 원점 높이의 너비를 호의 길이로 삼는다
+    auto off = p.find(L"projection_offset_%"); if (!off) off = p.find(18); float w = p.F(L"width"), d = p.F(L"projection_depth"), bd = std::max(0.f, p.F(L"bend")); x.on = p.I(L"enabled", 1) != 0; x.h = p.F(L"length"); x.depth = d; x.zc = d * (.5f - p.f(off, 0) / 100); x.bend = bd;
+    x.w = std::max(w * .05f, w + bd * PI / 180 * x.zc); /* BlackBoxDecal은 상자 가운데 높이의 너비를 호의 길이로 삼는다 */ x.angle = p.F(L"normal_angle", 90); x.both = p.I(L"back_side", 1) != 0; x.order = std::max(1, std::min(9999, p.I(L"order") + 1)); x.mask = p.T(L"mask");
+    if (p.I(L"fade_out")) x.notes.push_back(L"Decal angle fade is not converted: "); int ty = p.I(L"exclude_type"); if (ty > 1) x.notes.push_back(L"Decal exclusion by layer or object ID is not converted: "); else { decalList(n, ty ? L"o.includeList" : L"o.excludeList", x.nodes); x.exclude = !ty && !x.nodes.empty(); }
+    x.ok = w > 0 && x.h > 0 && d > 0; return k; }
+  x.missing = p.missing; if (p.missing) return k; // Corona가 없으면 값의 이름을 알 수 없어 읽지 못한다
+  // Corona 데칼: 값을 이름으로 찾는다. 상자는 투영이 원점에서 시작하면 Pivot Offset 0, 원점에서 끝나면 1이다(기본 0.3). 상자 모양을 물체에서 읽을 수 있으면 그것을 믿는다
+  auto num = [](int ty) { int b = base_type((ParamType2)ty); return !is_tab((ParamType2)ty) && (b == TYPE_FLOAT || b == TYPE_WORLD || b == TYPE_ANGLE || b == TYPE_INT || b == TYPE_BOOL || b == TYPE_PCNT_FRAC); };
+  auto pick = [&](int kind, std::initializer_list<const wchar_t*> has, std::initializer_list<const wchar_t*> no = {}) -> const Props::E* { // kind 0 숫자, 1 맵, 2 물체 목록. 맞는 이름이 여럿이면 가장 짧은 것
+    const Props::E* best = nullptr; const std::wstring* bn = nullptr; for (auto& q : p.byName) { int ty = q.second.type, b = base_type((ParamType2)ty); bool tb = is_tab((ParamType2)ty) != 0; if (kind == 0 ? !num(ty) : kind == 1 ? (tb || b != TYPE_TEXMAP) : (!tb || b != TYPE_INODE)) continue;
+      bool ok = true; for (auto h : has) ok &= q.first.find(h) != std::wstring::npos; for (auto h : no) ok &= q.first.find(h) == std::wstring::npos; if (ok && (!best || q.first.size() < bn->size() || (q.first.size() == bn->size() && q.first < *bn))) { best = &q.second; bn = &q.first; } } return best; };
+  auto deg = [&](const Props::E* e, float d) { return p.f(e, d) * (e && base_type((ParamType2)e->type) == TYPE_ANGLE ? 57.29578f : 1.f); };
+  float w = p.F(L"sizex"), h = p.F(L"sizey"), bw = 0, bh = 0; if (w <= 0) w = p.f(pick(0, {L"width"}, {L"bend"}), 0); if (h <= 0) h = p.f(pick(0, {L"height"}, {L"bend"}), 0); float d = p.f(pick(0, {L"depth"}, {L"blur"}), 0); auto pv = pick(0, {L"pivot"});
+  for (auto& q : p.byName) { size_t at = q.first.find(L"bend"); if (at == std::wstring::npos || !num(q.second.type) || base_type((ParamType2)q.second.type) == TYPE_BOOL) continue; std::wstring r = q.first; r.erase(at, 4); bool len = r.find(L'y') != std::wstring::npos || r.find(L'v') != std::wstring::npos || r.find(L"hei") != std::wstring::npos; (len ? bh : bw) = deg(&q.second, 0); }
+  if (fabsf(bh) > fabsf(bw)) { x.bend = bh; x.axis = 1; } else x.bend = bw; if (bw != 0 && bh != 0) x.notes.push_back(L"Decal bends two ways; only the larger bend was kept: ");
+  float a = deg(pick(0, {L"angle"}, {L"blur", L"bend", L"fade"}), 90); x.angle = std::min(90.f, a); x.both = a > 90.5f; auto on = p.find(L"on"); if (!on) on = p.find(L"enabled"); x.on = p.f(on, 1) != 0;
+  auto mk = pick(1, {L"mask"}), ms = pick(0, {L"mask"}, {L"id", L"affect"}); if (mk && (!ms || p.f(ms, 1) != 0)) x.mask = p.tex(mk); // Mask Source가 재질이면 재질의 불투명도를 그대로 쓴다
+  auto li = pick(2, {L"exclude"}); if (!li) li = pick(2, {L"include"}); if (li) { for (int i = 0; i < p.count(li); i++) { ReferenceTarget* r = p.ref(li, i); if (r && r->SuperClassID() == BASENODE_CLASS_ID) x.nodes.push_back((INode*)r); } } else decalList(n, L"o.excludeList", x.nodes);
+  x.exclude = !x.nodes.empty() && p.f(pick(0, {L"include"}, {L"exclude"}), 0) == 0;
+  Box3 b; ObjectState os = n->EvalWorldState(t); if (os.obj) os.obj->GetDeformBBox(t, b); Point3 bs = b.IsEmpty() ? Point3(0, 0, 0) : b.Width(); bool box = bw == 0 && bh == 0 && bs.x > 0 && bs.y > 0 && bs.z > 0 && (w <= 0 || fabsf(bs.x - w) < .02f * w) && (h <= 0 || fabsf(bs.y - h) < .02f * h);
+  if (box) { if (w <= 0) w = bs.x; if (h <= 0) h = bs.y; if (d <= 0) d = bs.z; } x.zc = box && fabsf(bs.z - d) < .02f * d ? b.Center().z : d * (p.f(pv, .3f) - .5f); x.w = w; x.h = h; x.depth = d; x.ok = w > 0 && h > 0 && d > 0; return k; }

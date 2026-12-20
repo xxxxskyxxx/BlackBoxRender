@@ -115,9 +115,18 @@ HD float4 imgJit(const KScene& S, const SgTexNode& t, const SgTexNode& R, uint32
   if (t.flags & SGTF_NORMAL) { float g = t.flags & SGTF_NFLIP ? -1.f : 1.f, nx = (r.x * 2 - 1) * fx, ny = (r.y * 2 - 1) * g * fy; r.x = (cs * nx + sn * ny) * .5f + .5f; r.y = (-sn * nx + cs * ny) * g * .5f + .5f; }
   return r;
 }
+// 자동 타일: 세모 격자의 꼭짓점마다 그림을 무작위로 밀고 돌려 놓고, 가까운 세 장을 가장자리가 흐려지게 섞는다. 네모 칸이 없어 반복이 보이지 않는다
+HD float4 imgStoch(const KScene& S, const SgTexNode& t, const SgTexNode& R, const TexCtx& c, float a, float b) {
+  float k = 1.f / fmax2(R.m[3], .01f), sx = (a - .57735027f * b) * k, sy = 1.15470054f * b * k, bx = floorf(sx), by = floorf(sy), fx = sx - bx, fy = sy - by, fz = 1 - fx - fy; int s = fz < 0 ? 1 : 0; float s2 = 2.f * s - 1;
+  float w[3]; w[0] = -fz * s2; w[1] = s - fy * s2; w[2] = s - fx * s2; int vx[3], vy[3]; vx[0] = (int)bx + s; vy[0] = (int)by + s; vx[1] = (int)bx + s; vy[1] = (int)by + 1 - s; vx[2] = (int)bx + 1 - s; vy[2] = (int)by + s;
+  float g = mix(12.f, 1.f, clampf(R.colB[2], 0.f, 1.f)), sum = 0; for (int i = 0; i < 3; i++) { w[i] = powf(fmax2(w[i], 0.f), g); sum += w[i]; }
+  float4 r; r.x = r.y = r.z = r.w = 0; float tot = 0;
+  for (int i = 0; i < 3; i++) { float q = w[i] / fmax2(sum, 1e-30f); if (q < .002f) continue; float4 e = imgJit(S, t, R, rndKey(SGR_TILE, R.scale, c, vx[i], vy[i]), a, b, (vx[i] + .5f * vy[i]) / k, vy[i] * .8660254f / k); r.x += e.x * q; r.y += e.y * q; r.z += e.z * q; r.w += e.w * q; tot += q; }
+  if (tot > 0) { tot = 1 / tot; r.x *= tot; r.y *= tot; r.z *= tot; r.w *= tot; } return r;
+}
 // 코드가 크므로 부르는 곳마다 복사되지 않게 따로 둔다(GPU 준비 시간이 크게 준다)
 SG_NOINLINE float4 imgRand(const KScene& S, int id, const TexCtx& c, float a, float b) {
-  const SgTexNode& t = S.texs[id]; const SgTexNode& R = S.texs[t.texM]; if (R.mode != SGR_TILE) return imgJit(S, t, R, rndKey(R.mode, R.scale, c, 0, 0), a, b, .5f, .5f);
+  const SgTexNode& t = S.texs[id]; const SgTexNode& R = S.texs[t.texM]; if (R.mode == SGR_STOCH) return imgStoch(S, t, R, c, a, b); if (R.mode != SGR_TILE) return imgJit(S, t, R, rndKey(R.mode, R.scale, c, 0, 0), a, b, .5f, .5f);
   // 칸마다 다르게: 이음매 근처에서는 이웃 칸과 섞는다
   int ca = (int)floorf(a), cb = (int)floorf(b); float fa = a - ca, fb = b - cb, hw = .5f * clampf(R.colB[2], 0.f, 1.f), wa = 0, wb = 0; int da = 0, db = 0;
   if (hw > 1e-4f) { if (fa < hw) { da = -1; wa = .5f * (1 - fa / hw); } else if (fa > 1 - hw) { da = 1; wa = .5f * (1 - (1 - fa) / hw); } if (fb < hw) { db = -1; wb = .5f * (1 - fb / hw); } else if (fb > 1 - hw) { db = 1; wb = .5f * (1 - (1 - fb) / hw); } wa = wa * wa * (3 - 2 * wa); wb = wb * wb * (3 - 2 * wb); }

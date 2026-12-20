@@ -33,7 +33,7 @@ static std::vector<wstr> g_why; static void why(const wstr& s) { if (std::find(g
 static std::vector<std::unique_ptr<SingleRefMaker>> g_keep; static int g_keepN = 0;
 struct Keep { Keep() { g_keepN++; } ~Keep() { if (--g_keepN) return; theHold.Suspend(); g_keep.clear(); theHold.Resume(); } };
 static Texmap* keep(Texmap* m) { if (m && g_keepN) { theHold.Suspend(); g_keep.emplace_back(new SingleRefMaker); g_keep.back()->SetRef(m); theHold.Resume(); } return m; }
-static wstr runMxs(const wstr& s) {
+wstr runMxs(const wstr& s) {
   FPValue r; bool ok = false; try {
     ok = ExecuteMAXScriptScript(s.c_str(), MAXScript::ScriptSource::NonEmbedded, TRUE, &r) != FALSE; } catch (...) {}
   const MCHAR* h = !ok ? nullptr : r.type == TYPE_STRING ? r.s : r.type == TYPE_TSTR_BV && r.tstr ? r.tstr->data() : nullptr; return h ? h : L""; }
@@ -289,6 +289,18 @@ static int convCams(bool sel) {
   theHold.Accept(L"Convert to BlackBoxCamera"); ip->RedrawViews(t); return n; }
 int convertCameras(bool sel) { g_why.clear(); return convCams(sel); }
 
+// ---------------------------------------------------------------- 데칼
+// V-Ray·Corona 데칼을 BlackBoxDecal로 바꾼다. 재질은 노드에 붙은 것을 그대로 쓰고(재질 변환이 바꾼다), 상자가 같은 자리에 오도록 물체의 중심을 Z로 옮긴다
+static int convDecals(bool sel) {
+  Keep kp; Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::vector<INode*> v; walk(ip->GetRootNode(), [&](INode* q) { if ((!sel || q->Selected()) && decalKind(baseObj(q), t) != DK_NONE) v.push_back(q); }); std::map<Object*, Object*> ins; Memo maps; int n = 0; theHold.Begin();
+  for (INode* q : v) {
+    Object* was = baseObj(q); wstr nm = q->GetName(); XDecal x; DecalKind k = readDecal(q, t, x); if (k == DK_NONE) continue; if (!x.ok) { why((x.missing ? L"Plugin not installed, decal not read: " : L"Decal not read: ") + nm); continue; } Object* o = nullptr;
+    if (auto it = ins.find(was); it != ins.end()) o = it->second; /* 인스턴스는 바꾼 뒤에도 값 하나를 함께 쓴다 */ else {
+      o = (Object*)ip->CreateInstance(GEOMOBJECT_CLASS_ID, SKYDECAL_CID); if (!o) continue; IParamBlock2* b = o->GetParamBlock(0); b->SetValue(DC_enabled, 0, (int)x.on); b->SetValue(DC_width, 0, x.w); b->SetValue(DC_length, 0, x.h); b->SetValue(DC_depth, 0, x.depth); b->SetValue(DC_order, 0, x.order); b->SetValue(DC_bend, 0, x.bend); b->SetValue(DC_bendAxis, 0, x.axis);
+      b->SetValue(DC_angleMax, 0, std::max(1.f, std::min(90.f, x.angle))); b->SetValue(DC_bothSides, 0, (int)x.both); b->SetValue(DC_excludeNodes, 0, (int)x.exclude); for (INode* g : x.nodes) b->Append(DC_nodes, 1, &g); if (x.mask) b->SetValue(DC_maskMap, 0, freeMap(x.mask, maps)); ins[was] = o; for (auto& s : x.notes) why(s + nm); }
+    Point3 dz = VectorTransform(q->GetObjectTM(t) * Inverse(q->GetNodeTM(t)), Point3(0.f, 0.f, x.zc)); q->SetObjectRef(o); if (Length(dz) > 0) q->SetObjOffsetPos(q->GetObjOffsetPos() + dz); n++; }
+  theHold.Accept(L"Convert to BlackBoxDecal"); ip->RedrawViews(t); return n; }
+
 // ---------------------------------------------------------------- Forest Pack
 // Forest Pack이 놓은 자리를 그대로 읽어 BlackBoxScatter에 담는다. 저장해 두면 Forest Pack이 없는 3ds Max에서도 같은 자리에 나온다
 struct ForestApi { // Forest Pack이 스크립트에 내놓은 trees 함수들을 이름으로 찾아 부른다
@@ -414,22 +426,22 @@ void forestOnOpen() {
   g_fTm = SetTimer(nullptr, 0, 300, [](HWND, UINT, UINT_PTR id, DWORD) { KillTimer(nullptr, id); g_fTm = 0; forestAsk(); }); }
 
 // ---------------------------------------------------------------- 장면 전체
-struct Found { int mtl = 0, light = 0, cam = 0, proxy = 0, forest = 0; };
+struct Found { int mtl = 0, light = 0, cam = 0, proxy = 0, forest = 0, decal = 0; };
 static Found look(bool sel) {
   Found f; TimeValue t = GetCOREInterface()->GetTime(); std::set<Mtl*> seen; std::function<void(Mtl*, int)> mt = [&](Mtl* m, int d) { if (!m || d > 12 || !seen.insert(m).second) return; if (m->ClassID() != SKYMTL_CID && !m->IsMultiMtl()) f.mtl++; for (int i = 0; i < m->NumSubMtls(); i++) mt(m->GetSubMtl(i), d + 1); };
   walk(GetCOREInterface()->GetRootNode(), [&](INode* n) {
     if (sel && !n->Selected()) return; mt(n->GetMtl(), 0); Object* o = baseObj(n); if (!o) return; SClass_ID sc = o->SuperClassID(); Class_ID c = o->ClassID();
     if (sc == LIGHT_CLASS_ID) f.light += c != SKYLIGHT_CID && c != SKYSUN_CID; else if (sc == CAMERA_CLASS_ID) f.cam += c != SKYCAM_CID;
-    else if (c == kForest || forestGone(o, t)) f.forest++; else if (sc == GEOMOBJECT_CLASS_ID) { if (c == Class_ID(1828010099, 536368280)) f.proxy++; else if (c.PartA() == 0xffffffff || clsOf(o) == L"CoronaProxy") { if (coronaObj(Props(o, t), sc) == CO_PROXY) f.proxy++; } } }); if (!sel) { CorEnv e; coronaEnv(t, e); Texmap* m = e.own ? e.map : GetCOREInterface()->GetUseEnvironmentMap() ? GetCOREInterface()->GetEnvironmentMap() : nullptr; f.light += m && (e.scene || isCorona(Props(m, t, false))); } /* Corona 환경은 돔이 된다 */ return f; }
+    else if (c == kForest || forestGone(o, t)) f.forest++; else if (sc == GEOMOBJECT_CLASS_ID) { if (c == Class_ID(1828010099, 536368280)) f.proxy++; else if (decalKind(o, t) != DK_NONE) f.decal++; else if (c.PartA() == 0xffffffff || clsOf(o) == L"CoronaProxy") { if (coronaObj(Props(o, t), sc) == CO_PROXY) f.proxy++; } } }); if (!sel) { CorEnv e; coronaEnv(t, e); Texmap* m = e.own ? e.map : GetCOREInterface()->GetUseEnvironmentMap() ? GetCOREInterface()->GetEnvironmentMap() : nullptr; f.light += m && (e.scene || isCorona(Props(m, t, false))); } /* Corona 환경은 돔이 된다 */ return f; }
 static wstr pickFolder() { BROWSEINFOW b{}; wstr d; b.hwndOwner = GetCOREInterface()->GetMAXHWnd(); b.lpszTitle = TW(L"The scene is not saved yet. Choose a folder for the proxy files"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t f[MAX_PATH]; if (SHGetPathFromIDListW(q, f)) d = f; CoTaskMemFree(q); } return d; }
 wstr convertScene(bool sel, bool ask) { // 무엇이 몇 개 있는지 먼저 보여 주고, 끝나면 바꾼 수와 살펴볼 것을 알려 준다
   Interface* ip = GetCOREInterface(); HWND h = ip->GetMAXHWnd(); auto num = [](const wchar_t* a, int n, const wchar_t* b = L"") { return wstr(a) + std::to_wstring(n) + b; }; if (liveOn()) liveStop(true);
   if (sel && !ip->GetSelNodeCount()) { if (ask) MessageBoxW(h, L"Select one or more objects first.", L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return L"Select one or more objects first."; } Found f = look(sel);
-  if (ask) { wstr q = wstr(sel ? L"Converts the selected objects to BLACK BOX RENDER." : L"Converts this whole scene to BLACK BOX RENDER.") + L"\n\n" + num(L"Materials: ", f.mtl) + num(L"\nLights: ", f.light) + num(L"\nCameras: ", f.cam) + num(L"\nProxies: ", f.proxy) + (f.forest ? num(L"\nForest Pack objects: ", f.forest) : L"") + L"\n\n" + (sel ? L"You can undo this with Ctrl+Z." : L"The current renderer also changes to BLACK BOX RENDER.\nSave the scene under a new name to keep the original. You can undo this with Ctrl+Z."); if (MessageBoxW(h, q.c_str(), L"BLACK BOX RENDER", MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return L"Canceled"; }
+  if (ask) { wstr q = wstr(sel ? L"Converts the selected objects to BLACK BOX RENDER." : L"Converts this whole scene to BLACK BOX RENDER.") + L"\n\n" + num(L"Materials: ", f.mtl) + num(L"\nLights: ", f.light) + num(L"\nCameras: ", f.cam) + num(L"\nProxies: ", f.proxy) + (f.decal ? num(L"\nDecals: ", f.decal) : L"") + (f.forest ? num(L"\nForest Pack objects: ", f.forest) : L"") + L"\n\n" + (sel ? L"You can undo this with Ctrl+Z." : L"The current renderer also changes to BLACK BOX RENDER.\nSave the scene under a new name to keep the original. You can undo this with Ctrl+Z."); if (MessageBoxW(h, q.c_str(), L"BLACK BOX RENDER", MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return L"Canceled"; }
   wstr dir = proxyFolder(); if (f.proxy && dir.empty() && ask) dir = pickFolder(); HCURSOR cur = SetCursor(LoadCursor(nullptr, IDC_WAIT)); g_why.clear(); wstr px;
-  theHold.SuperBegin(); int b = convLights(sel), a = convMtls(sel), c = convCams(sel), e = f.forest ? convForests(sel) : 0; if (f.proxy) px = convertProxies(sel, dir); theHold.SuperAccept(L"Convert Scene");
+  theHold.SuperBegin(); int b = convLights(sel), dc = f.decal ? convDecals(sel) : 0 /* 재질보다 먼저: 마스크 맵을 원래 것에서 읽는다 */, a = convMtls(sel), c = convCams(sel), e = f.forest ? convForests(sel) : 0; if (f.proxy) px = convertProxies(sel, dir); theHold.SuperAccept(L"Convert Scene");
   if (!sel) { Renderer* r = ip->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID) runMxs(L"(renderers.current = BLACK_BOX_RENDER(); \"\")"); coronaUsed(); } ip->RedrawViews(ip->GetTime()); SetCursor(cur);
-  wstr s = num(L"Materials: ", a, L" converted") + num(L"\nLights: ", b, L" converted") + num(L"\nCameras: ", c, L" converted"); if (f.forest) s += num(L"\nForest Pack objects: ", e, L" converted"); if (!px.empty()) s += L"\n" + px; if (!g_why.empty()) { s += L"\n\nPlease check:"; for (size_t i = 0; i < g_why.size() && i < 12; i++) s += L"\n" + g_why[i]; if (g_why.size() > 12) s += num(L"\n... and ", (int)g_why.size() - 12, L" more"); }
+  wstr s = num(L"Materials: ", a, L" converted") + num(L"\nLights: ", b, L" converted") + num(L"\nCameras: ", c, L" converted"); if (f.decal) s += num(L"\nDecals: ", dc, L" converted"); if (f.forest) s += num(L"\nForest Pack objects: ", e, L" converted"); if (!px.empty()) s += L"\n" + px; if (!g_why.empty()) { s += L"\n\nPlease check:"; for (size_t i = 0; i < g_why.size() && i < 12; i++) s += L"\n" + g_why[i]; if (g_why.size() > 12) s += num(L"\n... and ", (int)g_why.size() - 12, L" more"); }
   if (!sel) { wstr l = vrayLeft(); s += l.empty() ? L"\n\nThe scene no longer needs V-Ray or Corona." : L"\n\nStill needs V-Ray or Corona: " + l; } if (ask) MessageBoxW(h, s.c_str(), L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return s; }
 
 // ---------------------------------------------------------------- 뷰포트의 오른쪽 클릭 메뉴

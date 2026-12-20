@@ -47,13 +47,14 @@ std::vector<INode*> clipShapes(IParamBlock2* p, TimeValue t); void helperMtlFrom
 #define SKYCC_CID Class_ID(0x53674d23, 0x51ab1023)
 #define SKYUVR_CID Class_ID(0x53674d24, 0x51ab1024)
 #define SKYMULTI_CID Class_ID(0x53674d25, 0x51ab1025)
+#define SKYTILE_CID Class_ID(0x53674d2a, 0x51ab102a)
 #define SKYBMP_CID Class_ID(0x53674d26, 0x51ab1026)
 enum { SKY_SLOTS = 10 };
 // 재질/맵 브라우저에서 SkyGI 묶음으로 보이고, SkyGI가 렌더러일 때만 나오게 한다
 struct SkyEntry : IMaterialBrowserEntryInfo { ClassDesc* d = nullptr; const MCHAR* cat = nullptr; const MCHAR* GetEntryName() const override { return d->ClassName(); } const MCHAR* GetEntryCategory() const override { return cat; } Bitmap* GetEntryThumbnail() const override { return nullptr; } };
 struct SkyCompat : IMtlRender_Compatibility_MtlBase { bool IsCompatibleWithRenderer(ClassDesc& r) override { return r.ClassID() == SKYREND_CID; } };
 extern bool g_started; void vfbSync(bool fresh); void vfbHide(Bitmap* bm); // renderer.cpp: SkyGI를 쓰는 동안 3ds Max 렌더 창을 끈다
-ClassDesc2* descSkyTex(int i);                          // maps.cpp: 스마트 맵 다섯 가지
+ClassDesc2* descSkyTex(int i);                          // maps.cpp: 스마트 맵 여섯 가지
 ClassDesc2* descSkyBmp();                               // bmpmap.cpp: BlackBoxBitmap
 ClassDesc2 *descSkySwitch(), *descSkyMatte();            // mtl2.cpp: 광선별 재질, Matte
 int loadPbr(Mtl* m, const std::wstring& path, bool hold = true); // maps.cpp: 파일 하나로 PBR 묶음을 찾아 넣는다. 넣은 맵 수
@@ -142,6 +143,9 @@ bool exportCamera(const ExportOpts& o, bool defLight, SgCamera& c);
 void exportReset();                                   // 엔진이 새로 떴거나 캐시가 어긋났을 때
 wstr dropTest(Texmap* m, const wstr& slot, bool go); int convertMaterials(bool selectedOnly); int convertLights(); wstr convertProxies(bool selectedOnly, const wstr& folder); wstr proxyFolder(); wstr vrayLeft(); int convertCameras(bool selectedOnly); int convertForest(bool selectedOnly, bool fromSettings); void forestOnOpen(); /* Forest Pack이 없는 3ds Max에서 연 장면 */ wstr convertScene(bool selectedOnly, bool ask); void menuInit(bool on); void menuStart(); Texmap* bmpTex(const wstr& file, bool data);
 struct CamRead { SgCamera c{}; float ev = -100, iso = 100, N = 8, shutter = 100, focal = 0; bool missing = false, corona = false, animated = false; }; bool readAnyCam(INode* n, TimeValue t, CamRead& r); // 어떤 카메라든 렌더할 때 읽는 그대로. focal: mm, 모르면 0
+// V-Ray·Corona 데칼을 읽은 값. BlackBoxDecal의 상자는 가운데가 기준이라, 원래 상자의 가운데가 물체 Z축에서 얼마나 떨어져 있는지(zc)를 함께 준다
+struct XDecal { bool ok = false, missing = false, on = true, both = false, exclude = false; float w = 0, h = 0, depth = 0, zc = 0, bend = 0 /* 도 */, angle = 90; int axis = 0, order = 1; Texmap* mask = nullptr; std::vector<INode*> nodes; std::vector<wstr> notes; };
+enum DecalKind { DK_NONE, DK_VRAY, DK_CORONA }; DecalKind decalKind(Object* base, TimeValue t); DecalKind readDecal(INode* n, TimeValue t, XDecal& x); wstr runMxs(const wstr& script); // readDecal: ok가 false면 값을 읽지 못한 것이다(missing: 플러그인이 없어서)
 // V-Ray 프록시를 .skyproxy 로 저장하고 바꿔 끼운다. 결과를 글로 돌려준다
 bool findEngine(wstr& path);
 
@@ -155,7 +159,7 @@ bool runJobUI(Job& j, const std::function<bool(const IpcMsg&)>& tick);  // 메�
 void showRenderWindow();
 extern bool g_engineFresh;
 // ---- 실시간 렌더(live.cpp)
-extern int g_renderWant; bool liveStart(const ExportOpts& o, Renderer* r, const std::function<bool(const wchar_t*, float)>& tell, wstr& err); void liveStop(bool tell); bool liveOn(); bool inSkyRender(); void renderFromWindow(bool live); HWND ctlWindow(); void ctlFresh(); void ctlClose();
+extern int g_renderWant; bool liveStart(const ExportOpts& o, Renderer* r, const std::function<bool(const wchar_t*, float)>& tell, wstr& err); void liveStop(bool tell); bool liveOn(); bool nodeMarked(ULONG nodeHandle); void markClear(); /* 렌더 창에서 고른 조명 레이어의 조명 */ bool inSkyRender(); void renderFromWindow(bool live); HWND ctlWindow(); void ctlFresh(); void ctlClose();
 // ---- SkyCamera(camera.cpp), SkyScatter(scatter.cpp)
 struct CamView { Matrix3 M; bool ortho = false; float tanX = .5f, sx = 0, sy = 0, focus = 100, lens = 0, rot = 0, ev = -100, nearC = 0, farC = 0; int blades = 0; }; // M: 위치와 방향(직교 단위 벡터), tanX: 직교면 가로 절반 크기, sx, sy: 가로 절반을 1로 본 이동
 void camStraight(CamView& c, Point3 ex, Point3 ey); // 화면의 가로·세로 축을 ex, ey로 세우고 그만큼 화면을 밀어 보이는 범위를 지킨다
