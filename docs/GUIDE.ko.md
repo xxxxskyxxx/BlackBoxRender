@@ -7,6 +7,10 @@ BLACK BOX RENDER는 3ds Max 2023~2027용 GI 렌더러입니다. NVIDIA RTX 그�
 
 ## 처음 렌더하기
 
+![](../installer/guide_img/w_main_ko.jpg)
+
+*렌더 창. 위쪽에는 렌더 단추와 보기 고르기, 가운데에는 이미지, 오른쪽에는 보정·조명·채널·마스크·저장·설정 탭이 있습니다.*
+
 1. Render Setup(F10)에서 Renderer를 <b>BLACK BOX RENDER</b>로 고릅니다.
 2. Render를 누릅니다. BLACK BOX RENDER 렌더 창이 열리고 GPU로 <b>실시간 렌더</b>가 시작됩니다. 물체를 옮기거나 재질, 조명, 시점을 바꾸면 바로 따라옵니다.
 3. BLACK BOX RENDER 창의 <b>최종 렌더 (Final Render)</b>를 누르면 최종 품질로 렌더합니다. 노이즈가 기준(기본 15%)에 이르면 저절로 멈추고 AI 디노이즈를 적용합니다.
@@ -58,8 +62,24 @@ BLACK BOX RENDER를 쓰는 동안 3ds Max 기본 렌더 창은 뜨지 않습니�
 
 ## 재질: BlackBoxMtl
 
+![](../installer/guide_img/r_mtl.jpg)
+
+*모두 BlackBoxMtl 하나로 만든 재질입니다. 왼쪽부터 무광, 유광, 금속(금), 유리, 코팅(자동차 도장), 속 산란(왁스).*
+
+![](../installer/guide_img/p_mtl_ko.png)
+
+*재질 편집기의 BlackBoxMtl. 칸을 모두 펼친 모습이며, 아래 표가 칸마다 옵션을 설명합니다.*
+
 
 ### BlackBoxMtl 기본 (BlackBoxMtl Basic)
+
+![](../installer/guide_img/r_rough.jpg)
+
+*거칠기 0, 0.15, 0.3, 0.6, 1. 값이 클수록 반사가 흐려집니다.*
+
+![](../installer/guide_img/r_metal.jpg)
+
+*금속을 1로 올렸을 때의 거칠기 0, 0.15, 0.3, 0.6, 1.*
 
 | 옵션 | 설명 |
 |---|---|
@@ -177,6 +197,10 @@ BLACK BOX RENDER를 쓰는 동안 3ds Max 기본 렌더 창은 뜨지 않습니�
 
 ### BlackBoxRaySwitch (광선마다 다른 재질)
 
+![](../installer/guide_img/p_raysw_ko.png)
+
+*BlackBoxRaySwitch의 설정.*
+
 재질 목록의 Materials &gt; BLACK BOX RENDER에 있습니다. 빈 칸은 Camera 재질을 씁니다.
 
 | 옵션 | 설명 |
@@ -188,6 +212,10 @@ BLACK BOX RENDER를 쓰는 동안 3ds Max 기본 렌더 창은 뜨지 않습니�
 
 
 ### BlackBoxMatte (그림자만 받는 투명한 바닥)
+
+![](../installer/guide_img/p_matte_ko.png)
+
+*BlackBoxMatte의 설정.*
 
 사진이나 배경 그림을 대신하는 바닥·벽에 씁니다. 카메라에는 뒤의 배경과 그 위에 드리운 그림자만 보이고, 나머지는 알파가 비어 있어 사진 위에 바로 합성할 수 있습니다.
 
@@ -203,6 +231,14 @@ BLACK BOX RENDER를 쓰는 동안 3ds Max 기본 렌더 창은 뜨지 않습니�
 
 
 ### BlackBoxAO / BlackBoxDirt
+
+![](../installer/guide_img/p_ao_ko.png)
+
+*BlackBoxAO의 설정.*
+
+![](../installer/guide_img/p_dirt_ko.png)
+
+*BlackBoxDirt의 설정.*
 
 BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 여기에 얼룩을 섞어 때나 닳은 자국을 만듭니다.
 
@@ -224,6 +260,10 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 
 ### BlackBoxColorCorrect
 
+![](../installer/guide_img/p_colorcorrect_ko.png)
+
+*BlackBoxColorCorrect의 설정.*
+
 | 옵션 | 설명 |
 |---|---|
 | **색상 / 맵 (Color / Map)** | 보정할 색이나 맵 |
@@ -239,6 +279,10 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 
 
 ### BlackBoxUVRandom
+
+![](../installer/guide_img/p_uvrandom_ko.png)
+
+*BlackBoxUVRandom의 설정.*
 
 맵 한 장을 물체나 칸마다 다르게 밀고 돌려서 반복이 눈에 띄지 않게 합니다.
 
@@ -258,6 +302,10 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 
 
 ### BlackBoxBitmap
+
+![](../installer/guide_img/p_bitmap_ko.png)
+
+*BlackBoxBitmap의 설정. 칸을 모두 펼친 모습입니다.*
 
 꽂힌 자리를 알아보는 그림 맵입니다. 맵 목록의 Maps &gt; BLACK BOX RENDER에 있습니다. 색 슬롯에서는 sRGB 색으로, Normal에서는 선형으로, 거칠기·범프·디스플레이스먼트 같은 값 슬롯에서는 선형 흑백으로 읽으므로 감마를 따로 맞추지 않아도 됩니다. View Image 아래 줄에 어떻게 읽었는지 나옵니다. 롤아웃은 BlackBoxBitmap Image, Tiling and Rotation, Random Placement and Color, Color Correction, Levels 차례입니다.
 
@@ -298,6 +346,10 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 
 ### BlackBoxMultiTex
 
+![](../installer/guide_img/p_multitex_ko.png)
+
+*BlackBoxMultiTex의 설정.*
+
 그림이나 색을 10개까지 넣고 물체·덩어리·타일마다 하나씩 골라 씁니다. 마루판, 벽돌, 책에 알맞습니다.
 
 | 옵션 | 설명 |
@@ -316,6 +368,18 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 
 
 ## 조명: BlackBoxLight
+
+![](../installer/guide_img/r_light.jpg)
+
+*사각형 조명 하나로 비춘 장면. 왼쪽부터 기본값, 방향성 0.85(빛이 앞쪽으로 모임), 색온도 2800K.*
+
+![](../installer/guide_img/p_light_ko.png)
+
+*BlackBoxLight의 설정 패널(모양: 사각형).*
+
+![](../installer/guide_img/p_light_dome_ko.png)
+
+*모양을 돔으로 바꾼 패널. 배경 칸이 나타납니다.*
 
 | 옵션 | 설명 |
 |---|---|
@@ -362,6 +426,10 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 
 ### 스플라인 조명 (Spline Light)
 
+![](../installer/guide_img/p_light_spline_ko.png)
+
+*모양을 스플라인으로 바꾸면 스플라인 조명 칸이 나타납니다.*
+
 Shape를 Spline으로 고르면 고른 스플라인이 이 두께의 관 모양으로 빛납니다. 네온이나 LED 줄 조명에 알맞습니다. Lumens로 정하면 스플라인 전체를 합한 값입니다.
 
 | 옵션 | 설명 |
@@ -393,6 +461,14 @@ Shape를 Spline으로 고르면 고른 스플라인이 이 두께의 관 모양�
 
 
 ## 해와 하늘: BlackBoxSun
+
+![](../installer/guide_img/r_sun.jpg)
+
+*태양 높이 60°, 25°, 6°. 해가 낮아질수록 그림자가 길어지고 빛이 붉어집니다.*
+
+![](../installer/guide_img/p_sun_ko.png)
+
+*BlackBoxSun의 설정 패널.*
 
 | 옵션 | 설명 |
 |---|---|
@@ -457,6 +533,14 @@ HDRI로 장면을 밝히면서 배경에는 다른 그림이나 색을 보여 �
 
 
 ## 카메라: BlackBoxCamera
+
+![](../installer/guide_img/r_cam.jpg)
+
+*왼쪽부터 기본, 피사계 심도(DOF)를 켠 모습, 직교.*
+
+![](../installer/guide_img/p_cam_ko.png)
+
+*BlackBoxCamera의 설정 패널.*
 
 만들기 패널의 Cameras &gt; BLACK BOX RENDER에서 만들거나, <b>지금 뷰에 맞추기 (Match Current View)</b>로 지금 보고 있는 뷰를 그대로 옮깁니다.
 
@@ -523,6 +607,10 @@ HDRI로 장면을 밝히면서 배경에는 다른 그림이나 색을 보여 �
 
 
 ## 뿌리기: BlackBoxScatter
+
+![](../installer/guide_img/p_scatter_ko.png)
+
+*BlackBoxScatter의 설정 패널.*
 
 1. BlackBoxScatter 도움 물체를 만듭니다.
 2. <b>1. 덮을 면 (1. Surfaces to cover)</b>에 땅을, <b>2. 뿌릴 물체 (2. Objects to scatter)</b>에 나무·풀·돌을 넣습니다. 그룹과 연결된 물체는 함께 움직입니다.
@@ -610,6 +698,10 @@ HDRI로 장면을 밝히면서 배경에는 다른 그림이나 색을 보여 �
 
 ## 데칼: BlackBoxDecal
 
+![](../installer/guide_img/p_decal_ko.png)
+
+*BlackBoxDecal의 설정 패널.*
+
 1. 만들기 패널의 Geometry &gt; BLACK BOX RENDER에서 BlackBoxDecal을 고르고 표면 위에서 끕니다. 표면 방향에 맞춰 붙습니다.
 2. 재질을 고르거나 <b>PBR 맵 불러오기... (Load PBR Maps...)</b>로 불러옵니다. 재질 편집기에서 바로 적용해도 됩니다. 재질이 없으면 Color와 Color Map을 씁니다.
 3. 모양을 오려 내려면 <b>마스크 맵 (Mask Map)</b>에 흑백 그림을 넣습니다.
@@ -642,6 +734,14 @@ HDRI로 장면을 밝히면서 배경에는 다른 그림이나 색을 보여 �
 
 ## BlackBoxMask와 BlackBoxClip
 
+![](../installer/guide_img/p_mask_ko.png)
+
+*BlackBoxMask의 설정 패널.*
+
+![](../installer/guide_img/p_clip_ko.png)
+
+*BlackBoxClip의 설정 패널.*
+
 | 옵션 | 설명 |
 |---|---|
 | **BlackBoxMask** | 선택된 물체를 마스크 그림 한 장으로 저장합니다. |
@@ -668,6 +768,10 @@ BlackBoxClip은 만들기 패널의 Geometry &gt; BLACK BOX RENDER에 있습니�
 
 
 ## 렌더 설정 (Render Setup, F10)
+
+![](../installer/guide_img/p_render_ko.png)
+
+*Render Setup 창의 Renderer 탭.*
 
 
 ### BLACK BOX RENDER 품질 (BLACK BOX RENDER Quality)
@@ -764,6 +868,10 @@ V-Ray와 Corona 장면은 바꾸지 않고 그대로 렌더할 수도 있습니�
 
 ### BlackBoxProxy (V-Ray 없이 쓰는 프록시)
 
+![](../installer/guide_img/p_proxy_ko.png)
+
+*BlackBoxProxy의 설정 패널.*
+
 1. V-Ray가 있는 컴퓨터에서 장면을 열고 먼저 저장합니다.
 2. <b>V-Ray 프록시를 BlackBoxProxy로 바꾸기... (Convert V-Ray Proxies to BlackBoxProxy...)</b>를 누릅니다. 장면 옆 <b>BlackBox_Proxies</b> 폴더에 .bbproxy 파일이 저장되고, 그 자리에 BlackBoxProxy가 들어갑니다.
 3. V-Ray 재질과 조명을 썼다면 위의 재질·조명 바꾸기도 실행합니다. 장면을 저장하고 BlackBox_Proxies 폴더와 함께 옮깁니다.
@@ -799,6 +907,10 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 
 ### Post (보정)
 
+![](../installer/guide_img/w_post_ko.png)
+
+*보정 탭. 길어서 세 줄로 나눠 놓았습니다.*
+
 렌더를 다시 하지 않고 바로 바뀝니다. 저장한 파일은 화면에 보이는 그대로입니다. 슬라이더나 숫자를 마우스 오른쪽 단추로 누르면 처음 값으로 돌아갑니다. 바꾼 값 앞의 초록 점을 눌러도 같습니다.
 
 | 옵션 | 설명 |
@@ -826,6 +938,10 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 
 ### Lights (조명 목록과 조명 레이어)
 
+![](../installer/guide_img/w_lights_ko.png)
+
+*조명 탭.*
+
 렌더가 끝나면 장면의 모든 조명이 목록에 나옵니다. 인스턴스 조명은 한 줄로 묶이고, 이름은 같은 앞부분만 보입니다(CoronaLight001, 002, 003 → CoronaLight x3). 레이어에도 조명 하나로 들어갑니다. 조명마다 켜고 끄기, 밝기, 색을 렌더를 다시 하지 않고 바꿉니다. 값은 3ds Max 장면과 함께 저장되어 다음 렌더와 저장한 그림에도 적용됩니다.
 
 1. 목록에서 조명을 체크하고 <b>체크한 조명으로 새 레이어 (New Layer from Checked)</b>를 누릅니다.
@@ -844,12 +960,20 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 
 ### Channels (채널)
 
+![](../installer/guide_img/w_channels_ko.png)
+
+*채널 탭.*
+
 | 옵션 | 설명 |
 |---|---|
 | **보기 (View)** | 볼 채널 고르기 |
 
 
 ### Masks (마스크 레이어)
+
+![](../installer/guide_img/w_masks_ko.png)
+
+*마스크 탭.*
 
 1. 3ds Max에서 물체를 선택하고 <b>선택된 물체 추가 (Add Selected Objects)</b>(선택된 물체 추가)를 누르면 레이어가 생깁니다.
 2. <b>Show in white</b>(흰색으로 할 것)에서 물체, 그림자, 반사, 굴절을 켭니다.
@@ -879,6 +1003,10 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 
 ### Save (저장)
 
+![](../installer/guide_img/w_save_ko.png)
+
+*저장 탭.*
+
 | 옵션 | 설명 |
 |---|---|
 | **PNG 이미지 (PNG images)** | 최종 이미지, 채널, 마스크를 각각 PNG로 |
@@ -890,6 +1018,10 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 
 
 ### Settings (설정)
+
+![](../installer/guide_img/w_settings_ko.png)
+
+*설정 탭.*
 
 | 옵션 | 설명 |
 |---|---|

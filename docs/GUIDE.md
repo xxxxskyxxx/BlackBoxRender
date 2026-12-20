@@ -7,6 +7,14 @@ BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVI
 
 ## Rendering
 
+![](../installer/guide_img/w_main.jpg)
+
+*The render window: the render buttons and the view choice on top, the image in the middle, and the Post, Lights, Channels, Masks, Save and Settings tabs on the right.*
+
+![](../installer/guide_img/p_render.png)
+
+*Render Setup &gt; Renderer, with every rollout open.*
+
 1. In Render Setup (F10), set Renderer to <b>BLACK BOX RENDER</b>.
 2. Press Render. The BLACK BOX RENDER render window opens and renders in <b>real time</b> on the GPU. Move objects, change materials and lights, or orbit the view, and the image follows.
 3. Press <b>Final Render</b> in the BLACK BOX RENDER window for the full quality image. It stops by itself when noise reaches the limit (15% by default), then AI denoise is applied.
@@ -35,6 +43,14 @@ BLACK BOX RENDER opens in Korean. Press <b>EN</b> at the top of the render windo
 
 ## BlackBoxCamera
 
+![](../installer/guide_img/r_cam.jpg)
+
+*From left: default, depth of field on, orthographic.*
+
+![](../installer/guide_img/p_cam.png)
+
+*The BlackBoxCamera panel.*
+
 Create it under Cameras &gt; BLACK BOX RENDER, or press <b>Match Current View</b> to take over the view you are looking at.
 
 | Option | What it does |
@@ -51,6 +67,10 @@ Create it under Cameras &gt; BLACK BOX RENDER, or press <b>Match Current View</b
 
 ## BlackBoxScatter
 
+![](../installer/guide_img/p_scatter.png)
+
+*The BlackBoxScatter panel.*
+
 1. Create a BlackBoxScatter helper.
 2. Under <b>1. Surfaces to cover</b>, pick the ground. Under <b>2. Objects to scatter</b>, pick trees, grass or stones. Groups and linked parts stay together.
 3. Set the number, size, turn and slope. <b>Mix</b> sets how many of each object.
@@ -63,6 +83,10 @@ A density map, splines or objects can limit the area, and other splines keep it 
 
 
 ## BlackBoxDecal
+
+![](../installer/guide_img/p_decal.png)
+
+*The BlackBoxDecal panel.*
 
 1. Under Create &gt; Geometry &gt; BLACK BOX RENDER, choose BlackBoxDecal and drag on a surface. It turns to face the surface. <b>Place on Surface</b> moves it to another place you click.
 2. Choose a material, or press <b>Load PBR Maps...</b>. You can also assign a material from the Material Editor. Without a material, Color and Color Map are used.
@@ -77,6 +101,10 @@ A density map, splines or objects can limit the area, and other splines keep it 
 
 ## BlackBoxClip
 
+![](../installer/guide_img/p_clip.png)
+
+*The BlackBoxClip panel.*
+
 Create it under Create &gt; Geometry &gt; BLACK BOX RENDER. It cuts objects open, and the cut faces are closed. Use the box, or add one or more closed objects under <b>Cut with these objects</b>; those objects are then not rendered. To turn objects into a clip in one step, select them and run <b>Objects to Clip</b> (Customize User Interface, category BLACK BOX RENDER).
 
 Assign a material to the BlackBoxClip in the Material Editor, or choose one under <b>Cut Faces</b>. Both are the same material (an instance), so later changes show in both places. After <b>Remove Material</b>, each cut face uses the material of its own object. <b>Objects to Cut</b> limits the cut to some objects.
@@ -89,6 +117,14 @@ Put a map in <b>Height Map</b> of the Displacement rollout in BlackBoxMtl; Load 
 
 ## HDRI and sky in BlackBoxSun
 
+![](../installer/guide_img/r_sun.jpg)
+
+*Sun altitude 60°, 25° and 6°. A lower sun gives longer shadows and warmer light.*
+
+![](../installer/guide_img/p_sun.png)
+
+*The BlackBoxSun panel.*
+
 Leave the HDRI file empty and BLACK BOX RENDER makes a sky to match the sun. Choose an HDRI and BLACK BOX RENDER looks for the sun in the picture, moves the sun there and sets its color and strength. <b>Rotation °</b> turns the picture and the sun together. If the picture has no clear sun, no sun light is added. You can also place the sun yourself.
 
 | Option | What it does |
@@ -100,6 +136,10 @@ Leave the HDRI file empty and BLACK BOX RENDER makes a sky to match the sun. Cho
 
 
 ## Light list and light layers
+
+![](../installer/guide_img/w_lights.png)
+
+*The Lights tab of the render window.*
 
 The <b>Lights</b> tab lists every light in the scene after a render; instances share one row, named by the part their names have in common (CoronaLight001, 002 and 003 become CoronaLight x3). The row goes into a light mix layer as one light. Turn each light on or off and change its brightness and color without rendering again. <b>S</b> shows one light alone.
 
@@ -129,6 +169,10 @@ A BLACK BOX RENDER light shows its direction with an arrow and its spread with s
 
 ## A different background
 
+![](../installer/guide_img/p_light_dome.png)
+
+*BlackBoxLight with Shape set to Dome: the Background rollout appears.*
+
 <b>HDRI in a dome light</b>: set Shape to Dome in BlackBoxLight, click Texture and choose BlackBoxBitmap. A file window opens at once. The image you choose is set to spherical 360° mapping, and a dome whose values you have not changed is set to intensity 1 so it shines as bright as the image.
 
 Light the scene with an HDRI and show something else behind it. Open <b>Background</b> in BlackBoxSun, or in a BlackBoxLight set to Dome.
@@ -144,6 +188,14 @@ Only what the camera sees directly or through clear glass changes. The light, th
 
 ## Aiming a light
 
+![](../installer/guide_img/r_light.jpg)
+
+*One rectangle light. From left: default, Directional at 0.85 (the light is gathered forward), color temperature 2800 K.*
+
+![](../installer/guide_img/p_light.png)
+
+*The BlackBoxLight panel (Shape: Rectangle).*
+
 Rectangle, disk and sphere lights and BlackBoxSun can have a target. Move the target and the light turns to it. The sun shines from its icon toward the target. The panel shows only the options that the chosen light shape uses.
 
 | Option | What it does |
@@ -154,6 +206,27 @@ Rectangle, disk and sphere lights and BlackBoxSun can have a target. Move the ta
 | **Aim at Object...** | Click an object and the light points at its center. It keeps pointing there when you move the object or the light. |
 
 To aim several lights at once, select them and run <b>Aim Lights at Object</b> (Customize User Interface, category BLACK BOX RENDER).
+
+
+## Materials: BlackBoxMtl
+
+<b>BlackBoxMtl</b> is the one material for every surface: matte and glossy paint, metal, glass, coated surfaces, wax and skin, cloth, glowing surfaces. Its rollouts are Basic, PBR Maps and Quick Maps, Randomize, Subsurface Scattering, Transparency and Glass, Translucency, Coat / Sheen / Anisotropy, Bump, Displacement, Emission, Global Illumination and Layered Materials.
+
+![](../installer/guide_img/r_mtl.jpg)
+
+*All made with BlackBoxMtl. From left: matte, glossy, metal (gold), glass, coat (car paint), subsurface scattering (wax).*
+
+![](../installer/guide_img/r_rough.jpg)
+
+*Roughness 0, 0.15, 0.3, 0.6 and 1. Higher values blur the reflection.*
+
+![](../installer/guide_img/r_metal.jpg)
+
+*The same roughness values with Metalness at 1.*
+
+![](../installer/guide_img/p_mtl.png)
+
+*BlackBoxMtl in the Material Editor, with every rollout open.*
 
 
 ## Quick PBR materials
@@ -168,6 +241,26 @@ Recognized maps: color, roughness or glossiness, metalness, normal (OpenGL and D
 
 
 ## Smart maps
+
+![](../installer/guide_img/p_ao.png)
+
+*BlackBoxAO.*
+
+![](../installer/guide_img/p_dirt.png)
+
+*BlackBoxDirt.*
+
+![](../installer/guide_img/p_colorcorrect.png)
+
+*BlackBoxColorCorrect.*
+
+![](../installer/guide_img/p_uvrandom.png)
+
+*BlackBoxUVRandom.*
+
+![](../installer/guide_img/p_multitex.png)
+
+*BlackBoxMultiTex.*
 
 The <b>AO</b>, <b>Dirt</b>, <b>Edge Wear</b> and <b>Color Correct</b> buttons in BlackBoxMtl add the map on top of the current color map. Press again to remove it.
 
@@ -186,6 +279,10 @@ AO, randomization and SSS appear in renders and in the material preview. The vie
 
 ## BlackBoxBitmap
 
+![](../installer/guide_img/p_bitmap.png)
+
+*BlackBoxBitmap, with every rollout open.*
+
 An image map that knows where it is plugged in. Find it in the Material/Map Browser under Maps &gt; BLACK BOX RENDER.
 
 - In a color slot the image is read as sRGB color. In <b>Normal</b> it is read linear. In roughness, bump, displacement and other value slots it is read linear and gray, so you do not need to set the gamma yourself. The line under <b>View Image</b> shows how it was read; Gamma and Gray can override it.
@@ -200,6 +297,10 @@ An image map that knows where it is plugged in. Find it in the Material/Map Brow
 
 ## BlackBoxRaySwitch: a different material for each kind of ray
 
+![](../installer/guide_img/p_raysw.png)
+
+*BlackBoxRaySwitch.*
+
 Find it in the Material/Map Browser under Materials &gt; BLACK BOX RENDER. Empty slots use the Camera material.
 
 | Option | What it does |
@@ -211,6 +312,10 @@ Find it in the Material/Map Browser under Materials &gt; BLACK BOX RENDER. Empty
 
 
 ## BlackBoxMatte: shadows on a transparent floor
+
+![](../installer/guide_img/p_matte.png)
+
+*BlackBoxMatte.*
 
 Put it on a floor or wall that stands in for a photo or a background plate. The camera sees the background through it and only the shadows that fall on it; the alpha is empty everywhere else, so you can composite the render over a photo.
 
@@ -258,6 +363,10 @@ You can also render the scenes as they are, without converting. Materials, light
 
 ## BlackBoxProxy: V-Ray proxies without V-Ray
 
+![](../installer/guide_img/p_proxy.png)
+
+*The BlackBoxProxy panel.*
+
 1. On a computer with V-Ray, open the scene and save it.
 2. In Render Setup, press <b>Convert V-Ray Proxies to BlackBoxProxy...</b>. Each proxy is saved as a .bbproxy file in the <b>BlackBox_Proxies</b> folder next to the scene, and a BlackBoxProxy takes its place.
 3. Also run <b>Convert All Materials</b> and <b>Convert All Lights</b> if the scene uses V-Ray materials and lights. Save the scene, and copy it together with the BlackBox_Proxies folder.
@@ -282,6 +391,10 @@ Turn on <b>Keep object material</b> to add the light on top of the object's own 
 
 ## Spline lights
 
+![](../installer/guide_img/p_light_spline.png)
+
+*BlackBoxLight with Shape set to Spline.*
+
 1. Create a BlackBoxLight and set Shape to <b>Spline</b>.
 2. In the <b>Spline Light</b> rollout, use Pick Spline or Choose from List to add lines, circles or any other spline.
 3. Set <b>Thickness</b>, intensity and color. The splines glow as round tubes of that thickness, like neon or LED strips.
@@ -290,6 +403,14 @@ Turn on <b>Keep object material</b> to add the light on top of the object's own 
 
 
 ## Post and saving
+
+![](../installer/guide_img/w_post.png)
+
+*The Post tab, laid out in three columns here.*
+
+![](../installer/guide_img/w_save.png)
+
+*The Save tab.*
 
 - After rendering, you can change exposure, tone mapping, color, curves, LUT (.cube, .3dl) and the brightness and color of each light without rendering again.
 - Right-click a slider or its number to set it back to the default. Clicking the green dot in front of a changed value does the same.
@@ -301,6 +422,10 @@ Turn on <b>Keep object material</b> to add the light on top of the object's own 
 
 
 ## Render channels
+
+![](../installer/guide_img/w_channels.png)
+
+*The Channels tab.*
 
 Choose the channels in Render Setup under <b>Render Channels</b>. They are saved with the final image, and the Channels tab of the render window shows each one. <b>Denoise channels too</b> also removes the noise from them.
 
@@ -319,6 +444,14 @@ For compositing, turn on <b>EXR</b>. Add the nine light channels from Diffuse Di
 
 
 ## Mask layers
+
+![](../installer/guide_img/w_masks.png)
+
+*The Masks tab.*
+
+![](../installer/guide_img/p_mask.png)
+
+*The BlackBoxMask panel.*
 
 1. Select objects in 3ds Max and press <b>Add Selected Objects</b> on the Masks tab of the render window. <b>Add Their Material</b> makes a layer from every object that uses the same material. You can also turn on <b>Pick by Click</b> and click objects in the image.
 2. Choose what the layer shows in white: <b>Object</b>, <b>Shadow</b> (where it blocks light), <b>Reflection</b> (seen in mirrors and glossy surfaces) and <b>Refraction</b> (seen through glass). Everything else is black.
@@ -361,6 +494,10 @@ In 3ds Max 2025 and later the default color management (OCIO) uses different col
 
 
 ## Installing and updating
+
+![](../installer/guide_img/w_settings.png)
+
+*The Settings tab: updates, user guide and about.*
 
 Run <code>BlackBoxRender_Setup.exe</code> with 3ds Max closed. The setup window opens in Korean; the <b>English</b> button in the middle of the window switches it to English. Installing over an older version keeps your settings and presets.
 

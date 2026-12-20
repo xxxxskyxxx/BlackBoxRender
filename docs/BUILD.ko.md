@@ -55,6 +55,7 @@ third_party/
 - 코드가 있는 줄의 중간에 `//` 주석을 쓰지 않습니다(뒤의 코드가 주석이 됩니다). `/* */`를 씁니다. `python tools\cmt.py`가 검사하고, `bmall.ps1`이 빌드 전에 돌립니다.
 - 화면 글은 코드에 영어로 쓰고, 한국어는 `core\lang_b.tsv`에 `영어<탭>한국어`로 넣은 뒤 `python tools\lang.py`를 돌립니다. 빠진 글을 알려 줍니다.
 - 사용 설명서는 `tools\guide.py` 안의 글을 고치고 `python tools\guide.py`를 돌립니다. `installer\guide.html`, `guide_ko.html`과 `docs\GUIDE.md`, `GUIDE.ko.md`가 함께 만들어집니다. 만들어진 파일을 직접 고치지 않습니다.
+- 설명서의 그림은 `installer\guide_img`에 있습니다. `tools\drive.ps1 -Start`로 시험용 3ds Max를 띄우고 `python tools\gshots.py ko all`, `python tools\gshots.py en all`을 돌리면 다시 만듭니다. 칸을 모두 펼친 패널, 렌더 창의 탭, 예시 렌더가 나옵니다. 패널 글은 3ds Max를 켤 때 정해지므로 화면 언어를 먼저 맞춥니다. 이름이 `_ko`로 끝나는 것이 한글 화면입니다. 패널을 고친 뒤에 돌립니다.
 
 ## 시험
 

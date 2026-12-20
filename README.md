@@ -8,6 +8,12 @@ A GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics car
 
 Version 0.1 is a work in progress.
 
+![The render window](installer/guide_img/w_main.jpg)
+
+![Materials made with BlackBoxMtl](installer/guide_img/r_mtl.jpg)
+
+The [user guide](docs/GUIDE.md) shows every panel and explains each option, with example renders for materials, lights, the sun and the camera.
+
 ## What it does
 
 - **Real-time and final render in one window.** The image follows the scene while you move objects, lights and materials. Final Render stops by itself when the noise reaches the limit you set, then removes the rest with AI denoise.

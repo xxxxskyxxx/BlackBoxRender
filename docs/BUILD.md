@@ -55,6 +55,7 @@ The setup file (`dist\BlackBoxRender_Setup.exe`). It prints `SETUP_OK` and the s
 - Do not put a `//` comment in the middle of a line of code (the code after it becomes a comment). Use `/* */`. `python tools\cmt.py` checks this and `bmall.ps1` runs it before building.
 - Interface text is written in English in the code. Add the Korean to `core\lang_b.tsv` as `English<tab>Korean`, then run `python tools\lang.py`. It reports missing text.
 - The user guide is written inside `tools\guide.py`. Run `python tools\guide.py` to make `installer\guide.html`, `guide_ko.html`, `docs\GUIDE.md` and `GUIDE.ko.md`. Do not edit those files by hand.
+- The pictures of the guide are in `installer\guide_img`. `python tools\gshots.py ko all` and `python tools\gshots.py en all` make them again from a test 3ds Max started with `tools\drive.ps1 -Start`: every panel with all rollouts open, the tabs of the render window and the example renders. Set the interface language first, because panel text is fixed when 3ds Max starts. Files ending in `_ko` are the Korean screens. Run it after changing a panel.
 
 ## Testing
 
