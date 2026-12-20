@@ -8,6 +8,7 @@ struct GpuTracer {
   HDM bool occluded(v3 o, v3 d, float t1, int mask) {
     optixTraverse(P.handle, o, d, 0.f, t1, 0.f, OptixVisibilityMask(mask), OPTIX_RAY_FLAG_DISABLE_ANYHIT | OPTIX_RAY_FLAG_DISABLE_CLOSESTHIT | OPTIX_RAY_FLAG_TERMINATE_ON_FIRST_HIT, 0, 1, 0); return optixHitObjectIsHit(); }
   HDM void reorder(uint32_t hint, int bits) { optixReorder(hint, bits); }
+  HDM void stat(int) {}
 };
 #include "backend.h.inl"
 extern "C" __global__ void __raygen__render() {

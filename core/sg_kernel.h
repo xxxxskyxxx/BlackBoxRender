@@ -38,10 +38,11 @@ enum { FT_UVR = 1, FT_TREE = 2, FT_AO = 4, FT_SSS = 8, FT_MASK = 16 /* 마스크
 HD bool ft(const KScene& S, int b) { return (S.feat & b) != 0; }
 struct KFilm {
   float4* beauty; float* pl; int plN, plAt[PL_COUNT]; /* 채널 합계: 출력 해상도, [화소][자리][3]. 쓰지 않는 채널은 자리가 -1 */ float* lg; uint32_t lgW, lgN; int lgSS, nLg; /* 그룹별 합계: 출력 해상도, [그룹][화소][3] */ float4* albedo; float4* normal; float4* extra; // extra: x=AO, y=깊이, z=알파, w=소재색 여분
-  uint2* idObj; uint2* idMtl;  // 픽셀당 4칸: (id, float 가중치)
+  uint2* idObj; uint2* idMtl; int idN;  // 출력 화소당 idN칸: (id + 1, 표본 수). 0 = 빈 칸
   float2* stat; uint32_t* count;
 };
 
+HD int idSlots(int ss) { return ss > 1 ? 8 : 4; }   // 슈퍼샘플링할 때는 작은 화소 넷이 한 묶음을 함께 쓴다
 HD v3 powv(v3 c, float p) { return V(powf(fmax2(c.x, 0), p), powf(fmax2(c.y, 0), p), powf(fmax2(c.z, 0), p)); }
 
 // ---------------------------------------------------------------- 이미지
@@ -474,10 +475,10 @@ HD v3 shadowPass(const KScene& S, const SgMaterial& M, const Geo& g, v3 d, float
 // 들어 올린 출발점 so에서 빛의 같은 점을 겨눈다. 방향을 그대로 두면 빛나는 물체 속까지 들어가 스스로 그림자가 진다
 HD float aimLight(v3 P, const LSample& l, v3 so, float eps, v3& d) { d = l.wi; if (l.dist > 1e29f) return 1e30f; v3 q = P + l.wi * l.dist - so; float L = length(q); if (L > 1e-20f) d = q / L; return L - fmax2(L * 1e-5f, 8 * eps); }
 template <class Tr> HD v3 shadowT(const KScene& S, Tr& tr, v3 o, v3 d, float dist, bool born = false) {
-  int mask = VM_TRANSP; if (!S.nClips) { if (tr.occluded(o, d, dist, VM_OPAQUE)) return V(0); if (!S.hasTransp) return V(1); } else mask = VM_TRANSP | VM_OPAQUE;
+  tr.stat(6); int mask = VM_TRANSP; if (!S.nClips) { if (tr.occluded(o, d, dist, VM_OPAQUE)) { tr.stat(11); return V(0); } if (!S.hasTransp) return V(1); } else mask = VM_TRANSP | VM_OPAQUE;
   v3 T = V(1); float tmin = 0; float enterT = 0; bool inside = false;
   for (int i = 0; i < 32; i++) {
-    Hit h; if (!tr.closest(o, d, tmin, dist, mask, h)) return T; float sk; if (clipped(S, o, d, h.t, h.inst, sk)) { tmin = sk; continue; }
+    Hit h; if (!tr.closest(o, d, tmin, dist, mask, h)) return T; tr.stat(7); float sk; if (clipped(S, o, d, h.t, h.inst, sk)) { tmin = sk; continue; }
     Geo g; geoAt(S, h, -d, false, g); int m = g.mat; const SgMaterial* M = &S.mats[m];
     if (M->blendN > 0 || (M->flags & SGMF_SWITCH)) { m = resolveMat(S, m, g.tc, u2f((hash32(h.prim * 31 + f2u(h.u)) >> 9) | 0x3f800000u) - 1.f, 1); M = &S.mats[m]; }
     T *= shadowPass(S, *M, g, d, h.t, enterT, inside, born); born = false; if (maxc(T) < 1e-4f) return V(0); tmin = h.t * 1.000001f + 1e-5f;
@@ -513,11 +514,11 @@ template <class Tr> HD void aoPrep(const KScene& S, Tr& tr, const Hit& h, Geo& g
 HD v3 leavePt(v3 p, v3 n, v3 wo, float e) { return offsetRay(p, n, e) + wo * (2 * e); }
 // 유리나 조명을 지나칠 때 바로 그 자리에 붙어 있는 불투명한 면을 함께 건너뛰지 않게 찾는다
 template <class Tr> HD bool tieOpaque(const KScene& S, Tr& tr, v3 o, v3 d, float t, float t0, int vmask, Hit& h) {
-  if (!tr.closest(o, d, fmax2(t0, t * .999999f - 1e-5f), t * 1.000002f + 2e-5f, VM_OPAQUE, h)) return false;
+  tr.stat(8); if (!tr.closest(o, d, fmax2(t0, t * .999999f - 1e-5f), t * 1.000002f + 2e-5f, VM_OPAQUE, h)) return false;
   int v = S.insts[h.inst].vis; return (vmask & VM_CAMERA ? v & SGV_CAMERA : vmask & VM_REFLECT ? v & SGV_REFLECT : vmask & VM_REFRACT ? ((v >> 1) ^ (v >> 5)) & 1 : v & SGV_GI) != 0; }
 // 유리를 뚫고 나가는 방향의 바로 뒤에 불투명한 면이 붙어 있는지(유리가 벽에 딱 붙은 경우)
 template <class Tr> HD bool behindTie(const KScene& S, Tr& tr, const Surf& s, v3 wi, v3& o, Hit& h) {
-  if (!(S.mats[s.mat].flags & SGMF_TRANSPARENT)) return false; o = offsetRay(s.P, s.ng, s.eps); float c = fmax2(fabsf(dot(wi, s.ng)), .02f); return tr.closest(o, wi, 0, fmax2(8 * s.eps, length(o - s.P) * 3) / c, VM_OPAQUE, h); }
+  if (!(S.mats[s.mat].flags & SGMF_TRANSPARENT)) return false; tr.stat(9); o = offsetRay(s.P, s.ng, s.eps); float c = fmax2(fabsf(dot(wi, s.ng)), .02f); return tr.closest(o, wi, 0, fmax2(8 * s.eps, length(o - s.P) * 3) / c, VM_OPAQUE, h); }
 HD float burley(float r, float d) { r = fmax2(r, 1e-3f * d); float e = expf(-r / (3 * d)); return (e * e * e + e) / (8 * SG_PI * d * r); }
 // 들어간 빛이 나오는 점을 찾는다(Christensen-Burley 2015). 색은 base 그대로라 견본과 같은 색이 된다
 template <class Tr> HD bool sssExit(const KScene& S, Tr& tr, const Surf& s, Rng& rng, Wrng& wr, Surf& e, v3& W) {
@@ -573,7 +574,7 @@ HD void addPl(const KFilm& F, uint32_t x, uint32_t y, int k, v3 v) {
 template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, uint32_t px, uint32_t py, uint32_t sIdx, PathOut& R) {
   for (int i = 0; i < AX_END; i++) R.ch[i] = V(0);
   R.ch[AX_MISC].z = 1; R.ch[AX_AUXT] = V(1); R.ch[AX_GI] = V(1, 1, 0);   /* giPend: 처음 보인 면이 받는 GI의 배수. 빛이 아닌 다음 면에 닿았을 때 곱한다. giMax: 이 경로에서 이미 키운 배수 */
-  Rng rng; rng.init(px, py, sIdx, S.frame); Wrng wr; wr.s = hashCombine(rng.seed, sIdx * 7919u + 13u);
+  tr.stat(2); Rng rng; rng.init(px, py, sIdx, S.frame); Wrng wr; wr.s = hashCombine(rng.seed, sIdx * 7919u + 13u);
   float2 uf = rng.next2(), ul = rng.next2(); // tent 필터(반경 1픽셀) 중요도 표본
   float fx = uf.x < .5f ? sqrtf(2 * uf.x) - 1 : 1 - sqrtf(2 - 2 * uf.x), fy = uf.y < .5f ? sqrtf(2 * uf.y) - 1 : 1 - sqrtf(2 - 2 * uf.y);
   v3 o, d; camRay(S, px + .5f + fx, py + .5f + fy, ul, o, d);
@@ -592,7 +593,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
       if (S.pSun > 0 && dot(d, S.sunDir) >= S.sunCos && (!(cam || bgv) || S.sunVisible)) { float p = S.pSun / (2 * SG_PI * (1 - S.sunCos)), w = delta ? 1 : bsdfPdf / (bsdfPdf + p); v3 sl = S.sunL; if (cam) sl = sl * (50.f / fmax2(maxc(sl), 50.f)); ADD(litCh(channel, depth, delta, CH_BACKGROUND), S.sunGroup, thr * sl * w); }
       break;
     }
-    float sk; if (clipped(S, o, d, h.t, h.inst, sk)) { tmin = sk; if (++pass > 64) break; continue; }
+    float sk; if (clipped(S, o, d, h.t, h.inst, sk)) { tr.stat(5); tmin = sk; if (++pass > 64) break; continue; }
     const SgInstance& I = S.insts[h.inst]; tr.reorder(I.matCount > 0 ? (uint32_t)S.matTable[I.matOffset + S.meshes[I.mesh].mat[h.prim] % I.matCount] + 1 : 0, 10);
     // ---- 조명 도형
     if (I.light >= 0) {
@@ -609,7 +610,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
     // ---- 투명도(오퍼시티)는 확률로 통과
     bool noT = false;
     if (M.flags & SGMF_TRANSPARENT) {
-      float op = sat(par1(S, M.opacity, g.tc)); float uo = rng.next(); if (uo >= op) { tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue; }
+      float op = sat(par1(S, M.opacity, g.tc)); float uo = rng.next(); if (uo >= op) { tr.stat(4); tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue; }
       // 확산 반사 뒤의 유리는 직선 통과로 처리해 노이즈가 큰 화선(caustics)을 없앤다
       if (seenDiff && !(S.caustics && (M.flags & SGMF_CAUSTICS))) { float t0 = sat(par1(S, M.trans, g.tc)) * (1 - sat(par1(S, M.metal, g.tc)));
         if (t0 > 0) noT = true; /* 아래에서 통과하지 않으면 투과 없는 면으로 계산한다 */ if (t0 > 0 && rng.next() < t0) { bool thin = (M.flags & SGMF_THIN) != 0; thr *= 1 - ior2F(g.tc.cosV, fmax2(M.ior, 1.0001f)); if (thin || g.front) thr *= vsat(par3(S, M.transColor, g.tc));
@@ -617,7 +618,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
           tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue; } }
     }
     if (maxc(R.ch[AX_SIGMA]) > 0) thr *= vexp(-R.ch[AX_SIGMA] * (h.t - tmin));
-    Surf s; surfAt(S, h, g, mat, wo, seenDiff && !S.caustics ? .35f : minR, s); if (noT) s.trans = 0; /* 투과하는 몫(확률 t0)은 위에서 직선으로 지나갔다. 남은 몫은 투과 없이 계산해야 투과를 두 번 세지 않는다 */ if (seenDiff) s.sss = 0;   // 확산 반사 뒤에는 보통 확산으로 계산해도 차이가 보이지 않는다
+    tr.stat(3); Surf s; surfAt(S, h, g, mat, wo, seenDiff && !S.caustics ? .35f : minR, s); if (noT) s.trans = 0; /* 투과하는 몫(확률 t0)은 위에서 직선으로 지나갔다. 남은 몫은 투과 없이 계산해야 투과를 두 번 세지 않는다 */ if (seenDiff) s.sss = 0;   // 확산 반사 뒤에는 보통 확산으로 계산해도 차이가 보이지 않는다
     if (seenDiff && S.giKeep < 1) { s.base = mix(V(lum(s.base)), s.base, S.giKeep); s.translCol = mix(V(lum(s.translCol)), s.translCol, S.giKeep); s.sheen = mix(V(lum(s.sheen)), s.sheen, S.giKeep); } // 색 번짐 줄이기: 옆 면에 튀는 빛만 채도를 뺀다(밝기는 그대로)
     // ---- Matte: 카메라에는 뒤의 배경에 그림자만 얹어 보이고, 알파는 그림자만 남는다. 뒤의 물체는 가린다
     if ((M.flags & SGMF_MATTE) && channel < 0) {
@@ -656,7 +657,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
         if (!sampleLight(S, s.P, s.N, w.pL > 0 || (w.pT > 0 && !s.deltaS), (i + s0) / n * .9999999f, u, ls)) continue; BsdfE e = bsdfEval(s, w, wq, ls.wi); if (gPass) e.refr = V(0); if (!seenDiff) { if (ls.flags & SGLF_NOREFL) e.spec = V(0); if (ls.flags & SGLF_NOREFR) e.refr = V(0); } float mw = ls.pdf / (ls.pdf + e.pdf); float tg = lum((e.diff + e.spec + e.refr + e.transl) * ls.L) * mw; if (!(tg > 0)) continue;
         float rw = tg / ls.pdf; wsum += rw; if (wr.next() * wsum < rw) { best = ls; be = e; bt = tg; best.pdf = mw; } }
       if (bt > 0) { best.pdf *= neeK; bool up = dot(best.wi, s.ng) > 0; v3 so = up ? leavePt(s.P, s.ng, wq, s.eps) : offsetRay(s.P, -s.ng, s.eps);
-        if (up) { v3 li = s.Ps - s.P; float ll = length(li); if (ll > 4 * s.eps && !tr.occluded(so, li / ll, ll + 4 * s.eps, VM_OPAQUE)) so = leavePt(s.Ps, s.ng, wq, s.eps); }   // 들어 올리는 길에 다른 면이 있으면 올리지 않는다
+        if (up) { v3 li = s.Ps - s.P; float ll = length(li); if (ll > 4 * s.eps) tr.stat(10); if (ll > 4 * s.eps && !tr.occluded(so, li / ll, ll + 4 * s.eps, VM_OPAQUE)) so = leavePt(s.Ps, s.ng, wq, s.eps); }   // 들어 올리는 길에 다른 면이 있으면 올리지 않는다
         v3 to; Hit th; v3 sd; float sl = aimLight(s.P, best, so, s.eps, sd); v3 T = !up && behindTie(S, tr, s, best.wi, to, th) ? V(0) : shadowT(S, tr, so, sd, sl, s.trans > 0 && !s.thin && up != s.entering);
         if (channel < 0 && lum(be.diff) > 0) { float q = lum(best.L) * fmax2(dot(best.wi, s.N), 0) * (best.pdf * wsum / (n * bt)); if (S.clampMax > 0) q = fmin2(q, S.clampMax * 20); if (q < 1e30f) { R.ch[AX_MISC].y += q; R.ch[AX_MISC].x += q * lum(T); } } // 그림자 채널
         if (maxc(T) > 0) { v3 k = thr * T * best.L * (best.pdf * wsum / (n * bt));
@@ -685,8 +686,19 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
 #undef ADD
 }
 
-HD void addId(uint2* sl, uint32_t id) {
-  for (int i = 0; i < 4; i++) { if (sl[i].x == id || sl[i].y == 0) { sl[i].x = id; sl[i].y = f2u(u2f(sl[i].y) + 1.f); return; } }
+// 물체·재질 ID도 출력 해상도로 모은다(작은 화소마다 두면 메모리가 네 배 든다). 이웃한 화소가 같은 칸에 함께 쓰므로 슈퍼샘플링할 때는 원자 연산을 쓴다
+HD void addId(const KFilm& F, uint2* b, uint32_t x, uint32_t y, uint32_t id) {
+  uint2* sl = b + ((size_t)(y / F.lgSS) * F.lgW + x / F.lgSS) * F.idN; uint32_t key = id + 1; if (!key) return; bool at = F.lgSS > 1;
+  for (int i = 0; i < F.idN; i++) {
+#ifdef __CUDACC__
+    uint32_t c = sl[i].x; if (!c) { if (at) { c = atomicCAS(&sl[i].x, 0u, key); if (!c) c = key; } else sl[i].x = c = key; }
+    if (c == key) { if (at) atomicAdd(&sl[i].y, 1u); else sl[i].y++; return; }
+#else
+    if (!at) { if (!sl[i].x) sl[i].x = key; if (sl[i].x == key) { sl[i].y++; return; } continue; }
+    auto& a = *reinterpret_cast<std::atomic<uint32_t>*>(&sl[i].x); uint32_t c = a.load(std::memory_order_relaxed); if (!c && a.compare_exchange_strong(c, key)) c = key;   /* 실패하면 c에 먼저 들어간 값이 온다 */
+    if (c == key) { reinterpret_cast<std::atomic<uint32_t>*>(&sl[i].y)->fetch_add(1, std::memory_order_relaxed); return; }
+#endif
+  }
 }
 HD void add4(float4* p, v3 c, float w) { p->x += c.x; p->y += c.y; p->z += c.z; p->w += w; }
 // 한 픽셀에 표본 n개를 누적한다
@@ -696,7 +708,7 @@ template <class Tr> HD void renderPixel(const KScene& S, const KFilm& F, Tr& tr,
     PathOut R; tracePath(S, F, tr, x, y, c0 + k, R); v3 t = V(0); for (int i = 0; i < CH_COUNT; i++) { t += R.ch[i]; addPl(F, x, y, i, R.ch[i]); } addPl(F, x, y, PL_DIFCOLOR, R.ch[AX_DIFCOL]); addPl(F, x, y, PL_SHADOW, V(R.ch[AX_MISC].x, R.ch[AX_MISC].y, 0));
     add4(F.beauty + pix, t, R.ch[AX_DEPTH].y);
     add4(F.albedo + pix, R.ch[AX_ALBEDO], 1); add4(F.normal + pix, R.ch[AX_NORMAL], 1); F.extra[pix].x += R.ch[AX_MISC].z; if (R.ch[AX_DEPTH].y > 0) { F.extra[pix].y += R.ch[AX_DEPTH].x; F.extra[pix].z += 1; }
-    if (F.idObj) addId(F.idObj + 4 * (size_t)pix, f2u(R.ch[AX_ID].x)); if (F.idMtl) addId(F.idMtl + 4 * (size_t)pix, f2u(R.ch[AX_ID].y));
+    if (F.idObj) addId(F, F.idObj, x, y, f2u(R.ch[AX_ID].x)); if (F.idMtl) addId(F, F.idMtl, x, y, f2u(R.ch[AX_ID].y));
     float l = lum(t) * S.cam.exposureMul; l = l / (1 + l); F.stat[pix].x += l; F.stat[pix].y += l * l;
   }
   F.count[pix] = c0 + n;

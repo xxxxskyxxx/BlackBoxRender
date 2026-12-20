@@ -444,6 +444,7 @@ static int uiMain(Tex& img, Tex& snap, uint64_t& snapId, std::vector<uint8_t>& c
 }
 
 int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR, int) {
+  { PROCESS_POWER_THROTTLING_STATE q{PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED, 0}; SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &q, sizeof q); }   // 렌더 중에 다른 창으로 옮겨 가도 Windows가 이 프로그램을 절전 코어로만 돌리지 않게 한다
   int ac = 0; LPWSTR* av = CommandLineToArgvW(GetCommandLineW(), &ac); std::wstring file; bool hidden = false; g_pipe = L"\\\\.\\pipe\\SkyGI_solo";
   for (int i = 1; i < ac; i++) { std::wstring a = av[i]; if (a == L"--parent" && i + 1 < ac) { DWORD pid = wcstoul(av[++i], nullptr, 10); wchar_t b[64]; swprintf_s(b, SGI_PIPE_FMT, pid); g_pipe = b; g_parent = OpenProcess(SYNCHRONIZE, FALSE, pid); hidden = true; } else if (a == L"--owner" && i + 1 < ac) { g_owner = (HWND)(uintptr_t)wcstoull(av[++i], nullptr, 10); if (!IsWindow(g_owner)) g_owner = nullptr; } else if (a == L"--ctl" && i + 1 < ac) { g_ctl = (HWND)(uintptr_t)wcstoull(av[++i], nullptr, 10); if (!IsWindow(g_ctl)) g_ctl = nullptr; } else if (a == L"--warm") { std::string n; CoInitializeEx(nullptr, COINIT_MULTITHREADED); g_eng.pick(0, n); try { sgWarmGpu(); } catch (...) {} TerminateProcess(GetCurrentProcess(), 0); } /* 설치할 때 GPU 커널을 미리 준비한다 */ else file = a; }
   HANDLE mx = CreateMutexW(nullptr, TRUE, (L"Local\\" + g_pipe.substr(9)).c_str()); if (GetLastError() == ERROR_ALREADY_EXISTS && g_parent) return 0; (void)mx;
@@ -456,7 +457,7 @@ int WINAPI wWinMain(HINSTANCE hi, HINSTANCE, LPWSTR, int) {
   if (g_parent) std::thread([] { WaitForSingleObject(g_parent, INFINITE); g_quit = true; g_cancel = true; g_cv.notify_all(); wake(); Sleep(1500); TerminateProcess(GetCurrentProcess(), 0); }).detach(); // 3ds Max가 꺼지면(멈춰서 꺼져도) 창도 닫는다
   BOOL dk = TRUE; DwmSetWindowAttribute(g_wnd, 20, &dk, sizeof dk);
   std::thread(pipeThread).detach(); std::thread(postThread).detach(); std::thread([] { std::string n; g_eng.pick(0, n); g_prevEng.pick(0, n); if (!n.empty()) notice(n); }).detach();
-  if (!mkDev(g_wnd)) { MessageBoxW(g_wnd, lang::tr(std::wstring(L"Cannot start Direct3D 11.")).c_str(), L"BLACK BOX RENDER", MB_ICONERROR); return 1; } if (!hidden) { ShowWindow(g_wnd, SW_SHOWDEFAULT); UpdateWindow(g_wnd); } if (C.onTop) SetWindowPos(g_wnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+  if (!mkDev(g_wnd)) { lang::box(g_wnd, L"Cannot start Direct3D 11.", L"BLACK BOX RENDER", MB_ICONERROR); return 1; } if (!hidden) { ShowWindow(g_wnd, SW_SHOWDEFAULT); UpdateWindow(g_wnd); } if (C.onTop) SetWindowPos(g_wnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
   IMGUI_CHECKVERSION(); ImGui::CreateContext(); ImGuiIO& io = ImGui::GetIO(); io.IniFilename = nullptr; io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; style(k); wchar_t wd[MAX_PATH]; GetWindowsDirectoryW(wd, MAX_PATH); std::string ft = w2u(std::wstring(wd) + L"\\Fonts\\malgun.ttf"); if (GetFileAttributesW(u2w(ft).c_str()) != INVALID_FILE_ATTRIBUTES) io.Fonts->AddFontFromFileTTF(ft.c_str(), 16.f); else io.Fonts->AddFontDefault();
   ImGui_ImplWin32_Init(g_wnd); ImGui_ImplDX11_Init(g_dev, g_ctx);
   if (upd::K.on) upd::check(); // 새 버전이 있는지 뒤에서 한 번 물어본다(update_ui.h)

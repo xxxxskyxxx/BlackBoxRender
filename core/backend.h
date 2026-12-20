@@ -12,7 +12,7 @@ struct Backend {
   virtual bool fetchPlanes(std::vector<float>& out) = 0;  // 채널 합계 전부. 출력 해상도 x 채널 수(planes) x 3
   virtual bool fetchLight(int g, std::vector<float>& out) = 0;  // 조명 그룹 하나의 합계. 출력 해상도 x 3
   virtual void fetchCount(std::vector<uint32_t>& out) = 0;
-  virtual void fetchIds(bool mtl, std::vector<uint2>& out) = 0; // 픽셀당 4칸
+  virtual void fetchIds(bool mtl, std::vector<uint2>& out) = 0; // 출력 화소당 idSlots(슈퍼샘플)칸: (id + 1, 표본 수)
   virtual void preview(std::vector<float4>& rgb, std::vector<float4>* alb, std::vector<float4>* nrm) = 0; // 출력 해상도로 평균
   // 마스크 레이어: 채널 최대 8개씩. 비트는 인스턴스와 재질이 든 레이어. 장면이 올라가 있어야 한다
   struct MaskJob { std::vector<uint32_t> inst, mtl; int n = 0, layer[MASK_CH] = {}, kind[MASK_CH] = {}, ss = 1, w = 0, h = 0; };
@@ -22,6 +22,8 @@ struct Backend {
   virtual void updateCamera(HScene& s) = 0;
   virtual std::string name() = 0;
   virtual bool isGpu() = 0;
+  virtual bool memInfo(size_t& free, size_t& total) { return false; }   // 그래픽카드 메모리(바이트). CPU는 false
+  virtual std::string stat() { return {}; }                       // 점검용: 표본 하나에 광선을 몇 번 쐈는지(SKYGI_STAT)
   static const int TILE = 8;
 };
 std::unique_ptr<Backend> makeCpuBackend();

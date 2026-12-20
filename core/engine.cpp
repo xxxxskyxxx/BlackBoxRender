@@ -19,6 +19,9 @@ static OIDNDevice oidnDev(bool gpu) {
   if (!tc) { tc = true; c = oidnNewDevice(OIDN_DEVICE_TYPE_CPU); if (c) oidnCommitDevice(c); }
   return c;
 }
+// 렌더를 시작할 때 남아 있던 그래픽카드 메모리(바이트). 디노이저가 이 안에서 돌게 한다. -1 = 모름
+static std::atomic<long long> g_gpuFree{-1};
+static bool gpuFits(size_t bytes) { long long fr = g_gpuFree.load(); return fr < 0 || fr >= (long long)bytes + (1152ll << 20); }   // 그림 버퍼(bytes)와 디노이저가 쓸 최소한의 자리가 있는가
 // aux: 0 색, 1 알베도 정리, 2 법선 정리
 static bool runOidn(OIDNDevice d, const float* col, float* out, const float* alb, const float* nrm, int w, int h, bool hdr, int aux, bool clean, std::string& err) {
   size_t n = (size_t)w * h * 12; OIDNBuffer bc = oidnNewBuffer(d, n), ba = nullptr, bn = nullptr;
@@ -31,6 +34,7 @@ static bool runOidn(OIDNDevice d, const float* col, float* out, const float* alb
   }
   oidnSetFilterImage(f, "output", bc, OIDN_FORMAT_FLOAT3, w, h, 0, 0, 0);
   if (aux == 0) { oidnSetFilterBool(f, "hdr", hdr); if (clean) oidnSetFilterBool(f, "cleanAux", true); }
+  if (long long fr = g_gpuFree.load(); fr >= 0 && oidnGetDeviceInt(d, "type") == OIDN_DEVICE_TYPE_CUDA) { long long a = (fr - (long long)n * (ba ? bn ? 3 : 2 : 1) - (768ll << 20)) / (1 << 20); if (a < 4096) oidnSetFilterInt(f, "maxMemoryMB", (int)std::max(384ll, a)); }   /* 그림 버퍼와 여유분을 뺀 만큼만 쓰게 한다(잰 결과 1 GB로 묶어도 시간은 같았다). 넉넉하면 디노이저에 맡긴다 */
   oidnCommitFilter(f); oidnExecuteFilter(f);
   const char* e = nullptr; bool ok = oidnGetDeviceError(d, &e) == OIDN_ERROR_NONE;
   if (ok) oidnReadBuffer(bc, 0, n, out); else err = e ? e : "Denoiser error";
@@ -38,15 +42,16 @@ static bool runOidn(OIDNDevice d, const float* col, float* out, const float* alb
   return ok;
 }
 bool denoise(Image3& c, const Image3* a, const Image3* n, bool hdr, bool gpu, std::string& err) {
-  for (int t = gpu ? 0 : 1; t < 2; t++) {
+  for (int t = gpu && gpuFits(c.d.size() * 4 * (a ? n ? 3 : 2 : 1)) ? 0 : 1; t < 2; t++) {
     OIDNDevice d = oidnDev(t == 0); if (!d) { err = "Cannot start the denoiser"; return false; }
     if (runOidn(d, c.d.data(), c.d.data(), a ? a->d.data() : nullptr, n ? n->d.data() : nullptr, c.w, c.h, hdr, 0, true, err)) return true;
+    if (t == 0) sgLog("GPU denoiser failed (%s). Denoising on the CPU, which is slower", err.c_str());
   }
   return false;
 }
 static void prefilter(Image3& a, int aux, bool gpu) {
   std::string e;
-  for (int t = gpu ? 0 : 1; t < 2; t++) { OIDNDevice d = oidnDev(t == 0); if (d && runOidn(d, a.d.data(), a.d.data(), nullptr, nullptr, a.w, a.h, false, aux, false, e)) return; }
+  for (int t = gpu && gpuFits(a.d.size() * 4) ? 0 : 1; t < 2; t++) { OIDNDevice d = oidnDev(t == 0); if (d && runOidn(d, a.d.data(), a.d.data(), nullptr, nullptr, a.w, a.h, false, aux, false, e)) return; }
 }
 
 // 반짝이 점만 제거: 둘레 24칸에서 세 번째로 밝은 값보다 훨씬 밝은 점을 그 값으로 낮춘다. 나머지 화소는 그대로 둔다
@@ -159,6 +164,7 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
     if (!ok) return false;
   }
   sgLog("Device: %s, meshes %zu, instances %zu, lights %zu, setup %.2f s", b->name().c_str(), s.meshes.size(), s.insts.size(), s.lights.size(), secs(t0));
+  g_gpuFree = -1; { size_t mf = 0, mt = 0; if (b->memInfo(mf, mt)) { g_gpuFree = (long long)mf; sgLog("GPU memory: %.1f GB free of %.1f GB", mf / 1073741824., mt / 1073741824.); if (mf < (size_t(1) << 30)) sgLog("GPU memory is almost full. If the render is slow, lower the resolution, turn off Supersampling or close other programs that use the graphics card"); } }
 
   const int W = s.k.W, H = s.k.H, ss = std::max(1, s.set.superSample), w = s.set.width, h = s.set.height, tw = (W + 7) / 8, th = (H + 7) / 8;
   std::vector<uint32_t> region, act; bool useList = false;
@@ -169,15 +175,16 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
   }
   int spp = 0, nextChk = 12, maxSpp = s.set.maxSpp > 0 ? s.set.maxSpp : 1 << 20; float noise = 100; double perSpp = 0, tPrev = -1e9;
   std::vector<float> te; std::vector<float4> pv, pa, pn; auto tr = Clock::now(); int dm = s.set.denoise; bool dnOn = dm != 0, ai = dm == 2;
+  double tm[8] = {}, pvCost = 0; int nPv = 0; bool pvDn = gpuFits((size_t)w * h * 36); if (!pvDn && ai && b->isGpu() && cb.preview && cb.denoisePreview) sgLog("GPU memory is low. The preview is shown without denoising");   // 어디에 시간이 들었는지: 0 계산, 1 노이즈 측정, 2 미리보기 내려받기, 3 미리보기 디노이즈, 4 미리보기 보여 주기, 5 층 모으기, 6 디노이즈, 7 채널
   while (spp < maxSpp) {
     if (stop()) { r.cancelled = true; break; }
     if (fin()) break;
     if (s.set.timeLimit > 0 && secs(tr) > s.set.timeLimit && spp >= 1) break;
     float frac = useList ? (float)act.size() / (tw * th) : 1; double tgt = b->isGpu() ? .12 : .4;
     int n = perSpp > 0 ? (int)std::max(1., std::min(64., tgt / std::max(perSpp * frac, 1e-6))) : 1; n = std::min({n, maxSpp - spp, std::max(1, nextChk - spp)});
-    auto a = Clock::now(); b->pass(useList ? &act : nullptr, n); double dt = secs(a) / n / std::max(frac, .01f); perSpp = perSpp > 0 ? perSpp * .5 + dt * .5 : dt; spp += n;
+    auto a = Clock::now(); b->pass(useList ? &act : nullptr, n); tm[0] += secs(a); double dt = secs(a) / n / std::max(frac, .01f); perSpp = perSpp > 0 ? perSpp * .5 + dt * .5 : dt; spp += n;
     if (spp >= nextChk) { // 노이즈 측정과 적응 표본
-      nextChk = spp + std::max(8, spp / 4); b->tileError(te); double e = 0; size_t c = 0; float lim = s.set.noiseLimit * .01f;
+      nextChk = spp + std::max(8, spp / 4); { auto c0 = Clock::now(); b->tileError(te); tm[1] += secs(c0); } double e = 0; size_t c = 0; float lim = s.set.noiseLimit * .01f;
       auto all = [&](auto f) { if (!region.empty()) for (auto t : region) f(t); else for (uint32_t t = 0; t < te.size(); t++) f(t); };
       all([&](uint32_t t) { e += te[t]; c++; }); noise = c ? (float)(e / c * 100) : 0;
       if (s.set.noiseLimit > 0 && noise <= s.set.noiseLimit * (spp >= 32 ? 1.f : .4f)) break; // 표본이 적을 때는 드문 밝은 점을 놓치므로 더 엄격하게 본다
@@ -191,21 +198,24 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
         act.swap(nw); useList = true;
       }
     }
-    if (cb.preview && secs(tr) - tPrev > cb.previewInterval) {
-      bool dp = ai && cb.denoisePreview && b->isGpu(); b->preview(pv, dp ? &pa : nullptr, dp ? &pn : nullptr);
+    if (cb.preview && secs(tr) - tPrev > std::max(cb.previewInterval, pvCost * 8)) {   // 미리보기에 드는 시간이 전체의 1/9을 넘지 않게 한다. 큰 그림은 내려받기와 디노이즈가 오래 걸린다
+      bool dp = ai && cb.denoisePreview && b->isGpu() && pvDn; auto p0 = Clock::now();
+      b->preview(pv, dp ? &pa : nullptr, dp ? &pn : nullptr); tm[2] += secs(p0); nPv++; auto p1 = Clock::now();
       if (dp) {
         Image3 c, A, N; auto cp = [&](Image3& o, const std::vector<float4>& v) { o.init(w, h); parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) { size_t p = (size_t)y * w + x; o.d[p * 3] = v[p].x; o.d[p * 3 + 1] = v[p].y; o.d[p * 3 + 2] = v[p].z; } }); };
         cp(c, pv); cp(A, pa); cp(N, pn); std::string e;
-        if (runOidn(oidnDev(true), c.d.data(), c.d.data(), A.d.data(), N.d.data(), w, h, true, 0, false, e)) { float k = s.set.denoiseAmount; for (size_t p = 0; p < pv.size(); p++) { pv[p].x = mix(pv[p].x, c.d[p * 3], k); pv[p].y = mix(pv[p].y, c.d[p * 3 + 1], k); pv[p].z = mix(pv[p].z, c.d[p * 3 + 2], k); } }
+        if (runOidn(oidnDev(true), c.d.data(), c.d.data(), A.d.data(), N.d.data(), w, h, true, 0, false, e)) { float k = s.set.denoiseAmount; parallelFor(h, 32, [&](int y) { for (size_t p = (size_t)y * w; p < (size_t)(y + 1) * w; p++) { pv[p].x = mix(pv[p].x, c.d[p * 3], k); pv[p].y = mix(pv[p].y, c.d[p * 3 + 1], k); pv[p].z = mix(pv[p].z, c.d[p * 3 + 2], k); } }); }
+        else { pvDn = false; sgLog("Preview denoise failed (%s). The preview is shown without denoising", e.c_str()); }
       }
-      cb.preview(w, h, pv); tPrev = secs(tr);
+      tm[3] += secs(p1); auto p2 = Clock::now(); cb.preview(w, h, pv); tm[4] += secs(p2); pvCost = secs(p0); tPrev = secs(tr);
     }
     float pg = (float)spp / maxSpp; if (s.set.timeLimit > 0) pg = std::max(pg, (float)(secs(tr) / s.set.timeLimit)); if (s.set.noiseLimit > 0 && noise < 99) pg = std::max(pg, (s.set.noiseLimit * s.set.noiseLimit) / (noise * noise));
     st(std::min(pg, .97f), spp, noise, "Rendering");
   }
   if (spp < 1) { err = "Canceled"; return false; }
-  double tRender = secs(tr); if (noise > 99) { b->tileError(te); double e = 0; for (float x : te) e += x; noise = te.empty() ? 0 : (float)(e / te.size() * 100); }
+  double tRender = secs(tr); auto f0 = Clock::now(); if (noise > 99) { b->tileError(te); double e = 0; for (float x : te) e += x; noise = te.empty() ? 0 : (float)(e / te.size() * 100); }
   st(.97f, spp, noise, dnOn ? "Denoising and preparing channels" : "Preparing channels");
+  if (ai && b->isGpu() && !gpuFits((size_t)W * H * 36)) sgLog("GPU memory is low. Denoising on the CPU, which is slower");
 
   // ---- 층 모으기
   bool g = b->isGpu(); std::vector<uint32_t> cnt; b->fetchCount(cnt); std::vector<float4> raw;
@@ -214,7 +224,7 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
     parallelFor(H, 16, [&](int y) { for (int x = 0; x < W; x++) { size_t p = (size_t)y * W + x; float k = cnt[p] ? 1.f / cnt[p] : 0; o.d[p * 3] = raw[p].x * k; o.d[p * 3 + 1] = raw[p].y * k; o.d[p * 3 + 2] = raw[p].z * k; if (aw) (*aw)[p] = raw[p].w * k; } });
     return true; };
   r.w = w; r.h = h; r.spp = spp; r.noise = noise; r.device = b->name(); r.exposureMul = s.cam.exposureMul; r.names = s.names; r.masks = s.masks; for (auto& m : s.mats) r.mtlName.push_back(m.name);
-  Image3 bt, al, nr; std::vector<float> aw; get(LY_BEAUTY, bt, &aw); get(LY_ALBEDO, al, nullptr); get(LY_NORMAL, nr, nullptr); bool sharp = s.set.sharpDownscale != 0;
+  Image3 bt, al, nr; std::vector<float> aw; get(LY_BEAUTY, bt, &aw); get(LY_ALBEDO, al, nullptr); get(LY_NORMAL, nr, nullptr); tm[5] = secs(f0); bool sharp = s.set.sharpDownscale != 0;
   auto ds = [&](const Image3& i, bool hdr, bool shp, Image3& o) { if (ss > 1) downscale(i, ss, shp, hdr, o, s.cam.exposureMul); else o = i; };
   Image3 fa, fn; if (ai) { fa = al; fn = nr; prefilter(fa, 1, g); prefilter(fn, 2, g); }
   auto dn = [&](Image3& i) { filterImg(i, dm, fa, fn, g); }; r.dnMode = dm; r.dnCh = dnOn && s.set.denoiseChannels;
@@ -222,6 +232,7 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
   if (dnOn) { dn(bt); ds(bt, true, sharp, r.beauty); } else if (s.set.mtlPreview) ds(bt, true, sharp, r.beauty); else r.beauty = r.noisy;
   { Image3 a, o; a.init(W, H); for (size_t p = 0; p < aw.size(); p++) a.d[p * 3] = a.d[p * 3 + 1] = a.d[p * 3 + 2] = aw[p]; ds(a, false, false, o); r.alpha.resize((size_t)w * h); for (size_t p = 0; p < r.alpha.size(); p++) r.alpha[p] = o.d[p * 3]; }
 
+  tm[6] = secs(f0) - tm[5];
   if (!s.set.mtlPreview && !s.set.interactive && !stop()) {
     static const char* ck[CH_COUNT][2] = {{"diffuse_direct", "Diffuse Direct"}, {"diffuse_gi", "Diffuse Indirect (GI)"}, {"specular", "Specular (Highlights)"}, {"reflection", "Reflection"}, {"refraction", "Refraction"}, {"translucency", "Translucency"}, {"sss", "Subsurface Scattering"}, {"emission", "Emission"}, {"background", "Background"}};
     // 채널과 조명별 합계는 출력 해상도로 모여 있다. 표본 수로 나눈다
@@ -255,18 +266,16 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
       if (s.set.elements & SGE_AO) { if (ai) { std::string er; Image3 c = a; if (denoise(c, &fa, &fn, false, g, er)) a = std::move(c); } Element e{"ao", "Ambient Occlusion", EK_DATA, {}}; ds(a, false, false, e.img); r.elems.push_back(std::move(e)); }
     }
     for (int m = 0; m < 2; m++) { // 물체·재질 ID를 덮은 비율과 함께 모은다(가장자리가 매끈한 마스크용)
-      std::vector<uint2> ids; if (!(s.set.elements & (m ? SGE_MTLID : SGE_OBJID))) continue; b->fetchIds(m == 1, ids); auto& o = m ? r.mtl : r.obj; o.resize((size_t)w * h);
+      std::vector<uint2> ids; if (!(s.set.elements & (m ? SGE_MTLID : SGE_OBJID))) continue; b->fetchIds(m == 1, ids); auto& o = m ? r.mtl : r.obj; o.resize((size_t)w * h); const int nI = idSlots(ss); if (ids.size() != (size_t)w * h * nI) continue;
       parallelFor(h, 8, [&](int y) { for (int x = 0; x < w; x++) {
-        uint32_t I[16]; float F[16]; int n = 0; float tot = 0;
-        for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) {
-          const uint2* q = &ids[((size_t)(y * ss + j) * W + x * ss + i) * 4]; float c = 0; for (int k = 0; k < 4; k++) c += u2f(q[k].y); if (c <= 0) continue;
-          for (int k = 0; k < 4; k++) { float f = u2f(q[k].y) / c; if (f <= 0) continue; tot += f; int z = 0; for (; z < n; z++) if (I[z] == q[k].x) break; if (z == n) { if (n == 16) continue; I[n] = q[k].x; F[n++] = 0; } F[z] += f; } }
-        IdPix P{}; for (int k = 0; k < 4 && k < n; k++) { int bst = k; for (int z = k + 1; z < n; z++) if (F[z] > F[bst]) bst = z; std::swap(I[k], I[bst]); std::swap(F[k], F[bst]); P.id[k] = I[k]; P.w[k] = tot > 0 ? F[k] / tot : 0; }
+        uint2 q[8]; memcpy(q, &ids[((size_t)y * w + x) * nI], nI * sizeof(uint2)); double tot = 0; for (int k = 0; k < nI; k++) tot += q[k].y;   // 칸마다 (id + 1, 표본 수). 많이 덮은 것부터 넷을 남긴다
+        IdPix P{}; for (int k = 0; k < 4 && tot > 0; k++) { int bst = k; for (int z = k + 1; z < nI; z++) if (q[z].y > q[bst].y) bst = z; std::swap(q[k], q[bst]); if (!q[k].y) break; P.id[k] = q[k].x - 1; P.w[k] = (float)(q[k].y / tot); }
         o[(size_t)y * w + x] = P; } });
     }
     for (auto& I : s.insts) r.objIds.push_back({I.nodeId + 1, I.objName});
   }
   r.seconds = secs(t0); st(1, spp, noise, "Done"); sgLog("Done: %d spp, noise %.1f%%, render %.2f s, total %.2f s", spp, noise, tRender, r.seconds);
+  tm[7] = secs(f0) - tm[5] - tm[6]; sgLog("Time: sampling %.2f s, noise checks %.2f s, previews %d (fetch %.2f s, denoise %.2f s, show %.2f s), other %.2f s, finish %.2f s (layers %.2f s, denoise %.2f s, channels %.2f s)", tm[0], tm[1], nPv, tm[2], tm[3], tm[4], tRender - tm[0] - tm[1] - tm[2] - tm[3] - tm[4], tm[5] + tm[6] + tm[7], tm[5], tm[6], tm[7]); { std::string q = b->stat(); if (!q.empty()) sgLog("Stat %s", q.c_str()); }
   return true;
 }
 
