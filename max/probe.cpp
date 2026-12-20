@@ -7,6 +7,7 @@
 #include <AssetManagement/AssetUser.h>
 #include <string>
 #include <set>
+#include "forestpb.h"
 HINSTANCE hInstance;
 static std::wstring fmt(const wchar_t* f, ...) { wchar_t b[2048]; va_list a; va_start(a, f); _vsnwprintf_s(b, _TRUNCATE, f, a); va_end(a); return b; }
 static void one(IParamBlock2* pb, ParamID id, int t, int i, std::wstring& o) {
@@ -31,15 +32,24 @@ static void dumpR(ReferenceTarget* r, std::wstring& o, int d, std::set<void*>& s
   for (int i = 0; i < r->NumRefs(); i++) {
     RefTargetHandle q = r->GetReference(i); if (!q) continue;
     if (q->ClassID() == Class_ID(PARAMETER_BLOCK2_CLASS_ID, 0)) {
-      auto pb = (IParamBlock2*)q; auto ds = pb->GetDesc(); o += in + fmt(L" PB ref%d id=%d n=%d desc=%s cd=%s\n", i, pb->ID(), pb->NumParams(), ds && ds->int_name ? ds->int_name.data() : L"-", ds && ds->cd ? ds->cd->ClassName() : L"-");
+      auto pb = (IParamBlock2*)q; auto ds = pb->GetDesc(); o += in + fmt(L" PB ref%d id=%d n=%d desc=%s cd=%s\n", i, pb->ID(), pb->NumParams(), ds && ds->int_name.Length() ? ds->int_name.data() : L"-", ds && ds->cd ? ds->cd->ClassName() : L"-");
       for (int k = 0; k < pb->NumParams(); k++) { ParamID id = pb->IndextoID(k); int t = pb->GetParameterType(id); o += in + fmt(L"  [%d] t%x ", id, t); if (ds) { auto pd = pb->GetParamDef(id); (void)pd; if (pd.int_name && pd.int_name[0]) { o += pd.int_name; o += L" "; } } o += L"= "; if (t & TYPE_TAB) { int n = pb->Count(id); o += fmt(L"#%d:", n); for (int j = 0; j < n && j < 12; j++) { one(pb, id, t, j, o); o += L","; } } else one(pb, id, t, 0, o); o += L"\n"; }
     } else o += in + fmt(L" ref%d sc=%x\n", i, (unsigned)q->SuperClassID());
   }
   for (int i = 0; i < r->NumRefs(); i++) { RefTargetHandle q = r->GetReference(i); if (!q) continue; if (q->ClassID() == Class_ID(PARAMETER_BLOCK2_CLASS_ID, 0)) { auto pb = (IParamBlock2*)q; for (int k = 0; k < pb->NumRefs(); k++) { RefTargetHandle z = pb->GetReference(k); if (z && (z->SuperClassID() == TEXMAP_CLASS_ID || z->SuperClassID() == MATERIAL_CLASS_ID)) dumpR((ReferenceTarget*)z, o, d + 1, seen); } } else if (q->SuperClassID() == TEXMAP_CLASS_ID || q->SuperClassID() == MATERIAL_CLASS_ID) dumpR((ReferenceTarget*)q, o, d + 1, seen); }
 }
-class ProbeIF : public FPStaticInterface { public: DECLARE_DESCRIPTOR(ProbeIF) enum { fnDump }; BEGIN_FUNCTION_MAP FN_1(fnDump, TYPE_STRING, dump, TYPE_REFTARG) END_FUNCTION_MAP
+// Forest Pack 물체인지, 그리고 변환이 쓰는 값이 번호로 읽히는지 적는다
+static std::wstring forestText(ReferenceTarget* r) {
+  if (!r) return L"none"; Object* o = (Object*)r; ForestPB p(r, 0); std::wstring s = fmt(L"class %08x:%08x super %x like %d gone %d blocks %d\n", r->ClassID().PartA(), r->ClassID().PartB(), (unsigned)r->SuperClassID(), (int)forestLike(o, 0), (int)forestGone(o, 0), (int)p.b.size());
+  auto nodes = [&](const wchar_t* t, int k, int id) { s += t; s += fmt(L" %d:", p.n(k, id)); for (int i = 0; i < p.n(k, id); i++) { INode* z = p.node(k, id, i); s += L" "; s += z ? z->GetName() : L"-"; } s += L"\n"; };
+  auto nums = [&](const wchar_t* t, int k, int id) { s += t; s += fmt(L" %d:", p.n(k, id)); for (int i = 0; i < p.n(k, id); i++) s += fmt(L" %g", p.F(k, id, -1, i)); s += L"\n"; };
+  nodes(L"sources", FB_GEOM, 5); nums(L"prob", FB_GEOM, 21); nums(L"scale", FB_GEOM, 26); nodes(L"surfaces", FB_SURF, 12); nodes(L"areas", FB_AREA, 17); nums(L"incexc", FB_AREA, 19); nums(L"artype", FB_AREA, 18); nodes(L"paths", FB_DIST, 29);
+  s += fmt(L"seed %d mode %d edit %d camlimit %d divers %d map %s px %dx%d units %g x %g lock %d thr %d coll %d radius %g\n", p.I(FB_GEN, 1), p.I(FB_DIST, 28), p.I(FB_EDIT, 0), p.I(FB_CAM, 1), p.I(FB_DIST, 17), p.S(FB_DIST, 25).c_str(), p.I(FB_DIST, 13), p.I(FB_DIST, 14), p.F(FB_DIST, 0), p.F(FB_DIST, 1), p.I(FB_DIST, 2), p.I(FB_DIST, 6), p.I(FB_DIST, 9), p.F(FB_DIST, 5));
+  s += fmt(L"rot %d z %g %g x %g %g y %g %g | scale %d x %g %g z %g %g lock %d | dir %g slope %d %g %g alt %d %g %g\n", p.I(FB_XF, 10), p.Deg(FB_XF, 2), p.Deg(FB_XF, 3), p.Deg(FB_XF, 15), p.Deg(FB_XF, 14), p.Deg(FB_XF, 17), p.Deg(FB_XF, 16), p.I(FB_XF, 11), p.F(FB_XF, 5), p.F(FB_XF, 4), p.F(FB_XF, 7), p.F(FB_XF, 6), p.I(FB_XF, 8), p.F(FB_SURF, 16), p.I(FB_SURF, 4), p.Deg(FB_SURF, 6), p.Deg(FB_SURF, 5), p.I(FB_SURF, 1), p.F(FB_SURF, 3), p.F(FB_SURF, 2)); return s; }
+class ProbeIF : public FPStaticInterface { public: DECLARE_DESCRIPTOR(ProbeIF) enum { fnDump, fnForest }; BEGIN_FUNCTION_MAP FN_1(fnDump, TYPE_STRING, dump, TYPE_REFTARG) FN_1(fnForest, TYPE_STRING, forest, TYPE_REFTARG) END_FUNCTION_MAP
+  const MCHAR* forest(ReferenceTarget* r) { s = forestText(r); return s.c_str(); }
   std::wstring s; const MCHAR* dump(ReferenceTarget* r) { s.clear(); std::set<void*> q; dumpR(r, s, 0, q); return s.c_str(); } };
-static ProbeIF probeIF(Interface_ID(0x5a1b33c1, 0x1234aa01), _T("SkyProbe"), 0, nullptr, FP_CORE, ProbeIF::fnDump, _T("dump"), 0, TYPE_STRING, 0, 1, _T("target"), 0, TYPE_REFTARG, p_end);
+static ProbeIF probeIF(Interface_ID(0x5a1b33c1, 0x1234aa01), _T("SkyProbe"), 0, nullptr, FP_CORE, ProbeIF::fnDump, _T("dump"), 0, TYPE_STRING, 0, 1, _T("target"), 0, TYPE_REFTARG, ProbeIF::fnForest, _T("forest"), 0, TYPE_STRING, 0, 1, _T("target"), 0, TYPE_REFTARG, p_end);
 class ProbeCD : public ClassDesc2 { public: int IsPublic() override { return 0; } void* Create(BOOL) override { return nullptr; } const TCHAR* ClassName() override { return _T("SkyProbeU"); } const TCHAR* NonLocalizedClassName() override { return _T("SkyProbeU"); } SClass_ID SuperClassID() override { return UTILITY_CLASS_ID; } Class_ID ClassID() override { return Class_ID(0x5a1b33c1, 0x77); } const TCHAR* Category() override { return _T(""); } };
 static ProbeCD pcd;
 BOOL WINAPI DllMain(HINSTANCE h, ULONG r, LPVOID) { if (r == DLL_PROCESS_ATTACH) { hInstance = h; MaxSDK::Util::UseLanguagePackLocale(); } return TRUE; }

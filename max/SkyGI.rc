@@ -1326,7 +1326,7 @@ BEGIN
   CONTROL "",1682,"CustEdit",WS_TABSTOP,44,29,42,10
   CONTROL "",1683,"SpinnerControl",0x0,86,29,7,10
 END
-2054 DIALOGEX 0,0,108,276
+2054 DIALOGEX 0,0,108,371
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
@@ -1343,164 +1343,245 @@ BEGIN
   CONTROL "Pick",1691,"CustButton",WS_TABSTOP,4,208,49,13
   CONTROL "Remove",1692,"CustButton",WS_TABSTOP,55,208,49,13
   CONTROL "Choose from List...",1693,"CustButton",WS_TABSTOP,4,224,100,14
-  LTEXT "Mix",-1,4,242,40,9
-  CONTROL "",1694,"CustEdit",WS_TABSTOP,44,241,60,10
-  LTEXT "Amounts in list order, for example 5, 2, 1. Empty: equal.",-1,4,254,100,18
+  LTEXT "Selected Amount",-1,4,242,56,9
+  CONTROL "",1694,"CustEdit",WS_TABSTOP,60,241,28,10
+  CONTROL "",1695,"SpinnerControl",0x0,88,241,7,10
+  LTEXT "Pick a line in the list, then set its amount. The list shows the shares in %.",-1,4,254,100,26
+  LTEXT "Mix",-1,4,283,40,9
+  CONTROL "",1696,"CustEdit",WS_TABSTOP,44,282,60,10
+  LTEXT "Amounts in list order, for example 5, 2, 1. Blank: equal.",-1,4,295,100,18
+  AUTOCHECKBOX "Add an empty slot",1697,4,315,100,10,WS_TABSTOP
+  LTEXT "Empty Amount",-1,4,329,48,9
+  CONTROL "",1698,"CustEdit",WS_TABSTOP,52,328,28,10
+  CONTROL "",1699,"SpinnerControl",0x0,80,328,7,10
+  LTEXT "Leaves places empty. With Groups on they gather into bare patches.",-1,4,341,100,26
 END
-2055 DIALOGEX 0,0,108,226
+2055 DIALOGEX 0,0,108,387
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Amount and Pattern",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  LTEXT "Pattern",-1,4,4,40,9
-  COMBOBOX 1695,44,3,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-  LTEXT "Placed: the saved places of a converted Forest Pack object.",-1,4,18,100,18
-  LTEXT "Amount By",-1,4,39,100,9
-  COMBOBOX 1696,4,49,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-  LTEXT "Number",-1,4,65,40,9
-  CONTROL "",1697,"CustEdit",WS_TABSTOP,44,64,34,10
-  CONTROL "",1698,"SpinnerControl",0x0,78,64,7,10
-  LTEXT "Per m²",-1,4,78,40,9
-  CONTROL "",1699,"CustEdit",WS_TABSTOP,44,77,28,10
-  CONTROL "",1700,"SpinnerControl",0x0,72,77,7,10
-  LTEXT "Row X",-1,4,91,40,9
-  CONTROL "",1701,"CustEdit",WS_TABSTOP,44,90,34,10
-  CONTROL "",1702,"SpinnerControl",0x0,78,90,7,10
-  LTEXT "Row Y",-1,4,104,40,9
-  CONTROL "",1703,"CustEdit",WS_TABSTOP,44,103,34,10
-  CONTROL "",1704,"SpinnerControl",0x0,78,103,7,10
-  LTEXT "Row Angle °",-1,4,117,40,9
-  CONTROL "",1705,"CustEdit",WS_TABSTOP,44,116,28,10
-  CONTROL "",1706,"SpinnerControl",0x0,72,116,7,10
-  LTEXT "Row Shift",-1,4,130,40,9
-  CONTROL "",1707,"CustEdit",WS_TABSTOP,44,129,28,10
-  CONTROL "",1708,"SpinnerControl",0x0,72,129,7,10
-  LTEXT "Scatter %",-1,4,143,40,9
-  CONTROL "",1709,"CustEdit",WS_TABSTOP,44,142,28,10
-  CONTROL "",1710,"SpinnerControl",0x0,72,142,7,10
-  AUTOCHECKBOX "No overlapping",1711,4,155,100,10,WS_TABSTOP
-  LTEXT "Spacing x",-1,4,169,40,9
-  CONTROL "",1712,"CustEdit",WS_TABSTOP,44,168,28,10
-  CONTROL "",1713,"SpinnerControl",0x0,72,168,7,10
-  LTEXT "Limit",-1,4,182,40,9
-  CONTROL "",1714,"CustEdit",WS_TABSTOP,44,181,38,10
-  CONTROL "",1715,"SpinnerControl",0x0,82,181,7,10
-  LTEXT "Seed",-1,4,195,40,9
-  CONTROL "",1716,"CustEdit",WS_TABSTOP,44,194,28,10
-  CONTROL "",1717,"SpinnerControl",0x0,72,194,7,10
-  CONTROL "New Arrangement",1718,"CustButton",WS_TABSTOP,4,207,100,14
+  CONTROL "",1700,"Static",SS_OWNERDRAW | SS_NOTIFY,4,3,100,50
+  LTEXT "Pattern",-1,4,57,37,9
+  COMBOBOX 1701,41,56,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  CONTROL "Choose by Picture...",1702,"CustButton",WS_TABSTOP,4,71,100,14
+  LTEXT "Placed: the saved places of a converted Forest Pack object.",-1,4,88,100,18
+  LTEXT "Amount By",-1,4,109,100,9
+  COMBOBOX 1703,4,119,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "Number",-1,4,135,40,9
+  CONTROL "",1704,"CustEdit",WS_TABSTOP,44,134,34,10
+  CONTROL "",1705,"SpinnerControl",0x0,78,134,7,10
+  LTEXT "Per m²",-1,4,148,40,9
+  CONTROL "",1706,"CustEdit",WS_TABSTOP,44,147,28,10
+  CONTROL "",1707,"SpinnerControl",0x0,72,147,7,10
+  LTEXT "Gap X",-1,4,161,40,9
+  CONTROL "",1708,"CustEdit",WS_TABSTOP,44,160,34,10
+  CONTROL "",1709,"SpinnerControl",0x0,78,160,7,10
+  LTEXT "Gap Y",-1,4,174,40,9
+  CONTROL "",1710,"CustEdit",WS_TABSTOP,44,173,34,10
+  CONTROL "",1711,"SpinnerControl",0x0,78,173,7,10
+  LTEXT "Angle °",-1,4,187,40,9
+  CONTROL "",1712,"CustEdit",WS_TABSTOP,44,186,28,10
+  CONTROL "",1713,"SpinnerControl",0x0,72,186,7,10
+  LTEXT "Row Shift",-1,4,200,40,9
+  CONTROL "",1714,"CustEdit",WS_TABSTOP,44,199,28,10
+  CONTROL "",1715,"SpinnerControl",0x0,72,199,7,10
+  LTEXT "Scatter %",-1,4,213,40,9
+  CONTROL "",1716,"CustEdit",WS_TABSTOP,44,212,28,10
+  CONTROL "",1717,"SpinnerControl",0x0,72,212,7,10
+  LTEXT "Pattern Shape",-1,4,226,46,9
+  CONTROL "",1718,"CustEdit",WS_TABSTOP,50,225,28,10
+  CONTROL "",1719,"SpinnerControl",0x0,78,225,7,10
+  LTEXT "Shape: the height of zigzags and waves, how uneven Irregular is, the size of clumps.",-1,4,238,100,35
+  AUTOCHECKBOX "No overlapping",1720,4,275,100,10,WS_TABSTOP
+  LTEXT "Spacing x",-1,4,289,40,9
+  CONTROL "",1721,"CustEdit",WS_TABSTOP,44,288,28,10
+  CONTROL "",1722,"SpinnerControl",0x0,72,288,7,10
+  LTEXT "Overlap %",-1,4,302,41,9
+  CONTROL "",1723,"CustEdit",WS_TABSTOP,45,301,28,10
+  CONTROL "",1724,"SpinnerControl",0x0,73,301,7,10
+  LTEXT "How far two objects may reach into each other. 0: they never touch.",-1,4,314,100,26
+  LTEXT "Limit",-1,4,343,40,9
+  CONTROL "",1725,"CustEdit",WS_TABSTOP,44,342,38,10
+  CONTROL "",1726,"SpinnerControl",0x0,82,342,7,10
+  LTEXT "Seed",-1,4,356,40,9
+  CONTROL "",1727,"CustEdit",WS_TABSTOP,44,355,28,10
+  CONTROL "",1728,"SpinnerControl",0x0,72,355,7,10
+  CONTROL "New Arrangement",1729,"CustButton",WS_TABSTOP,4,368,100,14
 END
-2056 DIALOGEX 0,0,108,90
+2056 DIALOGEX 0,0,108,204
+STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
+FONT 8,"MS Sans Serif",0,0,1
+BEGIN
+  CONTROL "Along Splines",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
+  LTEXT "For the pattern Along splines: objects in a line on these splines.",-1,4,3,100,26
+  LISTBOX 1730,4,31,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1731,"CustButton",WS_TABSTOP,4,91,49,13
+  CONTROL "Remove",1732,"CustButton",WS_TABSTOP,55,91,49,13
+  CONTROL "Choose from List...",1733,"CustButton",WS_TABSTOP,4,107,100,14
+  LTEXT "Spacing",-1,4,125,40,9
+  CONTROL "",1734,"CustEdit",WS_TABSTOP,44,124,34,10
+  CONTROL "",1735,"SpinnerControl",0x0,78,124,7,10
+  LTEXT "Side Offset",-1,4,138,46,9
+  CONTROL "",1736,"CustEdit",WS_TABSTOP,50,137,34,10
+  CONTROL "",1737,"SpinnerControl",0x0,84,137,7,10
+  LTEXT "Side Spread",-1,4,151,40,9
+  CONTROL "",1738,"CustEdit",WS_TABSTOP,44,150,34,10
+  CONTROL "",1739,"SpinnerControl",0x0,78,150,7,10
+  LTEXT "Direction",-1,4,164,100,9
+  COMBOBOX 1740,4,174,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  AUTOCHECKBOX "Drop onto the surfaces",1741,4,189,100,10,WS_TABSTOP
+END
+2057 DIALOGEX 0,0,108,192
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Groups",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Group by object",1719,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Group by object",1742,4,3,100,10,WS_TABSTOP
   LTEXT "Each object gathers in irregular patches.",-1,4,16,100,18
   LTEXT "Group Size",-1,4,37,40,9
-  CONTROL "",1720,"CustEdit",WS_TABSTOP,44,36,34,10
-  CONTROL "",1721,"SpinnerControl",0x0,78,36,7,10
+  CONTROL "",1743,"CustEdit",WS_TABSTOP,44,36,34,10
+  CONTROL "",1744,"SpinnerControl",0x0,78,36,7,10
   LTEXT "Uneven Edge",-1,4,50,42,9
-  CONTROL "",1722,"CustEdit",WS_TABSTOP,46,49,28,10
-  CONTROL "",1723,"SpinnerControl",0x0,74,49,7,10
+  CONTROL "",1745,"CustEdit",WS_TABSTOP,46,49,28,10
+  CONTROL "",1746,"SpinnerControl",0x0,74,49,7,10
   LTEXT "Blend",-1,4,63,40,9
-  CONTROL "",1724,"CustEdit",WS_TABSTOP,44,62,28,10
-  CONTROL "",1725,"SpinnerControl",0x0,72,62,7,10
+  CONTROL "",1747,"CustEdit",WS_TABSTOP,44,62,28,10
+  CONTROL "",1748,"SpinnerControl",0x0,72,62,7,10
   LTEXT "Empty %",-1,4,76,40,9
-  CONTROL "",1726,"CustEdit",WS_TABSTOP,44,75,28,10
-  CONTROL "",1727,"SpinnerControl",0x0,72,75,7,10
+  CONTROL "",1749,"CustEdit",WS_TABSTOP,44,75,28,10
+  CONTROL "",1750,"SpinnerControl",0x0,72,75,7,10
+  LTEXT "Group Shape",-1,4,89,42,9
+  COMBOBOX 1751,46,88,58,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "Noise Size",-1,4,104,40,9
+  CONTROL "",1752,"CustEdit",WS_TABSTOP,44,103,34,10
+  CONTROL "",1753,"SpinnerControl",0x0,78,103,7,10
+  LTEXT "Size of the bumps on the border. 0: same as Group Size.",-1,4,116,100,26
+  LTEXT "Soft Border",-1,4,145,46,9
+  CONTROL "",1754,"CustEdit",WS_TABSTOP,50,144,34,10
+  CONTROL "",1755,"SpinnerControl",0x0,84,144,7,10
+  LTEXT "Neighbors mix inside this distance from the border.",-1,4,157,100,18
+  LTEXT "Stripe °",-1,4,178,44,9
+  CONTROL "",1756,"CustEdit",WS_TABSTOP,48,177,28,10
+  CONTROL "",1757,"SpinnerControl",0x0,76,177,7,10
 END
-2057 DIALOGEX 0,0,108,79
+2058 DIALOGEX 0,0,108,79
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Cutting",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Cut at the surface edge",1728,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Cut at the surface edge",1758,4,3,100,10,WS_TABSTOP
   LTEXT "Cuts off the parts that stick out past the border of the surface or spline.",-1,4,16,100,26
-  AUTOCHECKBOX "Cut at the areas in Where",1729,4,44,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Cut at the areas in Where",1759,4,44,100,10,WS_TABSTOP
   LTEXT "Cuts at the closed splines and objects of Where too.",-1,4,57,100,18
 END
-2058 DIALOGEX 0,0,108,185
+2059 DIALOGEX 0,0,108,237
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Variation",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Size Min",-1,4,4,40,9
-  CONTROL "",1730,"CustEdit",WS_TABSTOP,44,3,28,10
-  CONTROL "",1731,"SpinnerControl",0x0,72,3,7,10
+  CONTROL "",1760,"CustEdit",WS_TABSTOP,44,3,28,10
+  CONTROL "",1761,"SpinnerControl",0x0,72,3,7,10
   LTEXT "Size Max",-1,4,17,40,9
-  CONTROL "",1732,"CustEdit",WS_TABSTOP,44,16,28,10
-  CONTROL "",1733,"SpinnerControl",0x0,72,16,7,10
+  CONTROL "",1762,"CustEdit",WS_TABSTOP,44,16,28,10
+  CONTROL "",1763,"SpinnerControl",0x0,72,16,7,10
   LTEXT "Turn ° ±",-1,4,30,40,9
-  CONTROL "",1734,"CustEdit",WS_TABSTOP,44,29,28,10
-  CONTROL "",1735,"SpinnerControl",0x0,72,29,7,10
-  LTEXT "Tilt ° ±",-1,4,43,40,9
-  CONTROL "",1736,"CustEdit",WS_TABSTOP,44,42,28,10
-  CONTROL "",1737,"SpinnerControl",0x0,72,42,7,10
-  LTEXT "Follow Slope",-1,4,56,42,9
-  CONTROL "",1738,"CustEdit",WS_TABSTOP,46,55,28,10
-  CONTROL "",1739,"SpinnerControl",0x0,74,55,7,10
-  LTEXT "Base",-1,4,69,37,9
-  COMBOBOX 1740,41,68,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-  LTEXT "Raise",-1,4,84,40,9
-  CONTROL "",1741,"CustEdit",WS_TABSTOP,44,83,34,10
-  CONTROL "",1742,"SpinnerControl",0x0,78,83,7,10
-  LTEXT "Stretch Min",-1,4,97,41,9
-  CONTROL "",1743,"CustEdit",WS_TABSTOP,45,96,28,10
-  CONTROL "",1744,"SpinnerControl",0x0,73,96,7,10
-  LTEXT "Stretch Max",-1,4,110,41,9
-  CONTROL "",1745,"CustEdit",WS_TABSTOP,45,109,28,10
-  CONTROL "",1746,"SpinnerControl",0x0,73,109,7,10
-  LTEXT "Stretch changes the height only.",-1,4,122,100,18
-  LTEXT "Sizes",-1,4,143,40,9
-  CONTROL "",1747,"CustEdit",WS_TABSTOP,44,142,60,10
-  LTEXT "A size for each object in list order, for example 1, 2, 0.5. Empty: 1.",-1,4,155,100,26
+  CONTROL "",1764,"CustEdit",WS_TABSTOP,44,29,28,10
+  CONTROL "",1765,"SpinnerControl",0x0,72,29,7,10
+  LTEXT "Turn By",-1,4,43,100,9
+  COMBOBOX 1766,4,53,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "Step °",-1,4,69,40,9
+  CONTROL "",1767,"CustEdit",WS_TABSTOP,44,68,28,10
+  CONTROL "",1768,"SpinnerControl",0x0,72,68,7,10
+  LTEXT "Angles °",-1,4,82,40,9
+  CONTROL "",1769,"CustEdit",WS_TABSTOP,44,81,60,10
+  LTEXT "Tilt ° ±",-1,4,95,40,9
+  CONTROL "",1770,"CustEdit",WS_TABSTOP,44,94,28,10
+  CONTROL "",1771,"SpinnerControl",0x0,72,94,7,10
+  LTEXT "Follow Slope",-1,4,108,42,9
+  CONTROL "",1772,"CustEdit",WS_TABSTOP,46,107,28,10
+  CONTROL "",1773,"SpinnerControl",0x0,74,107,7,10
+  LTEXT "Base",-1,4,121,37,9
+  COMBOBOX 1774,41,120,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "Raise",-1,4,136,40,9
+  CONTROL "",1775,"CustEdit",WS_TABSTOP,44,135,34,10
+  CONTROL "",1776,"SpinnerControl",0x0,78,135,7,10
+  LTEXT "Stretch Min",-1,4,149,41,9
+  CONTROL "",1777,"CustEdit",WS_TABSTOP,45,148,28,10
+  CONTROL "",1778,"SpinnerControl",0x0,73,148,7,10
+  LTEXT "Stretch Max",-1,4,162,41,9
+  CONTROL "",1779,"CustEdit",WS_TABSTOP,45,161,28,10
+  CONTROL "",1780,"SpinnerControl",0x0,73,161,7,10
+  LTEXT "Stretch changes the height only.",-1,4,174,100,18
+  LTEXT "Sizes",-1,4,195,40,9
+  CONTROL "",1781,"CustEdit",WS_TABSTOP,44,194,60,10
+  LTEXT "A size for each object in list order, for example 1, 2, 0.5. Empty: 1.",-1,4,207,100,26
 END
-2059 DIALOGEX 0,0,108,308
+2060 DIALOGEX 0,0,108,308
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Where",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Slope Max °",-1,4,4,40,9
-  CONTROL "",1748,"CustEdit",WS_TABSTOP,44,3,28,10
-  CONTROL "",1749,"SpinnerControl",0x0,72,3,7,10
+  CONTROL "",1782,"CustEdit",WS_TABSTOP,44,3,28,10
+  CONTROL "",1783,"SpinnerControl",0x0,72,3,7,10
   LTEXT "Slope Min °",-1,4,17,40,9
-  CONTROL "",1750,"CustEdit",WS_TABSTOP,44,16,28,10
-  CONTROL "",1751,"SpinnerControl",0x0,72,16,7,10
-  AUTOCHECKBOX "Limit the height",1752,4,29,100,10,WS_TABSTOP
+  CONTROL "",1784,"CustEdit",WS_TABSTOP,44,16,28,10
+  CONTROL "",1785,"SpinnerControl",0x0,72,16,7,10
+  AUTOCHECKBOX "Limit the height",1786,4,29,100,10,WS_TABSTOP
   LTEXT "Lowest",-1,4,43,41,9
-  CONTROL "",1753,"CustEdit",WS_TABSTOP,45,42,34,10
-  CONTROL "",1754,"SpinnerControl",0x0,79,42,7,10
+  CONTROL "",1787,"CustEdit",WS_TABSTOP,45,42,34,10
+  CONTROL "",1788,"SpinnerControl",0x0,79,42,7,10
   LTEXT "Highest",-1,4,56,41,9
-  CONTROL "",1755,"CustEdit",WS_TABSTOP,45,55,34,10
-  CONTROL "",1756,"SpinnerControl",0x0,79,55,7,10
+  CONTROL "",1789,"CustEdit",WS_TABSTOP,45,55,34,10
+  CONTROL "",1790,"SpinnerControl",0x0,79,55,7,10
   LTEXT "Density Map",-1,4,69,40,9
-  CONTROL "None",1757,"CustButton",WS_TABSTOP,46,68,58,11
+  CONTROL "None",1791,"CustButton",WS_TABSTOP,46,68,58,11
   LTEXT "White: many, black: none. Map channel 1.",-1,4,81,100,18
   LTEXT "Only inside these splines or objects",-1,4,101,100,18
-  LISTBOX 1758,4,121,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-  CONTROL "Pick",1759,"CustButton",WS_TABSTOP,4,181,49,13
-  CONTROL "Remove",1760,"CustButton",WS_TABSTOP,55,181,49,13
+  LISTBOX 1792,4,121,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1793,"CustButton",WS_TABSTOP,4,181,49,13
+  CONTROL "Remove",1794,"CustButton",WS_TABSTOP,55,181,49,13
   LTEXT "Keep away from these splines or objects",-1,4,197,100,18
-  LISTBOX 1761,4,217,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-  CONTROL "Pick",1762,"CustButton",WS_TABSTOP,4,277,49,13
-  CONTROL "Remove",1763,"CustButton",WS_TABSTOP,55,277,49,13
+  LISTBOX 1795,4,217,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1796,"CustButton",WS_TABSTOP,4,277,49,13
+  CONTROL "Remove",1797,"CustButton",WS_TABSTOP,55,277,49,13
   LTEXT "Margin",-1,4,294,40,9
-  CONTROL "",1764,"CustEdit",WS_TABSTOP,44,293,34,10
-  CONTROL "",1765,"SpinnerControl",0x0,78,293,7,10
+  CONTROL "",1798,"CustEdit",WS_TABSTOP,44,293,34,10
+  CONTROL "",1799,"SpinnerControl",0x0,78,293,7,10
 END
-2060 DIALOGEX 0,0,108,78
+2061 DIALOGEX 0,0,108,111
+STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
+FONT 8,"MS Sans Serif",0,0,1
+BEGIN
+  CONTROL "Near the Edges",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
+  AUTOCHECKBOX "Change near the edges",1800,4,3,100,10,WS_TABSTOP
+  LTEXT "Edges Of",-1,4,17,100,9
+  COMBOBOX 1801,4,27,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "Distance",-1,4,43,40,9
+  CONTROL "",1802,"CustEdit",WS_TABSTOP,44,42,34,10
+  CONTROL "",1803,"SpinnerControl",0x0,78,42,7,10
+  LTEXT "Size x",-1,4,56,40,9
+  CONTROL "",1804,"CustEdit",WS_TABSTOP,44,55,28,10
+  CONTROL "",1805,"SpinnerControl",0x0,72,55,7,10
+  LTEXT "Amount %",-1,4,69,40,9
+  CONTROL "",1806,"CustEdit",WS_TABSTOP,44,68,28,10
+  CONTROL "",1807,"SpinnerControl",0x0,72,68,7,10
+  LTEXT "Size and amount right at the edge. Both return to normal at the distance.",-1,4,81,100,26
+END
+2062 DIALOGEX 0,0,108,78
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Viewport and Objects",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Show As",-1,4,4,40,9
-  COMBOBOX 1766,44,3,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1808,44,3,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Show Max",-1,4,19,40,9
-  CONTROL "",1767,"CustEdit",WS_TABSTOP,44,18,28,10
-  CONTROL "",1768,"SpinnerControl",0x0,72,18,7,10
+  CONTROL "",1809,"CustEdit",WS_TABSTOP,44,18,28,10
+  CONTROL "",1810,"SpinnerControl",0x0,72,18,7,10
   LTEXT "Full: the real shapes. Lower Show Max if the view gets slow.",-1,4,31,100,26
-  CONTROL "Make Real Objects",1769,"CustButton",WS_TABSTOP,4,59,100,14
+  CONTROL "Make Real Objects",1811,"CustButton",WS_TABSTOP,4,59,100,14
 END
 STRINGTABLE
 BEGIN
@@ -1906,56 +1987,101 @@ BEGIN
   499 "Clipping"
   500 "BlackBoxScatter"
   501 "Mix"
-  502 "Pattern"
-  503 "Rows"
-  504 "Placed"
-  505 "Amount By"
-  506 "Total number"
-  507 "Per square meter"
-  508 "Number"
-  509 "Per m²"
-  510 "Row X"
-  511 "Row Y"
-  512 "Row Angle °"
-  513 "Scatter %"
-  514 "No overlapping"
-  515 "Spacing x"
-  516 "Limit"
-  517 "Amount and Pattern"
-  518 "Group by object"
-  519 "Group Size"
-  520 "Uneven Edge"
-  521 "Blend"
-  522 "Empty %"
-  523 "Groups"
-  524 "Cut at the surface edge"
-  525 "Cut at the areas in Where"
-  526 "Cutting"
-  527 "Size Min"
-  528 "Size Max"
-  529 "Turn ° ±"
-  530 "Tilt ° ±"
-  531 "Follow Slope"
-  532 "Base"
-  533 "Bottom center"
-  534 "Pivot"
-  535 "Raise"
-  536 "Stretch Min"
-  537 "Stretch Max"
-  538 "Sizes"
-  539 "Variation"
-  540 "Slope Max °"
-  541 "Slope Min °"
-  542 "Limit the height"
-  543 "Lowest"
-  544 "Highest"
-  545 "Density Map"
-  546 "Margin"
-  547 "Show As"
-  548 "Nothing"
-  549 "Boxes"
-  550 "Crosses"
-  551 "Full"
-  552 "Show Max"
-  553 "Viewport and Objects"
+  502 "Add an empty slot"
+  503 "Empty Amount"
+  504 "Pattern"
+  505 "Rows"
+  506 "Placed"
+  507 "Grid"
+  508 "Staggered"
+  509 "Zigzag"
+  510 "Hexagons"
+  511 "Honeycomb"
+  512 "Irregular"
+  513 "Clumps"
+  514 "Rings"
+  515 "Spiral"
+  516 "Waves"
+  517 "Along splines"
+  518 "Amount By"
+  519 "Total number"
+  520 "Per square meter"
+  521 "Number"
+  522 "Per m²"
+  523 "Gap X"
+  524 "Gap Y"
+  525 "Angle °"
+  526 "Scatter %"
+  527 "Pattern Shape"
+  528 "No overlapping"
+  529 "Spacing x"
+  530 "Overlap %"
+  531 "Limit"
+  532 "Amount and Pattern"
+  533 "Along Splines"
+  534 "Path Step"
+  535 "Side Offset"
+  536 "Side Spread"
+  537 "Direction"
+  538 "Follow the spline"
+  539 "Keep as it is"
+  540 "Turn as in Variation"
+  541 "Drop onto the surfaces"
+  542 "Group by object"
+  543 "Group Size"
+  544 "Uneven Edge"
+  545 "Blend"
+  546 "Empty %"
+  547 "Group Shape"
+  548 "Patches"
+  549 "Clouds"
+  550 "Stripes"
+  551 "Noise Size"
+  552 "Soft Border"
+  553 "Stripe °"
+  554 "Groups"
+  555 "Cut at the surface edge"
+  556 "Cut at the areas in Where"
+  557 "Cutting"
+  558 "Size Min"
+  559 "Size Max"
+  560 "Turn ° ±"
+  561 "Turn By"
+  562 "Any angle"
+  563 "Steps"
+  564 "Listed angles"
+  565 "Step °"
+  566 "Angles °"
+  567 "Tilt ° ±"
+  568 "Follow Slope"
+  569 "Base"
+  570 "Bottom center"
+  571 "Pivot"
+  572 "Raise"
+  573 "Stretch Min"
+  574 "Stretch Max"
+  575 "Sizes"
+  576 "Variation"
+  577 "Slope Max °"
+  578 "Slope Min °"
+  579 "Limit the height"
+  580 "Lowest"
+  581 "Highest"
+  582 "Density Map"
+  583 "Margin"
+  584 "Change near the edges"
+  585 "Edges Of"
+  586 "Surface and areas"
+  587 "Surface only"
+  588 "Areas only"
+  589 "Size x"
+  590 "Amount %"
+  591 "Near the Edges"
+  592 "Show As"
+  593 "Nothing"
+  594 "Boxes"
+  595 "Crosses"
+  596 "Full"
+  597 "Show Max"
+  598 "Viewport and Objects"
 END

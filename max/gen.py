@@ -44,15 +44,20 @@ AT = lambda n: ('at', n)   # 다음 줄부터 값 번호를 n으로 매긴다. N
 BTN = lambda key, label: ('btn', key, label)
 CMB = lambda key, label: ('cmb', key, label)
 BTNS = lambda *kl: ('btns', kl)   # 한 줄에 단추 여러 개
+SPIN = lambda key, label: ('spin', key, label)   # 값에 묶이지 않은 숫자 칸. 코드가 직접 읽고 쓴다
+PIC = lambda key, h: ('pic', key, h)   # 코드가 직접 그리는 그림 칸. 누르면 단추처럼 알려 준다
 HID = lambda *p: ('hid', '', p)
 
 def f(x): s = repr(float(x)); return s + 'f' if 'e' in s or '.' in s else s + '.0f'
+# 스캐터: 나중에 더한 묶음(PATH, EDGE)은 바로 앞 묶음과 같은 순서 값을 쓴다. 3ds Max가 예전 묶음의 순서 값(4001~4006)을 제목으로 기억하고 있어서,
+# 새 값을 주면 새 묶음이 맨 위로 올라간다. 값이 같으면 넣은 차례대로 놓인다
+CAT = {('CT', 'MAIN'): 0, ('CT', 'AMOUNT'): 1, ('CT', 'PATH'): 1, ('CT', 'GROUP'): 2, ('CT', 'CUT'): 3, ('CT', 'VARY'): 4, ('CT', 'WHERE'): 5, ('CT', 'EDGE'): 5, ('CT', 'SHOW'): 6}
 def build(blk, refs, width, rolls, nid0=0):
     """refs: {'T': 시작 참조번호, 'M': ..., 'PB': 블록 참조번호}. 반환: C++ 조각"""
-    cat = blk in ('SL', 'SU')   # 묶음 순서를 정해 둔다. 3ds Max는 순서를 제목으로 기억하므로 순서를 바꿀 때는 제목도 새로 짓는다
+    cat = blk in ('SL', 'SU', 'CT')   # 묶음 순서를 정해 둔다. 3ds Max는 순서를 제목으로 기억하므로 순서를 바꿀 때는 제목도 새로 짓는다
     out = []; enum = []; pid = nid0; tex = []; mtl = []
     out_maps = []
-    used = set(); names = {p.name.lower() for roll in rolls for row in roll[3] if row[0] not in ('at', 'text', 'btn', 'btns', 'cmb', 'list') for p in row[2]}
+    used = set(); names = {p.name.lower() for roll in rolls for row in roll[3] if row[0] not in ('at', 'text', 'btn', 'btns', 'cmb', 'list', 'pic', 'spin') for p in row[2]}
     def local(label, p): # MAXScript는 화면 이름으로도 속성을 찾는다. 다른 값의 이름과 겹치면 자기 이름을 풀어 쓴다(normalAmount -> Normal Amount)
         t = label or p.ui or p.name; k = t.replace(' ', '').lower()
         return t if k == p.name.lower() or k not in names else re.sub(r'(?<!^)(?=[A-Z])', ' ', p.name[0].upper() + p.name[1:])
@@ -84,14 +89,19 @@ def build(blk, refs, width, rolls, nid0=0):
                 ctl.append(f'LTEXT "{q(row[1])}",-1,4,{y},{width-8},{hh}'); y += hh + 2; continue
             if row[0] == 'btn':
                 i = nid(); ids.append((f'IDC_{blk}_{row[1]}', i)); ctl.append(f'CONTROL "{q(row[2])}",{i},"CustButton",WS_TABSTOP,4,{y},{width-8},14'); y += 17; continue
+            if row[0] == 'pic':
+                i = nid(); ids.append((f'IDC_{blk}_{row[1]}', i)); ctl.append(f'CONTROL "",{i},"Static",SS_OWNERDRAW | SS_NOTIFY,4,{y},{width-8},{row[2]}'); y += row[2] + 3; continue
             if row[0] == 'btns':
                 n = len(row[1]); bw = (width - 8 - 3 * (n - 1)) // n
                 for k, (kk, lb) in enumerate(row[1]): i = nid(); ids.append((f'IDC_{blk}_{kk}', i)); ctl.append(f'CONTROL "{q(lb)}",{i},"CustButton",WS_TABSTOP,{4 + k * (bw + 3)},{y},{bw},14')
                 y += 17; continue
             if row[0] == 'cmb':
                 i = nid(); ids.append((f'IDC_{blk}_{row[1]}', i)); lr = fit(row[2], right - lw - 4 - 44); ctl.append(f'LTEXT "{q(row[2])}",-1,4,{y+2},{lr},9'); ctl.append(f'COMBOBOX {i},{lr+4},{y},{right-lr-4},300,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP'); y += 16; continue
+            if row[0] == 'spin':
+                e, sp = nid(), nid(); ids.append((f'IDC_{blk}_{row[1]}_E', e)); ids.append((f'IDC_{blk}_{row[1]}_S', sp)); lr = fit(row[2], right - lw - 4 - 40)
+                ctl.append(f'LTEXT "{q(row[2])}",-1,4,{y+1},{lr},9'); ctl.append(f'CONTROL "",{e},"CustEdit",WS_TABSTOP,{lr+4},{y},28,10'); ctl.append(f'CONTROL "",{sp},"SpinnerControl",0x0,{lr+32},{y},7,10'); y += 13; continue
             if row[0] == 'list': # 물체 목록: 화면에서 찍어 넣고, 고른 줄을 뺀다
-                p = row[1]; a, b, c = nid(), nid(), nid(); en = f'{blk}_{p.name}'; enum.append((en, pid)); hw = (width - 10) // 2
+                p = row[1]; a, b, c = nid(), nid(), nid(); en = f'{blk}_{p.name}'; enum.append((en, pid)); hw = (width - 10) // 2; ids.append((f'IDC_{blk}_{p.name.upper()}_LB', a))
                 ctl.append(f'LISTBOX {a},4,{y},{width-8},58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP'); y += 60; ctl.append(f'CONTROL "{row[2]}",{b},"CustButton",WS_TABSTOP,4,{y},{hw},13'); ctl.append(f'CONTROL "{row[3]}",{c},"CustButton",WS_TABSTOP,{6+hw},{y},{hw},13'); y += 16
                 out.append(f'  {en}, _T("{p.name}"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, {sid(title)}, p_ui, {mi}, TYPE_NODELISTBOX, {a}, {b}, 0, {c}, ' + ('p_sclassID, GEOMOBJECT_CLASS_ID, p_accessor, &lightAcc' if len(row) < 5 else (row[5] if len(row) > 5 else '') + f'p_accessor, &{row[4]}') + ', p_end,'); pid += 1; continue
             label, ps = row[1], row[2]; x = 4; hid = row[0] == 'hid'
@@ -145,7 +155,7 @@ def build(blk, refs, width, rolls, nid0=0):
                 out.append(', '.join(o) + ', p_end,'); pid += 1
             if not hid: y += h
         if len(roll) > 5: pid = keep
-        dlgs.append((dlg, width, y + 2, ctl, title)); out_maps.append(f'  {mi}, {dlg}, {sid(title)}, 0, {flags}, {proc}, ' + (f'{4000 + mi},' if cat else '')); ids.append((f'IDD_{blk}_{key}', dlg)); ids.append((f'IDS_{blk}_{key}', sid(title)))
+        dlgs.append((dlg, width, y + 2, ctl, title)); out_maps.append(f'  {mi}, {dlg}, {sid(title)}, 0, {flags}, {proc}, ' + (f'{4000 + CAT.get((blk, key), mi)},' if cat else '')); ids.append((f'IDD_{blk}_{key}', dlg)); ids.append((f'IDS_{blk}_{key}', sid(title)))
     h = [f'enum {{ ' + ', '.join(f'{a} = {b}' for a, b in enum) + ' };', f'enum {{ {blk}_NTEX = {len(tex)}, {blk}_NMTL = {len(mtl)}, {blk}_NPAR = {pid} }};']
     h.append(f'#define {blk}_BLOCK(desc, extra) static ParamBlockDesc2 blk{blk}(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + {"P_HASCATEGORY + " if cat else ""}extra, {refs["PB"]}, {len(rolls)}, \\\n' + ' \\\n'.join(out_maps + out) + ' \\\n  p_end)')
     return '\n'.join(h)
@@ -343,18 +353,25 @@ cam = build('CA', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('Clipping', 'CLIP', CL, [R('', B('clip', False, 'Cut near and far')), R('Near', W('nearClip', 1)), R('Far', W('farClip', 100000))], 'nullptr')])
 scat = build('CT', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('BlackBoxScatter', 'MAIN', '0', [R('', B('enabled', True, 'On')), BTN('INFO', ''), TXT('1. Surfaces to cover'), ('list', NT('surfaces'), 'Pick', 'Remove', 'scatAcc'), BTN('SURFLIST', 'Choose from List...'),
-  TXT('2. Objects to scatter'), ('list', NT('sources'), 'Pick', 'Remove', 'scatAcc'), BTN('SRCLIST', 'Choose from List...'), R('Mix', S('ratios')), TXT('Amounts in list order, for example 5, 2, 1. Empty: equal.', 18)], '&scatProc'),
- ('Amount and Pattern', 'AMOUNT', '0', [R('Pattern', L('pattern', 0, 'Random', 'Rows', 'Placed')), TXT('Placed: the saved places of a converted Forest Pack object.', 18), R('Amount By', L('countMode', 0, 'Total number', 'Per square meter')), R('Number', I('count', 500, 0, 5000000)), R('Per m²', FS('density', 1, 0, 1e6, .1)),
-  R('Row X', W('rowX', 100, .001)), R('Row Y', W('rowY', 100, .001)), R('Row Angle °', FS('rowAngle', 0, -360, 360, 1)), R('Row Shift', FS('rowShift', 0)), R('Scatter %', FS('rowJitter', 0, 0, 100, 1)),
-  R('', B('noOverlap', False, 'No overlapping')), R('Spacing x', FS('spacing', 1, .01, 100, .05)), R('Limit', I('maxCount', 1000000, 1, 10000000)), R('Seed', I('seed', 1, 0, 999999)), BTN('SEED', 'New Arrangement')], '&scatProc'),
- ('Groups', 'GROUP', '0', [R('', B('groupOn', False, 'Group by object')), TXT('Each object gathers in irregular patches.', 10), R('Group Size', W('groupSize', 300, .001)), R('Uneven Edge', FS('groupEdge', .6, 0, 1, .05)), R('Blend', FS('groupMix', .1, 0, 1, .05)), R('Empty %', FS('groupEmpty', 0, 0, 95, 5))], '&scatProc', 110),
+  TXT('2. Objects to scatter'), ('list', NT('sources'), 'Pick', 'Remove', 'scatAcc'), BTN('SRCLIST', 'Choose from List...'), SPIN('SRCAMT', 'Selected Amount'), TXT('Pick a line in the list, then set its amount. The list shows the shares in %.', 18), R('Mix', S('ratios')), TXT('Amounts in list order, for example 5, 2, 1. Blank: equal.', 18),
+  AT(200), R('', B('emptyOn', False, 'Add an empty slot')), R('Empty Amount', FS('emptyAmount', 1, 0, 1e6, .1)), TXT('Leaves places empty. With Groups on they gather into bare patches.', 18), AT(None)], '&scatProc'),
+ ('Amount and Pattern', 'AMOUNT', '0', [PIC('PATPIC', 50), R('Pattern', L('pattern', 0, 'Random', 'Rows', 'Placed', 'Grid', 'Staggered', 'Zigzag', 'Hexagons', 'Honeycomb', 'Irregular', 'Clumps', 'Rings', 'Spiral', 'Waves', 'Along splines')), BTN('PATPICK', 'Choose by Picture...'), TXT('Placed: the saved places of a converted Forest Pack object.', 18), R('Amount By', L('countMode', 0, 'Total number', 'Per square meter')), R('Number', I('count', 500, 0, 5000000)), R('Per m²', FS('density', 1, 0, 1e6, .1)),
+  R('Gap X', W('rowX', 100, .001)), R('Gap Y', W('rowY', 100, .001)), R('Angle °', FS('rowAngle', 0, -360, 360, 1)), R('Row Shift', FS('rowShift', 0)), R('Scatter %', FS('rowJitter', 0, 0, 100, 1)),
+  AT(150), R('Pattern Shape', FS('patShape', 1, 0, 4, .05)), TXT('Shape: the height of zigzags and waves, how uneven Irregular is, the size of clumps.', 26), AT(None),
+  R('', B('noOverlap', False, 'No overlapping')), R('Spacing x', FS('spacing', 1, .01, 100, .05)), AT(151), R('Overlap %', FS('overlap', 0, 0, 100, 5)), TXT('How far two objects may reach into each other. 0: they never touch.', 18), AT(None), R('Limit', I('maxCount', 1000000, 1, 10000000)), R('Seed', I('seed', 1, 0, 999999)), BTN('SEED', 'New Arrangement')], '&scatProc'),
+ ('Along Splines', 'PATH', '0', [TXT('For the pattern Along splines: objects in a line on these splines.', 18), ('list', NT('paths'), 'Pick', 'Remove', 'scatAcc', 'p_sclassID, SHAPE_CLASS_ID, '), BTN('PATHLIST', 'Choose from List...'),
+  R('Spacing', W('pathStep', 100, .001)), R('Side Offset', W('pathOffset', 0, -1e9)), R('Side Spread', W('pathSpread', 0)), R('Direction', L('pathDir', 0, 'Follow the spline', 'Keep as it is', 'Turn as in Variation')), R('', B('pathSnap', True, 'Drop onto the surfaces'))], '&scatProc', 160),
+ ('Groups', 'GROUP', '0', [R('', B('groupOn', False, 'Group by object')), TXT('Each object gathers in irregular patches.', 10), R('Group Size', W('groupSize', 300, .001)), R('Uneven Edge', FS('groupEdge', .6, 0, 1, .05)), R('Blend', FS('groupMix', .1, 0, 1, .05)), R('Empty %', FS('groupEmpty', 0, 0, 95, 5)),
+  AT(180), R('Group Shape', L('groupShape', 0, 'Patches', 'Clouds', 'Stripes')), R('Noise Size', W('groupNoise', 0)), TXT('Size of the bumps on the border. 0: same as Group Size.', 18), R('Soft Border', W('groupSoft', 0)), TXT('Neighbors mix inside this distance from the border.', 18), R('Stripe °', FS('groupAngle', 0, -360, 360, 5)), AT(None)], '&scatProc', 110),
  ('Cutting', 'CUT', '0', [R('', B('cutEdge', False, 'Cut at the surface edge')), TXT('Cuts off the parts that stick out past the border of the surface or spline.', 26), R('', B('cutAreas', False, 'Cut at the areas in Where')), TXT('Cuts at the closed splines and objects of Where too.', 18)], '&scatProc', 120),
- ('Variation', 'VARY', '0', [R('Size Min', FS('sizeMin', .8, .001, 1000, .05)), R('Size Max', FS('sizeMax', 1.2, .001, 1000, .05)), R('Turn ° ±', FS('turn', 180, 0, 180, 5)), R('Tilt ° ±', FS('tilt', 0, 0, 180, 1)), R('Follow Slope', FS('align', 0, 0, 1, .1)),
+ ('Variation', 'VARY', '0', [R('Size Min', FS('sizeMin', .8, .001, 1000, .05)), R('Size Max', FS('sizeMax', 1.2, .001, 1000, .05)), R('Turn ° ±', FS('turn', 180, 0, 180, 5)), AT(190), R('Turn By', L('turnMode', 0, 'Any angle', 'Steps', 'Listed angles')), R('Step °', FS('turnStep', 90, .01, 360, 5)), R('Angles °', S('turnList', '0, 90, 180, 270')), AT(None), R('Tilt ° ±', FS('tilt', 0, 0, 180, 1)), R('Follow Slope', FS('align', 0, 0, 1, .1)),
   R('Base', L('base', 0, 'Bottom center', 'Pivot')), R('Raise', W('raise', 0, -1e9)),
   AT(130), R('Stretch Min', FS('tallMin', 1, .001, 1000, .05)), R('Stretch Max', FS('tallMax', 1, .001, 1000, .05)), TXT('Stretch changes the height only.', 9), R('Sizes', S('sizes')), TXT('A size for each object in list order, for example 1, 2, 0.5. Empty: 1.', 18), AT(None)], 'nullptr'),
  ('Where', 'WHERE', '0', [R('Slope Max °', FS('slopeMax', 80, 0, 180, 1)), R('Slope Min °', FS('slopeMin', 0, 0, 180, 1)), AT(140), R('', B('levelOn', False, 'Limit the height')), R('Lowest', W('levelMin', 0, -1e9)), R('Highest', W('levelMax', 1000, -1e9)), AT(None),
   R('Density Map', T('densityMap')), TXT('White: many, black: none. Map channel 1.', 18),
   TXT('Only inside these splines or objects'), ('list', NT('areas'), 'Pick', 'Remove', 'scatAcc'), TXT('Keep away from these splines or objects', 18), ('list', NT('avoid'), 'Pick', 'Remove', 'scatAcc'), R('Margin', W('margin', 0))], 'nullptr'),
+ ('Near the Edges', 'EDGE', '0', [R('', B('edgeOn', False, 'Change near the edges')), R('Edges Of', L('edgeFrom', 0, 'Surface and areas', 'Surface only', 'Areas only')), R('Distance', W('edgeDist', 200, .001)), R('Size x', FS('edgeSize', 1, 0, 100, .05)), R('Amount %', FS('edgeAmount', 100, 0, 1000, 5)),
+  TXT('Size and amount right at the edge. Both return to normal at the distance.', 26)], 'nullptr', 170),
  ('Viewport and Objects', 'SHOW', '0', [R('Show As', L('display', 1, 'Nothing', 'Boxes', 'Crosses', 'Full')), R('Show Max', I('showMax', 2000, 0, 200000)), TXT('Full: the real shapes. Lower Show Max if the view gets slow.', 18), BTN('BAKE', 'Make Real Objects')], '&scatProc')])
 import io, os
 here = os.path.dirname(os.path.abspath(__file__))

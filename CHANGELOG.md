@@ -9,6 +9,14 @@
   V-Ray·Corona 장면 변환(돔과 환경 HDRI, 비트맵, 프록시, 인스턴스 조명 포함).
 - Forest Pack objects convert to BlackBoxScatter with every place kept, so the scene opens without Forest Pack. BlackBoxScatter gains the Placed pattern, Stretch, Sizes for each object and a height range.
   Forest Pack 물체를 놓인 자리 그대로 BlackBoxScatter로 바꿔 Forest Pack 없이도 장면이 열립니다. BlackBoxScatter에 고정 배치, 키 늘림, 물체별 크기, 높이 범위가 생겼습니다.
+- A scene with Forest Pack objects opened in a 3ds Max without Forest Pack: BLACK BOX RENDER offers to turn them into BlackBoxScatter, scattered again from the Forest Pack settings (objects, surfaces, areas, amount, size, turn, slope, collision, clusters). `BlackBoxRender.convertForest` does the same from a script.
+  Forest Pack이 없는 3ds Max에서 Forest Pack 장면을 열면 BlackBoxScatter로 바꿀지 묻고, Forest Pack의 설정(물체, 표면, 영역, 양, 크기, 회전, 경사, 겹침, 무리)으로 다시 뿌립니다. 스크립트에서는 `BlackBoxRender.convertForest`로 같은 일을 합니다.
+- Warning and question boxes follow the language of the render window, their buttons too (OK, Cancel, Yes, No), also for the menu commands and when no panel has been opened yet.
+  경고창과 묻는 창이 렌더 창의 언어를 따릅니다. 단추(확인, 취소, 예, 아니요)도 같이 바뀌고, 메뉴 명령의 창과 패널을 한 번도 열지 않았을 때의 창도 마찬가지입니다.
+- BlackBoxScatter: clicking a scattered object selects the scatter. Ten more patterns (Grid, Staggered, Zigzag, Hexagons, Honeycomb, Irregular, Clumps, Rings, Spiral, Waves) chosen by picture, objects along splines with spacing and direction, group shapes with noise size and soft borders, an overlap percentage, size and amount changes near the edges, and turning in steps or by listed angles.
+  BlackBoxScatter: 놓인 물체를 클릭하면 스캐터가 선택됩니다. 그림으로 고르는 배치 10가지(격자, 엇갈림, 지그재그, 육각, 벌집, 불규칙, 무더기, 동심원, 나선, 물결), 스플라인을 따라 놓기(간격과 방향), 무리의 모양·굴곡 크기·부드러운 경계, 겹침 허용 %, 경계 근처의 크기·양 변화, 단계별·적은 각도별 회전을 더했습니다.
+- BlackBoxScatter: an empty slot among the objects to scatter leaves its share of the places bare (bare patches with Groups on). The list shows each share in %, and the amount of the picked line has its own field.
+  BlackBoxScatter: 뿌릴 물체에 빈 자리를 넣으면 그 몫만큼 자리가 빕니다(무리 짓기를 켜면 빈 땅이 됩니다). 목록에 물체마다의 몫이 %로 보이고, 고른 줄의 양을 따로 정할 수 있습니다.
 - Converting the whole scene also replaces old materials and maps kept only in the Material Editor, so the saved file no longer asks for those plugins.
   장면 전체를 바꾸면 재질 편집기에만 남아 있던 옛 재질과 맵도 바뀌어, 저장한 파일이 그 플러그인을 더 찾지 않습니다.
 - Panel labels and notes are no longer cut off in English or Korean.

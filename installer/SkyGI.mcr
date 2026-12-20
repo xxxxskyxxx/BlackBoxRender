@@ -8,34 +8,34 @@ macroScript BlackBox_ConvertScene category:"BLACK BOX RENDER" buttonText:"Conver
 macroScript BlackBox_ConvertSelected category:"BLACK BOX RENDER" buttonText:"Convert Selected Objects" tooltip:"Convert only the selected objects, lights and cameras to BLACK BOX RENDER"
 ( on execute do ( BlackBoxRender.convertScene true true ) )
 macroScript BlackBox_ConvertMaterials category:"BLACK BOX RENDER" buttonText:"Convert Materials" tooltip:"Convert V-Ray and Corona materials to BlackBoxMtl"
-( on execute do ( if queryBox "This converts all V-Ray, Corona and 3ds Max materials in the scene to BlackBoxMtl. The scene also renders without converting. Continue?" title:"BLACK BOX RENDER" do ( local n = BlackBoxRender.convertMaterials false; messageBox ("Materials: " + n as string + " converted") title:"BLACK BOX RENDER" ) ) )
+( on execute do ( if BlackBoxRender.ask "Converts all V-Ray, Corona and 3ds Max materials in the scene to BlackBoxMtl.\nThe scene also renders without converting. You can undo this with Ctrl+Z." do ( local n = BlackBoxRender.convertMaterials false; BlackBoxRender.say ("Materials: " + n as string + " converted") ) ) )
 macroScript BlackBox_ConvertLights category:"BLACK BOX RENDER" buttonText:"Convert Lights" tooltip:"Convert V-Ray and Corona lights to BLACK BOX RENDER lights"
-( on execute do ( if queryBox "This converts all lights in the scene to BLACK BOX RENDER lights. Continue?" title:"BLACK BOX RENDER" do ( local n = BlackBoxRender.convertLights(); messageBox ("Lights: " + n as string + " converted") title:"BLACK BOX RENDER" ) ) )
+( on execute do ( if BlackBoxRender.ask "Converts all lights in the scene to BlackBoxLight and BlackBoxSun. You can undo this with Ctrl+Z." do ( local n = BlackBoxRender.convertLights(); BlackBoxRender.say ("Lights: " + n as string + " converted") ) ) )
 macroScript BlackBox_ConvertProxies category:"BLACK BOX RENDER" buttonText:"Convert V-Ray Proxies" tooltip:"Save V-Ray proxies as .bbproxy files that also work without V-Ray"
-( on execute do ( if queryBox "This saves every V-Ray proxy in the scene as a .bbproxy file and puts a BlackBoxProxy in its place. The .vrmesh files are not changed. Continue?" title:"BLACK BOX RENDER" do (
-    local d = BlackBoxRender.proxyFolder(); if d == undefined or d == "" do d = getSavePath caption:"Folder for the proxy files"
-    if d != undefined do messageBox (BlackBoxRender.convertProxies false d + (local l = BlackBoxRender.vrayLeft(); if l == undefined or l == "" then "\n\nThe scene no longer needs V-Ray." else "\n\nStill needs V-Ray: " + l)) title:"BLACK BOX RENDER" ) ) )
+( on execute do ( if BlackBoxRender.ask "Saves every V-Ray proxy in the scene as a .bbproxy file and puts a BlackBoxProxy in its place. V-Ray must be installed on this computer. The original .vrmesh files are not changed. You can undo this with Ctrl+Z." do (
+    local d = BlackBoxRender.proxyFolder(); if d == undefined or d == "" do d = getSavePath caption:(BlackBoxRender.tr "The scene is not saved yet. Choose a folder for the proxy files")
+    if d != undefined do BlackBoxRender.say (BlackBoxRender.convertProxies false d + (local l = BlackBoxRender.vrayLeft(); if l == undefined or l == "" then "\n\nThe scene no longer needs V-Ray." else "\n\nStill needs V-Ray: " + l)) ) ) )
 macroScript BlackBox_ObjectsToLight category:"BLACK BOX RENDER" buttonText:"Objects to Light" tooltip:"Make the selected objects give off light"
 ( on isEnabled return (selection.count > 0)
   on execute do ( local a = for o in selection where superClassOf o == GeometryClass and classOf o != BlackBoxClip and classOf o != BlackBoxDecal collect o
-    if a.count == 0 then messageBox "Select one or more geometry objects first." title:"BLACK BOX RENDER"
+    if a.count == 0 then BlackBoxRender.say "Select one or more geometry objects first."
     else undo "Objects to Light" on ( local l = BlackBoxLight pos:selection.center; l.nodes = a; l.shape = 4; select l ) ) )
 macroScript BlackBox_ObjectsToClip category:"BLACK BOX RENDER" buttonText:"Objects to Clip" tooltip:"Use the selected closed objects as a BlackBoxClip: they cut everything they touch and are not rendered themselves"
 ( on isEnabled return (selection.count > 0)
   on execute do ( local a = for o in selection where superClassOf o == GeometryClass and classOf o != BlackBoxClip and classOf o != BlackBoxDecal and classOf o != Targetobject collect o
-    if a.count == 0 then messageBox "Select one or more closed geometry objects first." title:"BLACK BOX RENDER"
+    if a.count == 0 then BlackBoxRender.say "Select one or more closed geometry objects first."
     else undo "Objects to Clip" on ( local c = BlackBoxClip pos:selection.center; c.shapeNodes = a; max modify mode; select c ) ) )
 macroScript BlackBox_AimLights category:"BLACK BOX RENDER" buttonText:"Aim Lights at Object" tooltip:"Select one or more BLACK BOX RENDER lights, run this, then click the object they should point at"
 ( on isEnabled return (selection.count > 0)
   on execute do ( local a = for o in selection where classOf o == BlackBoxLight or classOf o == BlackBoxSun collect o
-    if a.count == 0 then messageBox "Select one or more BLACK BOX RENDER lights first." title:"BLACK BOX RENDER"
+    if a.count == 0 then BlackBoxRender.say "Select one or more BLACK BOX RENDER lights first."
     else ( fn okAim o = superClassOf o == GeometryClass and classOf o != Targetobject
-      local s = pickObject message:"Click the object to aim at" filter:okAim
+      local s = pickObject message:(BlackBoxRender.tr "Click the object to aim at") filter:okAim
       if isValidNode s do undo "Aim Lights" on ( for l in a do BlackBoxRender.aimLightAtObject l s ) ) ) )
 macroScript BlackBox_PBRMaterial category:"BLACK BOX RENDER" buttonText:"PBR Material from Files" tooltip:"Pick any one image of a PBR set. BLACK BOX RENDER finds the rest, makes a BlackBoxMtl and assigns it to the selected objects"
 ( on execute do ( local f = BlackBoxRender.pickImage()
     if f != undefined and f != "" do ( local m = BlackBoxMtl()
-      if (BlackBoxRender.loadPBR m f) == 0 then messageBox "No usable image was found." title:"BLACK BOX RENDER"
+      if (BlackBoxRender.loadPBR m f) == 0 then BlackBoxRender.say "No usable image was found."
       else undo "PBR Material" on (
         local a = for o in selection where superClassOf o == GeometryClass collect o
         if a.count > 0 do ( -- UV가 없는 물체가 섞여 있으면 입체 투영으로 바꾼다
@@ -61,9 +61,9 @@ macroScript BlackBox_PlaceDecal category:"BLACK BOX RENDER" buttonText:"Place De
 macroScript BlackBox_ScatterSelected category:"BLACK BOX RENDER" buttonText:"Scatter on Surface" tooltip:"Select the objects to scatter, run this, then click the surface to cover"
 ( on isEnabled return (selection.count > 0)
   on execute do ( local a = for o in selection where (superClassOf o == GeometryClass or isGroupHead o) and (not isGroupMember o or isOpenGroupMember o) collect o
-    if a.count == 0 then messageBox "Select one or more objects to scatter first." title:"BLACK BOX RENDER"
+    if a.count == 0 then BlackBoxRender.say "Select one or more objects to scatter first."
     else ( global skyScatterSkip = a; fn ok o = superClassOf o == GeometryClass and findItem skyScatterSkip o == 0
-      local s = pickObject message:"Click the surface to cover" filter:ok
+      local s = pickObject message:(BlackBoxRender.tr "Click the surface to cover") filter:ok
       if isValidNode s do undo "BlackBoxScatter" on ( local k = BlackBoxScatter pos:s.center; k.surfaces = #(s); k.sources = a; select k ) ) ) )
 macroScript BlackBox_Guide category:"BLACK BOX RENDER" buttonText:"User Guide (English)" tooltip:"Open the BLACK BOX RENDER user guide"
 ( on execute do ( shellLaunch ((systemTools.getEnvVariable "ProgramData") + "\\Autodesk\\ApplicationPlugins\\BlackBoxRender\\Contents\\guide.html") "" ) )

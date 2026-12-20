@@ -22,12 +22,13 @@ static void dlg(HWND h) { auto f = g_dlgs.find(h); if (f == g_dlgs.end()) return
   auto& d = f->second; if (d.roll && !d.title.empty()) { int i = d.roll->GetPanelIndex(h); if (i >= 0) d.roll->SetPanelTitle(i, (MCHAR*)lang::tr(d.title).c_str()); } }
 static void sweep() { for (auto i = g_dlgs.begin(); i != g_dlgs.end();) if (IsWindow(i->first)) ++i; else i = g_dlgs.erase(i); for (auto i = g_combo.begin(); i != g_combo.end();) if (IsWindow(i->first)) ++i; else i = g_combo.erase(i); }
 static std::set<HWND> g_wait; static UINT_PTR g_tm = 0;
-void langDlg(HWND h, IParamMap2* m) { static bool first = true; if (first) { first = false; lang::load(); } sweep(); g_dlgs[h] = {m ? m->GetIRollup() : nullptr, GetDlgItem(h, 65000) ? textOf(GetDlgItem(h, 65000)) : L""}; dlg(h); g_wait.insert(h); // 목록과 단추의 글은 패널이 열린 뒤에 채워지기도 해서 잠시 뒤 한 번 더 바꾼다
+void langReady() { static bool first = true; if (first) { first = false; lang::load(); } }   // 패널을 한 번도 열지 않은 채 경고창이 먼저 뜰 수도 있다
+void langDlg(HWND h, IParamMap2* m) { langReady(); sweep(); g_dlgs[h] = {m ? m->GetIRollup() : nullptr, GetDlgItem(h, 65000) ? textOf(GetDlgItem(h, 65000)) : L""}; dlg(h); g_wait.insert(h); // 목록과 단추의 글은 패널이 열린 뒤에 채워지기도 해서 잠시 뒤 한 번 더 바꾼다
   if (!g_tm) g_tm = SetTimer(nullptr, 0, 10, [](HWND, UINT, UINT_PTR id, DWORD) { KillTimer(nullptr, id); g_tm = 0; auto w = std::move(g_wait); g_wait.clear(); for (HWND h : w) if (IsWindow(h)) dlg(h); }); }
 void langSet(bool k, bool tellEngine) { lang::ko = k; lang::save(); sweep(); for (auto& d : g_dlgs) dlg(d.first); if (tellEngine && engineAlive()) engineSimple(IC_LANG, nullptr, 300, k ? 1 : 0); }
 void uiItem(HWND h, int id, const wchar_t* en) { HWND c = GetDlgItem(h, id); if (!c) return; SetPropW(c, kProp, (HANDLE)keep(en)); SetWindowTextW(c, lang::tr(wstr(en)).c_str()); }
-int uiMsg(HWND h, const wchar_t* s, const wchar_t* t, UINT f) { return MessageBoxW(h, lang::tr(wstr(s)).c_str(), t, f); }
-const wchar_t* TW(const wchar_t* s) { static wstr b[8]; static int n = 0; auto& o = b[n++ & 7]; o = lang::tr(wstr(s)); return o.c_str(); }
+int uiMsg(HWND h, const wchar_t* s, const wchar_t* t, UINT f) { langReady(); return lang::box(h, s, t, f); }
+const wchar_t* TW(const wchar_t* s) { langReady(); static wstr b[8]; static int n = 0; auto& o = b[n++ & 7]; o = lang::tr(wstr(s)); return o.c_str(); }
 LangProc koProc;
 // ---------------------------------------------------------------- 쓰지 않는 줄과 묶음 감추기
 struct Row { int top; std::vector<std::pair<HWND, RECT>> c; }; struct Lay { std::vector<Row> rows; int h = 0; std::vector<int> cur{-1}; bool off = false; }; static std::map<HWND, Lay> g_lay;

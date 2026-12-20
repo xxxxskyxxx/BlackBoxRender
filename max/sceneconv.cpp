@@ -1,6 +1,7 @@
 ﻿// V-Ray, Corona 장면을 BLACK BOX RENDER 장면으로 바꾸기: 맵, 재질, 조명, 환경, 카메라, 프록시와 오른쪽 클릭 메뉴
 // 렌더할 때 다른 렌더러의 값을 읽는 규칙(convert.cpp, texexport.h, export.cpp)과 같은 결과가 나오게 옮긴다
 #include "bmpmap.h"
+#include "forestpb.h"
 #include <functional>
 #include <algorithm>
 #include <cmath>
@@ -301,11 +302,66 @@ struct ForestApi { // Forest Pack이 스크립트에 내놓은 trees 함수들�
     return fi && fN != FP_NO_FUNCTION && fT != FP_NO_FUNCTION && fG != FP_NO_FUNCTION; }
   int count(TimeValue t) { FPValue r; return fi->Invoke(fN, t, r, nullptr) == FPS_OK ? r.i : 0; } void update(TimeValue t) { if (fU != FP_NO_FUNCTION) fi->Invoke(fU, t, nullptr); }
   bool item(TimeValue t, int i, Matrix3& m, int& g) { FPParams a(1, aT, i), b(1, aG, i); FPValue x, y; if (fi->Invoke(fT, t, x, &a) != FPS_OK || (int)root_type(x.type) != (int)TYPE_MATRIX3 || !x.m || fi->Invoke(fG, t, y, &b) != FPS_OK) return false; m = *x.m; g = y.i; return true; } };
-static int convForests(bool sel) {
-  Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::vector<INode*> v; walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (o && o->ClassID() == kForest && (!sel || q->Selected())) v.push_back(q); }); if (v.empty()) return 0;
-  int n = 0; std::map<Object*, Object*> ins; const int kMax = 10000000; theHold.Begin();
+// ---------------------------------------------------------------- Forest Pack이 설치되지 않은 3ds Max에서 연 Forest Pack 물체
+// 플러그인이 없으면 '없는 플러그인' 물체로 열리고 놓인 자리는 읽을 수 없다. 그래도 값 묶음은 묶음 번호, 값 번호, 형식 그대로 남는다(이름은 사라진다).
+// 그래서 번호로 읽어 같은 설정의 스캐터를 새로 뿌린다. 번호는 Forest Pack 9.1.5에서 확인했다
+// Forest Pack에 든 분포 맵. 점 하나가 물체 하나이고, 밝기가 임계값을 넘는 점만 물체가 된다. c: 밝기 10, 30, 50, 70, 90%를 넘는 점의 수. pat, gx, gy: 줄이 맞는 맵의 배치 종류와 점 간격
+struct FMap { const wchar_t* n; int w, h, c[5], pat, gx, gy; };
+static const FMap kFMaps[] = {
+  {L"bands", 240, 240, {2563, 2563, 2563, 2563, 2563}, 0, 0, 0}, {L"bands1", 100, 100, {4479, 1983, 605, 95, 2}, 0, 0, 0}, {L"curves1", 128, 128, {7417, 7417, 7417, 7417, 7417}, 0, 0, 0}, {L"curves2", 128, 128, {6765, 6765, 6765, 6765, 6765}, 0, 0, 0},
+  {L"dense", 100, 100, {6098, 3748, 1437, 675, 139}, 0, 0, 0}, {L"full", 100, 100, {10000, 10000, 10000, 10000, 10000}, 3, 1, 1}, {L"grid1", 100, 100, {400, 400, 400, 400, 400}, 3, 5, 5}, {L"grid2", 100, 100, {1250, 1250, 1250, 1250, 1250}, 4, 4, 2},
+  {L"grid3", 100, 100, {5000, 5000, 5000, 5000, 5000}, 4, 2, 1}, {L"groups1", 100, 100, {1052, 866, 721, 397, 106}, 0, 0, 0}, {L"groups2", 100, 100, {1034, 968, 883, 209, 73}, 0, 0, 0}, {L"hband", 100, 100, {2548, 1035, 357, 68, 3}, 0, 0, 0},
+  {L"hline", 100, 100, {50, 50, 50, 50, 50}, 0, 0, 0}, {L"isle1", 100, 100, {668, 359, 229, 122, 31}, 0, 0, 0}, {L"isle2", 100, 100, {1748, 668, 278, 92, 31}, 0, 0, 0}, {L"isle3", 100, 100, {2679, 741, 237, 50, 0}, 0, 0, 0},
+  {L"patches1", 128, 128, {5699, 5699, 5699, 5699, 5699}, 0, 0, 0}, {L"patches2", 128, 128, {6595, 6595, 6595, 6595, 6595}, 0, 0, 0}, {L"patches3", 128, 128, {6219, 6219, 6219, 6219, 6219}, 0, 0, 0}, {L"patches4", 128, 128, {5311, 5311, 5311, 5311, 5311}, 0, 0, 0},
+  {L"patches5", 128, 128, {6306, 6306, 6306, 6306, 6306}, 0, 0, 0}, {L"patches6", 128, 128, {10294, 10294, 10294, 10294, 10294}, 0, 0, 0}, {L"patches7", 128, 128, {3537, 3537, 3537, 3537, 3537}, 0, 0, 0}, {L"scattered", 100, 100, {85, 85, 85, 85, 85}, 0, 0, 0},
+  {L"sine", 100, 100, {1300, 827, 429, 175, 34}, 0, 0, 0}, {L"spread1", 100, 100, {3309, 1178, 943, 906, 673}, 0, 0, 0}, {L"spread2", 100, 100, {3301, 1187, 961, 937, 672}, 0, 0, 0}, {L"spread3", 100, 100, {1915, 595, 477, 460, 336}, 0, 0, 0},
+  {L"spread4", 100, 100, {1939, 605, 494, 475, 340}, 0, 0, 0}, {L"streaks1", 128, 128, {7718, 7718, 7718, 7718, 7718}, 0, 0, 0}, {L"streaks2", 128, 128, {6843, 6843, 6843, 6843, 6843}, 0, 0, 0}, {L"streaks3", 128, 128, {6983, 6983, 6983, 6983, 6983}, 0, 0, 0},
+  {L"streaks4", 128, 128, {8463, 8463, 8463, 8463, 8463}, 0, 0, 0}, {L"vband", 100, 100, {2548, 1035, 357, 68, 3}, 0, 0, 0}, {L"vline", 100, 100, {50, 50, 50, 50, 50}, 0, 0, 0}, {L"vscattered", 100, 100, {629, 98, 32, 24, 22}, 0, 0, 0}};
+static const FMap* forestMap(wstr f) { size_t a = f.find_last_of(L"\\/"); if (a != wstr::npos) f = f.substr(a + 1); a = f.rfind(L'.'); if (a != wstr::npos) f = f.substr(0, a); for (auto& c : f) c = (wchar_t)towlower(c); for (auto& m : kFMaps) if (f == m.n) return &m; return nullptr; }
+static float forestDots(const FMap& m, float thr) { // 임계값에서 물체가 되는 점의 비율
+  static const float k[5] = {10, 30, 50, 70, 90}; float n; if (thr <= k[0]) n = (float)m.c[0]; else if (thr >= k[4]) n = (float)m.c[4]; else { int i = 0; while (i < 3 && thr > k[i + 1]) i++; n = m.c[i] + (m.c[i + 1] - m.c[i]) * (thr - k[i]) / (k[i + 1] - k[i]); } return n / ((float)m.w * m.h); }
+static Object* forestBySettings(INode* q, Object* o, TimeValue t) {
+  Interface* ip = GetCOREInterface(); ForestPB p(o, t); wstr nm = q->GetName(); auto cl = [](float v) { return std::max(0.f, std::min(1.f, v)); };
+  // 뿌릴 물체: 장면에 있는 물체만 옮길 수 있다
+  int no = p.n(FB_GEOM, 5), lost = 0, pid = p.pb(FB_GEOM, 21) ? 21 : 16; std::vector<INode*> srcs, surf, inc, exc, path; wstr mix, own; bool anyOwn = false;
+  for (int i = 0; i < no; i++) {
+    INode* z = p.node(FB_GEOM, 5, i); std::vector<INode*> ps; if (z && z != q) scatParts(z, t, ps); if (ps.empty()) { lost++; continue; } srcs.push_back(z);
+    float sc = p.F(FB_GEOM, 26, 100, i) / 100; mix += (mix.empty() ? L"" : L", ") + fmt(L"%g", p.F(FB_GEOM, pid, 100, i)); own += (own.empty() ? L"" : L", ") + fmt(L"%g", sc); anyOwn |= fabsf(sc - 1) > 1e-4f; if (!z->Renderable()) why(L"This object is set to not render, so its copies will not render either: " + wstr(z->GetName())); }
+  if (srcs.empty()) { why(L"This Forest Pack object uses only billboards or library items, not scene objects, so it was left as it is: " + nm); return nullptr; }
+  int mode = p.I(FB_DIST, 28); if (mode >= 2) { why(L"This Forest Pack object puts its items on reference objects or particles. They cannot be read without Forest Pack, so it was not converted: " + nm); return nullptr; } // 0 맵, 1 선, 2 기준 물체, 3 입자
+  for (int i = 0; i < p.n(FB_SURF, 12); i++) if (INode* z = p.node(FB_SURF, 12, i)) if (z != q) surf.push_back(z);
+  int blind = 0, na = std::max(p.n(FB_AREA, 17), p.n(FB_AREA, 18)); for (int i = 0; i < na; i++) { INode* z = p.node(FB_AREA, 17, i); if (z && z != q) (p.I(FB_AREA, 19, 0, i) ? exc : inc).push_back(z); else if (!z && p.I(FB_AREA, 18, 3, i) != 3) blind++; } // 영역 형식 3은 표면 전체라서 물체가 없다
+  if (mode == 1) for (int i = 0; i < p.n(FB_DIST, 29); i++) if (INode* z = p.node(FB_DIST, 29, i)) path.push_back(z);
+  if (surf.empty() && inc.empty() && path.empty()) { why(L"This Forest Pack object has no surface, area or path left to scatter on, so it was not converted: " + nm); return nullptr; }
+  Object* s = (Object*)ip->CreateInstance(HELPER_CLASS_ID, SKYSCATTER_CID); IParamBlock2* b = s ? s->GetParamBlock(0) : nullptr; if (!b) return nullptr; Put w{b};
+  for (INode* z : srcs) b->Append(CT_sources, 1, &z); w.S(CT_ratios, mix); if (anyOwn) w.S(CT_sizes, own); for (INode* z : surf) b->Append(CT_surfaces, 1, &z); for (INode* z : inc) b->Append(CT_areas, 1, &z); for (INode* z : exc) b->Append(CT_avoid, 1, &z);
+  float u = mmPerUnit() * .001f; // 한 단위가 몇 m인가
+  if (!path.empty()) { // 선을 따라 놓은 숲
+    for (INode* z : path) b->Append(CT_paths, 1, &z); w.I(CT_pattern, 13); w.F(CT_pathStep, std::max(.001f, p.F(FB_DIST, 31, 1 / u))); w.F(CT_pathOffset, p.F(FB_DIST, 41)); w.I(CT_pathDir, p.I(FB_DIST, 32, 1) ? 0 : 1); w.I(CT_pathSnap, surf.empty() ? 0 : 1);
+  } else { // 분포 맵으로 뿌린 숲: 맵 한 장이 units 크기를 덮고 되풀이된다
+    if (surf.empty()) for (INode* z : inc) b->Append(CT_surfaces, 1, &z); // 표면 없이 선 안에만 뿌린 숲은 그 선을 바닥으로 쓴다
+    int px = std::max(1, p.I(FB_DIST, 13, 100)), py = std::max(1, p.I(FB_DIST, 14, 100)); float ux = std::max(1e-4f, p.F(FB_DIST, 0, 10 / u)), uy = p.I(FB_DIST, 2, 1) ? ux * py / px : std::max(1e-4f, p.F(FB_DIST, 1, ux)); // 비율 잠금이면 세로 크기는 가로를 따른다
+    const FMap* m = p.T(FB_DIST, 12) ? nullptr : forestMap(p.S(FB_DIST, 25)); if (!m) why(L"The distribution map of this Forest Pack object is not one of the built-in ones, so the amount was estimated. Please check it: " + nm);
+    if (m && m->pat) { w.I(CT_pattern, m->pat); w.F(CT_rowX, ux / px * m->gx); w.F(CT_rowY, uy / py * m->gy); w.F(CT_rowAngle, p.Deg(FB_DIST, 8)); w.F(CT_rowJitter, 0); }
+    else { float dots = m ? forestDots(*m, (float)p.I(FB_DIST, 6, 50)) : .15f; w.I(CT_pattern, 0); w.I(CT_countMode, 1); w.F(CT_density, std::max(0.f, std::min(1e6f, dots * px * py / (ux * uy) / (u * u)))); } }
+  w.I(CT_seed, abs(p.I(FB_GEN, 1, 1)) % 1000000); w.I(CT_base, 1); w.F(CT_raise, 0);
+  bool rot = p.I(FB_XF, 10, 1) != 0, scl = p.I(FB_XF, 11, 1) != 0; auto mx = [&](int x, int y) { return std::min(180.f, std::max(fabsf(p.Deg(FB_XF, x)), fabsf(p.Deg(FB_XF, y)))); };
+  float a0 = scl ? p.F(FB_XF, 5, 100) / 100 : 1, a1 = scl ? p.F(FB_XF, 4, 100) / 100 : 1; w.F(CT_sizeMin, std::max(.001f, a0)); w.F(CT_sizeMax, std::max(.001f, std::max(a0, a1))); if (scl && p.I(FB_XF, 8, 1) == 0) { float md = std::max(1e-3f, (a0 + a1) * .5f); w.F(CT_tallMin, std::max(.001f, p.F(FB_XF, 7, 100) / 100 / md)); w.F(CT_tallMax, std::max(.001f, p.F(FB_XF, 6, 100) / 100 / md)); }
+  w.F(CT_turn, rot ? mx(2, 3) : 0); w.F(CT_tilt, rot ? std::max(mx(15, 14), mx(17, 16)) : 0); w.F(CT_align, surf.empty() ? 0 : cl(1 - p.F(FB_SURF, 16, 100) / 100)); // direction: 100 곧게 위로, 0 면을 따라
+  w.I(CT_noOverlap, p.I(FB_DIST, 9) != 0); w.F(CT_spacing, std::max(.01f, std::min(100.f, p.F(FB_DIST, 5, 100) / 100))); bool lim = p.I(FB_SURF, 4) != 0; w.F(CT_slopeMin, lim ? p.Deg(FB_SURF, 6) : 0); w.F(CT_slopeMax, lim ? p.Deg(FB_SURF, 5) : 180);
+  if (p.I(FB_SURF, 1)) { w.I(CT_levelOn, 1); w.F(CT_levelMin, p.F(FB_SURF, 3)); w.F(CT_levelMax, p.F(FB_SURF, 2)); }
+  if (p.I(FB_DIST, 17) == 2 && srcs.size() > 1) { float cs = std::max(.001f, p.F(FB_DIST, 19, 20 / u)); w.I(CT_groupOn, 1); w.F(CT_groupSize, cs); w.F(CT_groupEdge, cl(std::max(p.F(FB_DIST, 20), p.F(FB_DIST, 21)) / 100)); w.F(CT_groupMix, 0); w.F(CT_groupSoft, cs * cl(p.F(FB_DIST, 24) / 100)); } // 종류별로 무리 짓기(clusters)
+  if (lost) why(fmt(L"%d kinds of objects in this Forest Pack object are billboards or library items, not scene objects, and were left out: ", lost) + nm);
+  if (blind) why(fmt(L"%d areas of this Forest Pack object are painted or built in and were not read: ", blind) + nm);
+  if (p.I(FB_EDIT, 0)) why(L"Its items were placed by hand in Forest Pack. Those places cannot be read here, so it was scattered again from its settings. Please check it: " + nm);
+  if (p.I(FB_CAM, 1)) why(L"This Forest Pack object was limited to the camera view. BlackBox Scatter covers the whole area. Please check it: " + nm);
+  return s; }
+static int convForests(bool sel, bool goneOnly = false, bool settings = false) {
+  Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::vector<INode*> v; walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (o && (forestGone(o, t) || (!goneOnly && o->ClassID() == kForest)) && (!sel || q->Selected())) v.push_back(q); }); if (v.empty()) return 0;
+  int n = 0; std::map<Object*, Object*> ins; std::vector<INode*> again; const int kMax = 10000000; theHold.Begin();
   for (INode* q : v) {
     Object* o = baseObj(q); wstr nm = q->GetName(); if (auto it = ins.find(o); it != ins.end()) { q->SetObjectRef(it->second); n++; continue; }
+    if (settings || o->ClassID() != kForest) { if (Object* s = forestBySettings(q, o, t)) { q->SetObjectRef(s); ins[o] = s; again.push_back(q); n++; } continue; } // 놓인 자리를 읽을 수 없어 설정으로 다시 뿌린다
     ForestApi a; if (!a.open(o)) { why(L"Forest Pack is not installed in this 3ds Max, so its places cannot be read. Convert the scene in a 3ds Max that has Forest Pack: " + nm); continue; }
     int cnt = a.count(t); if (cnt <= 0) { a.update(t); cnt = a.count(t); } if (cnt > kMax) { why(fmt(L"Only the first %d of %d Forest Pack items were kept: ", kMax, cnt) + nm); cnt = kMax; } Props p(o, t);
     auto node = [&](const Props::E* e, int i) -> INode* { ReferenceTarget* r = p.ref(e, i); return r && r->SuperClassID() == BASENODE_CLASS_ID ? (INode*)r : nullptr; };
@@ -329,7 +385,33 @@ static int convForests(bool sel) {
     w.I(CT_noOverlap, p.I(L"collision") != 0); w.F(CT_spacing, std::max(.01f, std::min(100.f, p.F(L"radius", 100) / 100))); bool lim = p.I(L"slopelimited") != 0; w.F(CT_slopeMin, lim ? p.Deg(L"slopemin") : 0); w.F(CT_slopeMax, lim ? p.Deg(L"slopemax") : 180);
     if (p.I(L"altlimited")) { w.I(CT_levelOn, 1); w.F(CT_levelMin, p.F(L"altmin")); w.F(CT_levelMax, p.F(L"altmax")); }
     scatPlaced(s, it); q->SetObjectRef(s); ins[o] = s; n++; if (bad) why(fmt(L"%d Forest Pack items are billboards or library items, not scene objects, and were left out: ", bad) + nm); logMsg(L"Forest Pack %s: %d places kept", nm.c_str(), kept); }
-  theHold.Accept(L"Convert Forest Pack"); ip->RedrawViews(t); return n; }
+  theHold.Accept(L"Convert Forest Pack");
+  if (!again.empty()) why(L"These Forest Pack objects were scattered again from their settings, not from their saved places. Each place is new.");
+  for (INode* q : again) { const ScatSet& ss = scatterOf(q, t); int k = (int)ss.items.size(); Object* so = baseObj(q); IParamBlock2* b = so ? so->GetParamBlock(0) : nullptr; logMsg(L"Forest Pack %s: scattered again from its settings, %d objects%s%s", q->GetName(), k, ss.note.empty() ? L"" : L" | ", ss.note.c_str());
+    if (!k) why(L"No objects came out of this Forest Pack object. Please check it: " + wstr(q->GetName())); else if (b && ss.note.find(L"limit") != wstr::npos) why(fmt(L"It asks for more than the Limit of %d objects, so it can be thinner than in Forest Pack. Raise Limit in Amount and Pattern if needed, and check it: ", b->GetInt(CT_maxCount, t)) + q->GetName()); }
+  ip->RedrawViews(t); return n; }
+// 파일을 연 뒤: Forest Pack이 없는 3ds Max인데 Forest Pack 물체가 있으면 스캐터로 바꿀지 묻는다. 물음은 여는 일이 다 끝난 뒤에 띄운다
+int convertForest(bool sel, bool settings) { g_why.clear(); return convForests(sel, false, settings); }
+// 설정으로 바꿀 수 있는 Forest Pack 물체인가. forestBySettings가 바꾸지 않는 세 경우와 같은 판정이다
+static bool forestCan(INode* q, Object* o, TimeValue t) {
+  ForestPB p(o, t); bool src = false; for (int i = 0; i < p.n(FB_GEOM, 5) && !src; i++) { INode* z = p.node(FB_GEOM, 5, i); std::vector<INode*> ps; if (z && z != q) scatParts(z, t, ps); src = !ps.empty(); }
+  int mode = p.I(FB_DIST, 28); if (!src || mode >= 2) return false;
+  for (int i = 0; i < p.n(FB_SURF, 12); i++) { INode* z = p.node(FB_SURF, 12, i); if (z && z != q) return true; }
+  for (int i = 0; i < p.n(FB_AREA, 17); i++) { INode* z = p.node(FB_AREA, 17, i); if (z && z != q && !p.I(FB_AREA, 19, 0, i)) return true; }
+  if (mode == 1) for (int i = 0; i < p.n(FB_DIST, 29); i++) if (p.node(FB_DIST, 29, i)) return true;
+  return false; }
+static int forestGoneCount(bool canOnly = false) { int n = 0; TimeValue t = GetCOREInterface()->GetTime(); walk(GetCOREInterface()->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); n += forestGone(o, t) && (!canOnly || forestCan(q, o, t)) ? 1 : 0; }); return n; }
+static void forestAsk() {
+  Interface* ip = GetCOREInterface(); int n = forestGoneCount(); if (!n) return; HWND h = ip->GetMAXHWnd();
+  wstr q = L"This scene has Forest Pack objects, but Forest Pack is not installed in this 3ds Max.\nForest Pack objects: " + std::to_wstring(n) + L"\n\nConvert them to BlackBox Scatter now?\nThey are scattered again from the Forest Pack settings, so each place is new.\nItems placed by hand, billboards and library items cannot be brought over.\nSave the scene under a new name to keep the original. You can undo this with Ctrl+Z.";
+  if (MessageBoxW(h, q.c_str(), L"BLACK BOX RENDER", MB_YESNO | MB_ICONQUESTION) != IDYES) return; if (liveOn()) liveStop(true); HCURSOR cur = SetCursor(LoadCursor(nullptr, IDC_WAIT)); g_why.clear(); int k = convForests(false, true); SetCursor(cur);
+  wstr s = L"Forest Pack objects: " + std::to_wstring(k) + L" converted"; if (!g_why.empty()) { s += L"\n\nPlease check:"; for (size_t i = 0; i < g_why.size() && i < 12; i++) s += L"\n" + g_why[i]; if (g_why.size() > 12) s += L"\n... and " + std::to_wstring(g_why.size() - 12) + L" more"; } MessageBoxW(h, s.c_str(), L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); }
+static UINT_PTR g_fTm = 0;
+void forestOnOpen() {
+  Interface* ip = GetCOREInterface(); if (g_fTm) return; int n = forestGoneCount(); if (!n) return;
+  if (!forestGoneCount(true)) { logMsg(L"Forest Pack is not installed and the scene has %d Forest Pack objects. None of them can be converted without Forest Pack", n); return; } /* 바꿀 수 있는 것이 없으면 열 때마다 묻지 않는다 */
+  if (ip->GetQuietMode() || ip->IsNetworkRenderServer()) { logMsg(L"Forest Pack is not installed and the scene has %d Forest Pack objects. BlackBoxRender.convertForest false false converts them to BlackBox Scatter", n); return; } /* 묻지 못하는 실행에서는 장면을 바꾸지 않는다 */
+  g_fTm = SetTimer(nullptr, 0, 300, [](HWND, UINT, UINT_PTR id, DWORD) { KillTimer(nullptr, id); g_fTm = 0; forestAsk(); }); }
 
 // ---------------------------------------------------------------- 장면 전체
 struct Found { int mtl = 0, light = 0, cam = 0, proxy = 0, forest = 0; };
@@ -338,7 +420,7 @@ static Found look(bool sel) {
   walk(GetCOREInterface()->GetRootNode(), [&](INode* n) {
     if (sel && !n->Selected()) return; mt(n->GetMtl(), 0); Object* o = baseObj(n); if (!o) return; SClass_ID sc = o->SuperClassID(); Class_ID c = o->ClassID();
     if (sc == LIGHT_CLASS_ID) f.light += c != SKYLIGHT_CID && c != SKYSUN_CID; else if (sc == CAMERA_CLASS_ID) f.cam += c != SKYCAM_CID;
-    else if (c == kForest) f.forest++; else if (sc == GEOMOBJECT_CLASS_ID) { if (c == Class_ID(1828010099, 536368280)) f.proxy++; else if (c.PartA() == 0xffffffff || clsOf(o) == L"CoronaProxy") { if (coronaObj(Props(o, t), sc) == CO_PROXY) f.proxy++; } } }); if (!sel) { CorEnv e; coronaEnv(t, e); Texmap* m = e.own ? e.map : GetCOREInterface()->GetUseEnvironmentMap() ? GetCOREInterface()->GetEnvironmentMap() : nullptr; f.light += m && (e.scene || isCorona(Props(m, t, false))); } /* Corona 환경은 돔이 된다 */ return f; }
+    else if (c == kForest || forestGone(o, t)) f.forest++; else if (sc == GEOMOBJECT_CLASS_ID) { if (c == Class_ID(1828010099, 536368280)) f.proxy++; else if (c.PartA() == 0xffffffff || clsOf(o) == L"CoronaProxy") { if (coronaObj(Props(o, t), sc) == CO_PROXY) f.proxy++; } } }); if (!sel) { CorEnv e; coronaEnv(t, e); Texmap* m = e.own ? e.map : GetCOREInterface()->GetUseEnvironmentMap() ? GetCOREInterface()->GetEnvironmentMap() : nullptr; f.light += m && (e.scene || isCorona(Props(m, t, false))); } /* Corona 환경은 돔이 된다 */ return f; }
 static wstr pickFolder() { BROWSEINFOW b{}; wstr d; b.hwndOwner = GetCOREInterface()->GetMAXHWnd(); b.lpszTitle = TW(L"The scene is not saved yet. Choose a folder for the proxy files"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t f[MAX_PATH]; if (SHGetPathFromIDListW(q, f)) d = f; CoTaskMemFree(q); } return d; }
 wstr convertScene(bool sel, bool ask) { // 무엇이 몇 개 있는지 먼저 보여 주고, 끝나면 바꾼 수와 살펴볼 것을 알려 준다
   Interface* ip = GetCOREInterface(); HWND h = ip->GetMAXHWnd(); auto num = [](const wchar_t* a, int n, const wchar_t* b = L"") { return wstr(a) + std::to_wstring(n) + b; }; if (liveOn()) liveStop(true);

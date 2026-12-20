@@ -483,7 +483,13 @@ Amount By	개수 기준
 2. Objects to scatter	2. 뿌릴 물체
 Pick	찍기
 Mix	비율
-Amounts in list order, for example 5, 2, 1. Empty: equal.	목록 순서대로 적기. 예: 5, 2, 1. 비우면 같은 비율
+Amounts in list order, for example 5, 2, 1. Blank: equal.	목록 순서대로 적기. 예: 5, 2, 1. 비우면 같은 비율
+Selected Amount	선택된 물체 양
+Pick a line in the list, then set its amount. The list shows the shares in %.	목록에서 줄을 고른 뒤 양을 정합니다. 목록에 몫이 %로 보입니다.
+Add an empty slot	빈 자리 넣기
+Empty Amount	빈 자리 양
+Leaves places empty. With Groups on they gather into bare patches.	자리를 비워 둡니다. 무리 짓기를 켜면 빈 자리가 모여 빈 땅이 됩니다.
+(empty)	(빈 자리)
 Amount and Pattern	양과 무늬
 Pattern	배치
 Rows	줄 맞춤
@@ -491,9 +497,9 @@ Total number	전체 개수
 Per square meter	제곱미터당
 Number	개수
 Per m²	m²당
-Row X	줄 간격 X
-Row Y	줄 간격 Y
-Row Angle °	줄 각도 °
+Gap X	간격 X
+Gap Y	간격 Y
+Angle °	각도 °
 Scatter %	흩뜨리기 %
 No overlapping	겹치지 않게
 Spacing x	간격 배율
@@ -847,6 +853,77 @@ This object is set to not render, so its copies will not render either: %s	렌�
 This Forest Pack object uses only billboards or library items, not scene objects, so it was left as it is: %s	장면의 물체가 아니라 판이나 라이브러리 물체만 쓰는 Forest Pack 물체라서 그대로 둠: %s
 No items could be read from the Forest Pack object: %s	Forest Pack 물체에서 개체를 읽지 못함: %s
 %d Forest Pack items are billboards or library items, not scene objects, and were left out: %s	장면의 물체가 아닌 판이나 라이브러리 물체라서 뺀 Forest Pack 개체 %d개: %s
+This Forest Pack object puts its items on reference objects or particles. They cannot be read without Forest Pack, so it was not converted: %s	기준 물체나 입자 위에 놓는 Forest Pack 물체입니다. Forest Pack 없이는 그 자리를 읽을 수 없어 바꾸지 않음: %s
+This Forest Pack object has no surface, area or path left to scatter on, so it was not converted: %s	뿌릴 표면이나 영역, 선이 남아 있지 않은 Forest Pack 물체라서 바꾸지 않음: %s
+The distribution map of this Forest Pack object is not one of the built-in ones, so the amount was estimated. Please check it: %s	Forest Pack에 든 분포 맵이 아니어서 양을 어림했습니다. 확인 필요: %s
+%d kinds of objects in this Forest Pack object are billboards or library items, not scene objects, and were left out: %s	장면의 물체가 아닌 판이나 라이브러리 물체라서 뺀 종류 %d개: %s
+%d areas of this Forest Pack object are painted or built in and were not read: %s	칠해서 만들었거나 Forest Pack 안에만 있어 읽지 못한 영역 %d개: %s
+Its items were placed by hand in Forest Pack. Those places cannot be read here, so it was scattered again from its settings. Please check it: %s	Forest Pack에서 손으로 놓은 물체입니다. 그 자리는 읽을 수 없어 설정으로 다시 뿌렸습니다. 확인 필요: %s
+This Forest Pack object was limited to the camera view. BlackBox Scatter covers the whole area. Please check it: %s	카메라에 보이는 곳에만 뿌리던 Forest Pack 물체입니다. BlackBox Scatter는 영역 전체에 뿌립니다. 확인 필요: %s
+These Forest Pack objects were scattered again from their settings, not from their saved places. Each place is new.	Forest Pack 물체를 저장된 자리가 아니라 설정으로 다시 뿌렸습니다. 놓인 자리는 예전과 다릅니다.
+No objects came out of this Forest Pack object. Please check it: %s	이 Forest Pack 물체에서 뿌려진 물체가 없습니다. 확인 필요: %s
+It asks for more than the Limit of %d objects, so it can be thinner than in Forest Pack. Raise Limit in Amount and Pattern if needed, and check it: %s	한도 %d개보다 많이 뿌려야 해서 Forest Pack보다 성길 수 있습니다. 필요하면 양과 무늬의 한도를 올리고 확인하세요: %s
+This scene has Forest Pack objects, but Forest Pack is not installed in this 3ds Max.	이 장면에는 Forest Pack 물체가 있는데, 이 3ds Max에는 Forest Pack이 없습니다.
+Convert them to BlackBox Scatter now?	지금 BlackBox Scatter로 바꿀까요?
+They are scattered again from the Forest Pack settings, so each place is new.	Forest Pack의 설정으로 다시 뿌리므로 놓인 자리는 예전과 다릅니다.
+Items placed by hand, billboards and library items cannot be brought over.	손으로 놓은 물체와 판, 라이브러리 물체는 옮길 수 없습니다.
 Forest Color became a random map for each object: %s	Forest Color를 물체마다 무작위로 고르는 맵으로 바꿈: %s
 Forest Color tint became a small brightness change for each object: %s	Forest Color의 색 변화를 물체마다 조금씩 다른 밝기로 바꿈: %s
 Forest Edge is not supported, only the map inside was kept: %s	Forest Edge는 지원하지 않아 안에 든 맵만 남김: %s
+Choose by Picture...	그림으로 고르기...
+Pattern Shape	무늬 모양
+Shape: the height of zigzags and waves, how uneven Irregular is, the size of clumps.	모양: 지그재그와 물결의 높이, 불규칙의 흐트러진 정도, 무더기의 크기.
+Overlap %	겹침 허용 %
+How far two objects may reach into each other. 0: they never touch.	두 물체가 서로 파고들 수 있는 정도. 0이면 닿지 않습니다.
+Along Splines	스플라인 따라 놓기
+For the pattern Along splines: objects in a line on these splines.	배치가 '스플라인 따라'일 때: 이 스플라인 위에 줄지어 놓습니다.
+Spacing	간격
+Side Offset	옆으로 띄우기
+Side Spread	옆으로 퍼짐
+Direction	방향
+Drop onto the surfaces	표면에 내려놓기
+Group Shape	무리 모양
+Noise Size	굴곡 크기
+Size of the bumps on the border. 0: same as Group Size.	경계가 구불거리는 크기. 0이면 무리 크기와 같습니다.
+Soft Border	부드러운 경계
+Neighbors mix inside this distance from the border.	경계에서 이 거리 안에서는 이웃 무리와 섞입니다.
+Stripe °	줄무늬 각도 °
+Turn By	돌리는 방식
+Step °	단계 °
+Angles °	각도 목록 °
+Near the Edges	경계 근처
+Change near the edges	경계 근처에서 바꾸기
+Edges Of	경계 기준
+Size x	크기 배율
+Amount %	양 %
+Size and amount right at the edge. Both return to normal at the distance.	경계 바로 위에서의 크기와 양. 거리만큼 들어가면 원래대로 돌아옵니다.
+Grid	격자
+Staggered	엇갈림
+Zigzag	지그재그
+Hexagons	육각
+Honeycomb	벌집
+Irregular	불규칙
+Clumps	무더기
+Rings	동심원
+Spiral	나선
+Waves	물결
+Along splines	스플라인 따라
+Follow the spline	스플라인 방향 따르기
+Keep as it is	원래 방향 그대로
+Turn as in Variation	'변화'의 회전대로
+Patches	조각
+Clouds	구름
+Stripes	줄무늬
+Any angle	아무 각도
+Steps	단계마다
+Listed angles	적은 각도 중에서
+Surface and areas	표면과 영역
+Surface only	표면만
+Areas only	영역만
+Add splines to follow	따라갈 스플라인을 넣으세요
+Splines to Follow	따라갈 스플라인
+Select one or more geometry objects first.	먼저 지오메트리 물체를 하나 이상 선택하세요.
+Select one or more closed geometry objects first.	먼저 닫힌 지오메트리 물체를 하나 이상 선택하세요.
+Select one or more BLACK BOX RENDER lights first.	먼저 BLACK BOX RENDER 조명을 하나 이상 선택하세요.
+Select one or more objects to scatter first.	먼저 뿌릴 물체를 하나 이상 선택하세요.
+Click the surface to cover	덮을 표면을 누르세요

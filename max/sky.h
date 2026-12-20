@@ -140,7 +140,7 @@ struct SharedScene { HANDLE h = nullptr; void* p = nullptr; uint64_t size = 0; w
 bool exportScene(const ExportOpts& o, SharedScene& out, ExportStats& st, wstr& err);
 bool exportCamera(const ExportOpts& o, bool defLight, SgCamera& c);
 void exportReset();                                   // 엔진이 새로 떴거나 캐시가 어긋났을 때
-wstr dropTest(Texmap* m, const wstr& slot, bool go); int convertMaterials(bool selectedOnly); int convertLights(); wstr convertProxies(bool selectedOnly, const wstr& folder); wstr proxyFolder(); wstr vrayLeft(); int convertCameras(bool selectedOnly); wstr convertScene(bool selectedOnly, bool ask); void menuInit(bool on); void menuStart(); Texmap* bmpTex(const wstr& file, bool data);
+wstr dropTest(Texmap* m, const wstr& slot, bool go); int convertMaterials(bool selectedOnly); int convertLights(); wstr convertProxies(bool selectedOnly, const wstr& folder); wstr proxyFolder(); wstr vrayLeft(); int convertCameras(bool selectedOnly); int convertForest(bool selectedOnly, bool fromSettings); void forestOnOpen(); /* Forest Pack이 없는 3ds Max에서 연 장면 */ wstr convertScene(bool selectedOnly, bool ask); void menuInit(bool on); void menuStart(); Texmap* bmpTex(const wstr& file, bool data);
 struct CamRead { SgCamera c{}; float ev = -100, iso = 100, N = 8, shutter = 100, focal = 0; bool missing = false, corona = false, animated = false; }; bool readAnyCam(INode* n, TimeValue t, CamRead& r); // 어떤 카메라든 렌더할 때 읽는 그대로. focal: mm, 모르면 0
 // V-Ray 프록시를 .skyproxy 로 저장하고 바꿔 끼운다. 결과를 글로 돌려준다
 bool findEngine(wstr& path);
@@ -164,7 +164,7 @@ struct ScatItem { int src; Matrix3 tm; }; struct ScatSet { std::shared_ptr<cutg:
 const ScatSet& scatterOf(INode* n, TimeValue t); void scatPlaced(Object* o, std::vector<ScatItem>& v); /* 다른 플러그인이 놓은 자리를 넣는다(v는 비워진다) */ void scatParts(INode* head, TimeValue t, std::vector<INode*>& out); // 그룹이나 딸린 물체까지 모은다
 // ---- 화면 글(uilang.cpp): 코드에는 영어로 적고 보여 줄 때 바꾼다
 #include "../core/lang.h"
-void langDlg(HWND h, IParamMap2* m); void langSet(bool ko, bool tellEngine); bool viewClick(IPoint2 at); INode* decalAt(IPoint2 a, IPoint2 b); void uiItem(HWND h, int id, const wchar_t* en); int uiMsg(HWND h, const wchar_t* s, const wchar_t* t, UINT f); const wchar_t* TW(const wchar_t* s);
+void langDlg(HWND h, IParamMap2* m); void langReady(); void langSet(bool ko, bool tellEngine); bool viewClick(IPoint2 at); INode* decalAt(IPoint2 a, IPoint2 b); void uiItem(HWND h, int id, const wchar_t* en); int uiMsg(HWND h, const wchar_t* s, const wchar_t* t, UINT f); const wchar_t* TW(const wchar_t* s);
 void uiRows(HWND h, IParamMap2* m, const std::vector<int>& hide); void uiRoll(HWND h, IParamMap2* m, bool show); // 지금 쓰지 않는 줄과 묶음을 감추고 빈자리를 메운다
 class LangProc : public ParamMap2UserDlgProc { public: void DeleteThis() override {} virtual INT_PTR Dlg(TimeValue, IParamMap2*, HWND, UINT, WPARAM, LPARAM) { return FALSE; }
   INT_PTR DlgProc(TimeValue t, IParamMap2* m, HWND h, UINT msg, WPARAM w, LPARAM l) override { INT_PTR r = Dlg(t, m, h, msg, w, l); if (msg == WM_INITDIALOG) langDlg(h, m); return r; } };
