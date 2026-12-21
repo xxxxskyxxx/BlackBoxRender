@@ -194,7 +194,7 @@ class Wnd : Form {
   protected override void OnPaint(PaintEventArgs e) {
     base.OnPaint(e); var g = e.Graphics; int w = ClientSize.Width, h = w * 514 / 1200; float k = w / 600f;
     if (art != null) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality; g.DrawImage(art, new Rectangle(0, 0, w, h)); }
-    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; using (var f = new Font("Segoe UI Semibold", 30f * k, GraphicsUnit.Pixel)) using (var v = new Font("Segoe UI", 13f * k, GraphicsUnit.Pixel)) { g.DrawString("BLACK BOX RENDER", f, Brushes.White, 24 * k, 22 * k); g.DrawString("Version 0.1 for 3ds Max 2023 - 2027", v, Brushes.White, 27 * k, 64 * k); }
+    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; using (var f = new Font("Segoe UI Semibold", 30f * k, GraphicsUnit.Pixel)) using (var v = new Font("Segoe UI", 13f * k, GraphicsUnit.Pixel)) { g.DrawString("BLACK BOX RENDER", f, Brushes.White, 24 * k, 22 * k); var av = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; g.DrawString("Version " + av.Major + "." + av.Minor + (av.Build > 0 ? "." + av.Build : "") + " for 3ds Max 2023 - 2027", v, Brushes.White, 27 * k, 64 * k); }
   }
   void Btn(Button b, string t, int x, Color bg, Color fg) { b.Text = t; b.SetBounds(S(x), S(437 + dy), S(98), S(36)); b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = bg; b.ForeColor = fg; }
   void Tell(int p, string s) { BeginInvoke((Action)(() => { bar.Value = p; st.Text = s; })); }
