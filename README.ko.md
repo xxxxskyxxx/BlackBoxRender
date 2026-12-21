@@ -6,7 +6,7 @@
 
 ![BLACK BOX RENDER](installer/art/banner.jpg)
 
-버전 0.1은 아직 만드는 중입니다.
+버전 0.2는 아직 만드는 중입니다.
 
 ![렌더 창](installer/guide_img/w_main_ko.jpg)
 

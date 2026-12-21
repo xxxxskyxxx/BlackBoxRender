@@ -1,6 +1,6 @@
 # BLACK BOX RENDER User Guide
 
-Version 0.1 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
+Version 0.2 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
 
 BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.
 
@@ -29,6 +29,8 @@ Animation ranges, renders with Save File on, scripted and network renders always
 Above the image, choose an <b>Aspect</b> that AI image and video tools accept (1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3, 5:4, 4:5, 21:9, 9:21) and the <b>Longest Side</b>, or type a size. The 3ds Max Render Setup window changes to the same size. <b>Real-time Size</b> limits only the real-time image, so it stays fast.
 
 Post corrections and denoise also apply to the real-time image. Lights, Channels and Save work on the finished final render.
+
+<b>Stop</b> ends a final render early: what has been rendered so far is denoised and shown as the final image, with its channels. Nothing is saved automatically. Turning <b>Real-time</b> off does the same with the real-time image. Starting the real-time render from the BLACK BOX RENDER window does not open the 3ds Max render window.
 
 
 ## Camera exposure
@@ -92,6 +94,26 @@ A density map, splines or objects can limit the area, and other splines keep it 
 - <b>Near the Edges</b>: changes the size and the amount within Distance from the edge of the surface or of the areas in Where. Size x below 1 shrinks the objects toward the edge and above 1 grows them. Amount % below 100 thins them toward the edge and above 100 makes them denser. On patterns with fixed places, an amount above 100 thins the inside instead.
 
 
+### Fur and Grass
+
+Leave the list of objects to scatter empty and turn on <b>Make strands here</b> in the <b>Fur and Grass</b> rollout. BlackBoxScatter then builds a few strand shapes itself and scatters them over the surfaces like objects, so Amount, Pattern, Where, the density map and the other settings all work on them. For fur all around an object, set Follow Slope to 1 and Slope Max to 180. For a lawn, pick the ground and use a flat blade.
+
+| Option | What it does |
+|---|---|
+| **Length / Thickness** | Size of one strand, in scene units |
+| **Taper** | How much thinner the tip is. 1 ends in a point |
+| **Gravity** | How far the strands hang down. They bend toward the ground wherever they grow, also on walls and on the underside of an object. A negative value makes them stand up |
+| **Lean** | How far each strand leans away from straight up, each in its own direction |
+| **Curl °** | Winds the strand into a curl by this angle |
+| **Length Var % / Thick Var % / Gravity Var %** | How different the strands are from each other |
+| **Segments** | Pieces along one strand. More gives a smoother bend and more triangles |
+| **Strand** | Flat blade for grass and leaves, or a round strand with 3, 4 or 6 sides |
+| **Shapes** | How many different strands are made. The scatter picks among them at random |
+| **Material** | Material of the strands. Without one they take the color of the BlackBoxScatter. The V coordinate runs from the root (0) to the tip (1), so a gradient map colors a strand along its length |
+
+The number of strands is the Amount of the scatter. <b>Make Real Objects</b> also works on strands, up to 5,000 of them.
+
+
 ## BlackBoxDecal
 
 ![](../installer/guide_img/p_decal.png)
@@ -99,7 +121,7 @@ A density map, splines or objects can limit the area, and other splines keep it 
 *The BlackBoxDecal panel.*
 
 1. Under Create &gt; Geometry &gt; BLACK BOX RENDER, choose BlackBoxDecal and drag on a surface. It turns to face the surface. <b>Place on Surface</b> moves it to another place you click.
-2. Choose a material, or press <b>Load PBR Maps...</b>. You can also assign a material from the Material Editor. Without a material, Color and Color Map are used.
+2. Choose a material, or press <b>Load PBR Maps...</b>. You can also assign a material from the Material Editor. To edit the material of the decal, drag its material button into the Material Editor, or press <b>Show in Material Editor</b>: the editor then shows the same material, not a copy. Without a material, Color and Color Map are used.
 3. A <b>Mask Map</b> cuts the shape: white shows, black hides. It works with materials and with plain colors.
 4. Where decals overlap, the higher <b>Order</b> is on top.
 
@@ -313,6 +335,7 @@ AO, randomization and SSS appear in renders and in the material preview. The vie
 An image map that knows where it is plugged in. Find it in the Material/Map Browser under Maps &gt; BLACK BOX RENDER.
 
 - In a color slot the image is read as sRGB color. In <b>Normal</b> it is read linear. In roughness, bump, displacement and other value slots it is read linear and gray, so you do not need to set the gamma yourself. The line under <b>View Image</b> shows how it was read; Gamma and Gray can override it.
+- <b>Image</b> opens a file window with a <b>Bookmarks</b> menu next to Open. Add the folder you are in, jump to a bookmarked folder, or remove it. The HDRI, IES and PBR map file windows have the same menu and share the bookmarks.
 - <b>Tiling and Rotation</b>: repeat, offset, W rotation, map channel and mirror. The repeat and angle of BlackBoxMtl set these for every BlackBoxBitmap in the material.
 - <b>Random Placement and Color</b>: with Vary By set to an object, element or polygon, each piece gets its own shift, rotation within ± the angle you enter, size and flip. Vary Hue, Vary Sat and Vary Bright change the color of each piece.
 - <b>Color Correction</b> and <b>Levels</b> change hue, saturation, brightness, contrast, gamma, tint and the black and white points. <b>Invert</b> flips the image. For a curve, turn on Enable Color Map in the Output rollout.
@@ -379,6 +402,10 @@ Dark surfaces reflect very little, so a black wall may need 10 to 30. High value
 In a Corona scene, the HDRI set under Scene Environment in the Corona render settings becomes a BlackBoxLight dome with that HDRI as its Texture. If the scene already has a dome light, that light is kept and the result window says so. Convert before you save: if you only switch the renderer, the Corona environment is lost once the scene is saved and reopened. Instanced lights stay instances, so changing one changes them all.
 
 A Multi/Sub-Object material keeps every slot, so a frame and its glass that share one material each keep their own material. Ctrl+Z undoes the conversion. Save the result under a new name to keep the original. Plugin maps without a match are turned into images in the <b>BlackBox_Maps</b> folder. Corona objects and materials can be read without Corona, except for a few types named in the result window. V-Ray and Corona decals become <b>BlackBoxDecal</b> with their size, depth, bend, order, mask and list of objects; the fade by angle and the exclusion by layer or object ID are not brought over, and Corona decals are read only in a 3ds Max that has Corona. A decal that is not converted is still rendered. Clipper objects are not converted.
+
+Textures keep their rotation, tiling and offset. When all the maps of a material share one tiling and one angle, the Repeat and Map Angle fields of the BlackBoxMtl show those values, so you can go on editing from there.
+
+A <b>V-Ray Fur</b> object becomes a <b>BlackBoxScatter</b> with Fur and Grass turned on. Length, thickness, taper, segments, the variation values, the amount per area or per face, the density map and the material are brought over. The result is a few strand shapes scattered many times, so it looks close to the original, not identical. Maps for length, thickness, bending and direction and the placement on selected faces are left out and named in the result window. Convert in a 3ds Max that has V-Ray installed.
 
 You can also render the scenes as they are, without converting. Materials, lights, cameras and proxies are read at render time and the scene file is not changed. Use the convert buttons in Render Setup only if you want to edit the result as BlackBoxMtl and BLACK BOX RENDER lights.
 

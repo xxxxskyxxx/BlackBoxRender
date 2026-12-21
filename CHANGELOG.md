@@ -1,6 +1,33 @@
 # Changes / 바뀐 점
 
-## 0.1.0 (work in progress / 만드는 중)
+## 0.2.0 (work in progress / 만드는 중)
+
+- BlackBoxScatter: new Fur and Grass rollout. With no objects to scatter, it makes a few strand shapes itself (length, thickness, taper, bending by gravity, lean, curl, flat blade or round strand, differences from strand to strand) and scatters them with all the usual scatter settings. Strands hang toward the ground on walls and on the underside of objects too. They take their own material or the color of the scatter.
+  BlackBoxScatter에 털과 풀(Fur and Grass) 롤아웃이 생겼습니다. 뿌릴 물체가 없으면 가닥 모양 몇 개를 직접 만들어(길이, 굵기, 끝 가늘기, 중력에 의한 휘어짐, 기울기, 곱슬, 납작한 잎이나 둥근 가닥, 가닥마다의 차이) 스캐터의 설정대로 뿌립니다. 벽이나 물체 아래쪽에서 자란 가닥도 땅 쪽으로 처집니다. 가닥은 따로 고른 재질이나 스캐터 물체의 색으로 나옵니다.
+- Converting a scene turns V-Ray Fur into a BlackBoxScatter with Fur and Grass: length, thickness, taper, segments, variation, amount per area or per face, density map and material are brought over. The look is close, not identical.
+  장면을 바꿀 때 V-Ray Fur가 털과 풀을 켠 BlackBoxScatter로 바뀝니다. 길이, 굵기, 끝 가늘기, 마디 수, 차이 값, 넓이당·면당 개수, 밀도 맵, 재질을 옮깁니다. 똑같지는 않고 비슷한 모습이 됩니다.
+- The material buttons of BlackBoxDecal, BlackBoxClip and the strands of BlackBoxScatter can be dragged into the Material Editor, and a new Show in Material Editor button puts the same material (not a copy) there.
+  BlackBoxDecal, BlackBoxClip, BlackBoxScatter 가닥의 재질 단추를 재질 편집기로 끌어 놓을 수 있습니다. 새 Show in Material Editor(재질 편집기에서 보기) 단추는 복사본이 아닌 같은 재질을 재질 편집기에 올립니다.
+- Converting V-Ray and Corona materials: a map inside VRayColor2Bump keeps its rotation and tiling (it was baked to an image), a rotated Corona bitmap with real-world size keeps its rotation, and the Repeat and Map Angle fields of the converted BlackBoxMtl show the tiling and angle that its maps share. A BlackBoxMtl loaded from a file no longer overwrites the rotation of its maps when the same Repeat or Map Angle value is typed again.
+  V-Ray·Corona 재질 변환: VRayColor2Bump 안의 맵이 회전과 반복을 유지합니다(전에는 그림으로 구워졌습니다). 실제 크기를 쓰는 Corona 비트맵의 회전도 유지하고, 바뀐 BlackBoxMtl의 Repeat와 Map Angle 칸에는 맵들이 함께 쓰는 반복 수와 각도가 나옵니다. 파일에서 불러온 BlackBoxMtl에 같은 Repeat·Map Angle 값을 다시 넣어도 맵의 회전을 덮어쓰지 않습니다.
+- The version is now 0.2.
+  버전이 0.2가 되었습니다.
+- File windows for images, HDRI, IES and PBR maps have a Bookmarks menu next to Open: add the folder you are in, jump to a bookmarked folder, remove it. Bookmarks are kept for every 3ds Max version.
+  이미지, HDRI, IES, PBR 맵을 고르는 파일 창의 열기 단추 옆에 북마크 메뉴가 생겼습니다. 지금 폴더를 추가하고, 북마크한 폴더로 바로 가고, 지울 수 있습니다. 북마크는 모든 3ds Max 버전이 함께 씁니다.
+- BlackBoxBitmap: the Image button shows the name of the chosen file (it stayed None), with the full path as a tooltip, and the file window opens in the folder of the current image. Color Correction and Levels moved above Tiling and Rotation. The File button of BlackBoxProxy shows the file name too.
+  BlackBoxBitmap: Image 단추에 고른 파일 이름이 보입니다(전에는 None으로 남았습니다). 풍선말로 전체 경로가 나오고, 파일 창은 지금 이미지가 있는 폴더에서 열립니다. 색 보정과 레벨을 반복·회전 위로 올렸습니다. BlackBoxProxy의 File 단추에도 파일 이름이 보입니다.
+- Stop (was Cancel) ends a final render early and makes the final image from what has been rendered so far: denoise, channels, light mix and masks. Turning the real-time render off does the same with the real-time image. Nothing is saved automatically.
+  멈추기(전의 취소)를 누르면 그때까지 계산한 것으로 최종 이미지를 만듭니다(노이즈 제거, 채널, 조명 믹스, 마스크). 실시간 렌더를 끌 때도 같습니다. 자동 저장은 하지 않습니다.
+- Dark interiors: rooms that light reaches only through a door or after several bounces were 45 to 96% too dark, and the darkest stopped at 12 samples. Three causes fixed. Auto exposure measured too few pixels where light is rare. Firefly Clamp cut ordinary bounced light together with fireflies; it now acts on light that passes glass, mirrors and sharp gloss, and leaves diffuse bounced light up to 100 times the value. The noise measure took pixels that no light had reached yet for finished ones. Measured against 12,000 sample references: 0.55 to 1.00, 0.37 to 1.00 and 0.04 to 1.00 of the right brightness.
+  어두운 실내: 문이나 여러 번의 반사를 거쳐야 빛이 닿는 방이 정답보다 45~96% 어두웠고, 가장 어두운 방은 12표본에서 렌더가 끝났습니다. 원인 셋을 고쳤습니다. 자동 노출이 빛이 드문 곳에서 너무 적은 화소로 쟀습니다. 튀는 점 제한이 튀는 점과 함께 보통의 간접광까지 잘랐습니다. 이제 유리·거울·날카로운 광택을 거친 빛에만 그대로 걸리고, 고르게 튄 간접광은 값의 100배까지 둡니다. 노이즈 측정이 아직 빛을 받지 못한 화소를 다 된 것으로 보았습니다. 12,000표본 기준 그림과 견준 밝기: 0.55 → 1.00, 0.37 → 1.00, 0.04 → 1.00.
+- A render stopped or finished early was up to 30% darker in the part of the image that is not denoised (Denoise Amount below 100%), because the 2x image was scaled down with a weight that darkens noisy pixels. Fixed.
+  도중에 멈추거나 일찍 끝낸 렌더에서, 노이즈를 제거하지 않고 섞는 부분(디노이즈 양이 100%보다 작을 때)이 최대 30% 어두웠습니다. 2배 이미지를 줄일 때 노이즈가 있는 화소를 어둡게 만드는 가중치 때문이었고, 고쳤습니다.
+- Starting the real-time render from the BLACK BOX RENDER window no longer flashes the 3ds Max render window and progress dialog. Reading the scene shows its progress in the status line of the render window.
+  BLACK BOX RENDER 창에서 실시간 렌더를 시작할 때 3ds Max의 렌더 창과 진행 창이 떴다가 사라지지 않습니다. 장면을 읽는 진행은 렌더 창의 상태 줄에 보입니다.
+- Render Again after a real-time render uses the size, supersampling and channels of the scene, not the reduced real-time ones. Adaptive sampling no longer costs about 10% when nearly every tile still needs samples.
+  실시간 렌더 뒤의 다시 렌더가 실시간용으로 낮춘 값이 아니라 장면의 크기, 슈퍼샘플링, 채널로 렌더합니다. 적응형 표본이 거의 모든 타일을 계산해야 할 때 10%쯤 느려지던 것을 없앴습니다.
+
+## 0.1.0
 
 - Five LUTs (Cinema Teal Orange, Film Warm, Bleach Bypass, Commercial Clean, Vlog Soft) and five IES files for interiors (Spot 15, Downlight 36, Flood 60, Scallop, Wall Up Down) come with the renderer. The LUTs are at the top of the LUT list and Choose IES File... opens the IES folder first. All ten are made by formula in `tools/stock.py`.
   기본 LUT 5개(Cinema Teal Orange, Film Warm, Bleach Bypass, Commercial Clean, Vlog Soft)와 인테리어용 IES 5개(Spot 15, Downlight 36, Flood 60, Scallop, Wall Up Down)를 함께 넣었습니다. LUT는 목록 맨 위에 보이고, IES 파일 고르기 창은 기본 IES 폴더에서 열립니다. 열 개 모두 `tools/stock.py`가 식으로 계산해 만든 것입니다.

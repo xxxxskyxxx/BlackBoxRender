@@ -167,7 +167,11 @@ struct Exporter {
     for (size_t i = 1; i < v.size(); i++) { xf(T * v[i], I.xform); I.rnd = h + (uint32_t)(base++) * 40503u; inst.push_back(I); } copies[n] = base; }
   void scatter(INode* n) {
     const ScatSet& s = scatterOf(n, o.t); if (s.items.empty()) { if (!s.note.empty() && s.note != L"Off") note(wstr(n->GetName()) + L": " + s.note); return; } std::vector<std::vector<Matrix3>> by(s.src.size()); for (auto& q : s.items) by[q.src].push_back(s.inv[q.src] * q.tm); size_t k0 = inst.size();
-    for (size_t i = 0; i < by.size(); i++) { if (by[i].empty()) continue; std::vector<INode*> ps; scatParts(s.src[i], o.t, ps); for (INode* q : ps) { Object* ob = q->EvalWorldState(o.t).obj; if (!ob || !q->Renderable()) continue; scat = &by[i]; geom(q, ob); scat = nullptr; } } if (s.cut && inst.size() > k0) { for (auto& q : s.cut->s) cuts.push_back({{q.ax, q.ay}, {q.bx, q.by}, q.zone, q.wind, nCut}); nCut++; for (size_t i = k0; i < inst.size(); i++) inst[i]._pad2[1] = (uint32_t)nCut; } st.nodes++; }
+    int fm = -1; // 털과 풀의 재질
+    for (size_t i = 0; i < by.size(); i++) { if (by[i].empty()) continue;
+      if (!s.src[i]) { if (i >= s.mesh.size() || !s.mesh[i]) continue; Bytes b; if (!packMesh(*s.mesh[i], 1, b)) continue; int m = putMesh(std::move(b)), off = (int)tab.size(); if (fm < 0) { if (s.mtl) fm = mat(s.mtl); else { DWORD w = n->GetWireColor(); auto it = wire.find(w); if (it == wire.end()) it = wire.insert({w, plain(L"No Material", Color(powf(GetRValue(w) / 255.f, 2.2f), powf(GetGValue(w) / 255.f, 2.2f), powf(GetBValue(w) / 255.f, 2.2f)))}).first; fm = it->second; } }
+        tab.push_back(fm); Matrix3 one; one.IdentityMatrix(); scat = &by[i]; scatPlace(n, m, one, off, 1, visOf(n)); scat = nullptr; continue; } /* 스캐터가 만든 가닥 모양 */
+      std::vector<INode*> ps; scatParts(s.src[i], o.t, ps); for (INode* q : ps) { Object* ob = q->EvalWorldState(o.t).obj; if (!ob || !q->Renderable()) continue; scat = &by[i]; geom(q, ob); scat = nullptr; } } if (s.cut && inst.size() > k0) { for (auto& q : s.cut->s) cuts.push_back({{q.ax, q.ay}, {q.bx, q.by}, q.zone, q.wind, nCut}); nCut++; for (size_t i = k0; i < inst.size(); i++) inst[i]._pad2[1] = (uint32_t)nCut; } st.nodes++; }
   void handles(IParamBlock2* p, int id, int& off, int& c) { off = (int)lists.size(); for (int i = 0; i < p->Count(id); i++) if (INode* q = p->GetINode(id, o.t, i)) lists.push_back((uint32_t)q->GetHandle()); c = (int)lists.size() - off; }
   // ---- SkyDecal: 재질 사본에 마스크와 불투명도를 곱하고, 변위를 켜거나 끈다
   // V-Ray·Corona 데칼도 바꾸지 않은 채로 같은 길로 렌더한다. 읽지 못하면 false

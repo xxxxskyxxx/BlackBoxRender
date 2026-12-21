@@ -83,8 +83,9 @@ class ProxyCD : public ClassDesc2 { public: int IsPublic() override { return TRU
 static ProxyCD cdProxy; ClassDesc2* descSkyProxy() { return &cdProxy; }
 class ProxyProc : public LangProc { public: void DeleteThis() override {}
   void info(HWND h, IParamBlock2* p) { auto q = pvOf(proxyPath(p)); wstr s = !q->err.empty() ? q->err : std::to_wstring(q->nT) + L" faces, " + std::to_wstring((q->size + 524288) >> 20) + L" MB"; SetDlgItemTextW(h, IDC_SY_INFO, s.c_str()); }
-  void Update(TimeValue, Interval&, IParamMap2* m) override { info(m->GetHWnd(), m->GetParamBlock()); }
-  INT_PTR Dlg(TimeValue, IParamMap2* m, HWND h, UINT msg, WPARAM, LPARAM) override { if (msg == WM_INITDIALOG) { info(h, m->GetParamBlock()); return TRUE; } return FALSE; } };
+  static void name(IParamMap2* m) { wstr f = proxyPath(m->GetParamBlock()); if (!f.empty()) m->SetText(SY_fileName, PathFindFileNameW(f.c_str())); }   // File 단추에 파일 이름을 적는다(3ds Max는 스스로 적지 않아 None으로 남는다)
+  void Update(TimeValue, Interval&, IParamMap2* m) override { info(m->GetHWnd(), m->GetParamBlock()); name(m); }
+  INT_PTR Dlg(TimeValue, IParamMap2* m, HWND h, UINT msg, WPARAM, LPARAM) override { if (msg == WM_INITDIALOG) { info(h, m->GetParamBlock()); name(m); return TRUE; } return FALSE; } };
 static ProxyProc proxyProc;
 SY_BLOCK(&cdProxy, 0);
 wstr proxyPath(IParamBlock2* p) { const MCHAR* s = p->GetAssetUser(SY_fileName, 0).GetFileName().data(); return s ? s : L""; }

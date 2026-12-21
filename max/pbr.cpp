@@ -11,9 +11,7 @@
 #include <modstack.h>
 #include <set>
 
-bool pickImages(HWND h, const wchar_t* title, std::vector<wstr>& out, bool multi) {
-  std::vector<wchar_t> b(1 << 16); OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; o.lpstrFile = b.data(); o.nMaxFile = (DWORD)b.size(); o.lpstrTitle = TW(title); wstr ff = lang::filter(L"Images\0*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.tga;*.bmp;*.exr;*.hdr;*.webp;*.psd;*.dds\0All Files\0*.*\0"); o.lpstrFilter = ff.c_str(); o.Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | (multi ? OFN_ALLOWMULTISELECT : 0);
-  if (!GetOpenFileNameW(&o)) return false; const wchar_t* p = b.data(); wstr d = p; p += d.size() + 1; if (!*p) out.push_back(d); else for (; *p; p += wcslen(p) + 1) out.push_back(d + L"\\" + p); return true; }
+bool pickImages(HWND h, const wchar_t* title, std::vector<wstr>& out, bool multi, const wchar_t* dir) { return pickFiles(h, title, L"Images\0*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.tga;*.bmp;*.exr;*.hdr;*.webp;*.psd;*.dds\0All Files\0*.*\0", out, multi, dir); }
 // OCIO에서는 감마 대신 색공간 이름으로 정한다
 static void dataSpace(BitmapInfo& bi) {
 #if MAX_PRODUCT_YEAR_NUMBER >= 2024

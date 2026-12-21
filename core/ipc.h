@@ -4,7 +4,8 @@
 #include "sgs_format.h"
 #define SGI_PIPE_FMT L"\\\\.\\pipe\\SkyGI_%lu"
 #define SGI_MAGIC 0x49474753u
-enum IpcCmd : uint32_t { IC_PING = 0, IC_RENDER, IC_PREVIEW, IC_INTERACTIVE, IC_CANCEL, IC_SHOW, IC_GETPOST, IC_QUIT, IC_STATUS, IC_LIVE, IC_LIVECAM, IC_LIVESTOP, IC_SIZE, IC_GETMIX, IC_SETMIX, IC_LANG, IC_MASKSEL };
+enum IpcCmd : uint32_t { IC_PING = 0, IC_RENDER, IC_PREVIEW, IC_INTERACTIVE, IC_CANCEL, IC_SHOW, IC_GETPOST, IC_QUIT, IC_STATUS, IC_LIVE, IC_LIVECAM, IC_LIVESTOP, IC_SIZE, IC_GETMIX, IC_SETMIX, IC_LANG, IC_MASKSEL, IC_NOTE };
+// NOTE: 3ds Max가 장면을 읽는 동안 하는 일(map에 영어 글)과 진행(size 0~1000)을 렌더 창의 상태 줄에 보인다. size가 1000보다 크면 지운다. 답의 w는 렌더 창이 보이는지
 // MASKSEL: 3ds Max에서 고른 물체 목록("핸들 이름" 한 줄씩)을 공유메모리로 보낸다. 창이 CC_MASKSEL로 부탁했을 때 답한다
 // GETMIX: 조명 믹스 글을 공유메모리(크기 size)에 받는다. SETMIX: 공유메모리의 글로 바꾼다(size 0이면 비운다)
 // LANG: 화면 글을 size가 1이면 한국어, 0이면 영어로. 창에서 바꾸면 CC_LANG(lParam 같음)으로 3ds Max에 알린다

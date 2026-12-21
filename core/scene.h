@@ -43,6 +43,7 @@ struct HScene {
   std::string error;
   bool load(const uint8_t* p, size_t n, SceneCache* cache);
   int region0[4] = {0, 0, 0, 0};     // 3ds Max가 보낸 영역(렌더 창의 영역과 구분)
+  int live0[4] = {0, 0, 0, 0};       // 실시간 렌더가 낮춰 둔 설정의 원래 값: 가로, 세로, 슈퍼샘플링, 채널. 가로가 0이면 손대지 않았다. 이 장면으로 최종 렌더를 다시 할 때 되돌린다
   std::vector<int> matsOf(const std::vector<uint8_t>& hit) const; // 고른 인스턴스(1)의 면이 실제로 쓰는 재질 번호. 겹친 재질의 안쪽도 넣는다
   SceneCache* cache_ = nullptr; void carve(); /* carve.cpp */ void displace(int from = 0, float lift = 0, std::unordered_map<uint64_t, std::shared_ptr<HMesh>>* dk = nullptr); // from부터의 물체만. dk가 있으면 데칼: 밖으로만 솟고, 테두리는 붙어 있고, lift만큼 띄운다. 변위 맵이 있는 물체의 메시를 잘게 나눠 실제로 움직인다
   void finalize(); void capGroups(int n); // 그룹이 n개를 넘으면 나머지를 하나로 묶는다

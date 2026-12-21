@@ -110,6 +110,7 @@ static TileAcc tileAcc;
 SM_BLOCK(&cdMtl, 0);
 
 // ---------------------------------------------------------------- 재질 클래스
+struct TlLoad : PostLoadCallback { SkyMtl* m; TlLoad(SkyMtl* q) : m(q) {} void proc(ILoad*) override; }; // 파일에서 불러온 재질도 마지막 반복 수와 각도를 기억하게 한다
 class SkyMtl : public Mtl { public:
   IParamBlock2* pb = nullptr; TexHandle* th = nullptr; Texmap* thFor = nullptr; Interval thv = NEVER; Interval iv = FOREVER;
   float tl[3] = {1, 1, 0}; bool tlOk = false; void tlRead() { if (pb) { tl[0] = pb->GetFloat(SM_tileU); tl[1] = pb->GetFloat(SM_tileV); tl[2] = pb->GetFloat(SM_tileAngle); tlOk = true; } } // 맵에 마지막으로 넣은 반복 수와 각도
@@ -126,7 +127,7 @@ class SkyMtl : public Mtl { public:
   int NumSubMtls() override { return SM_NMTL; } Mtl* GetSubMtl(int i) override { return pb && i >= 0 && i < SM_NMTL ? pb->GetMtl(SM_layer1 + i * 3) : nullptr; } void SetSubMtl(int i, Mtl* m) override { if (pb && i >= 0 && i < SM_NMTL) pb->SetValue(SM_layer1 + i * 3, 0, m); } MSTR GetSubMtlSlotName(int i, bool) override { MSTR s; s.printf(_T("Layer Material %d"), i + 1); return s; }
   RefResult NotifyRefChanged(const Interval&, RefTargetHandle h, PartID&, RefMessage m, BOOL) override { if (m == REFMSG_CHANGE) { iv = NEVER; thv = NEVER; if (h == pb && theHold.RestoreOrRedoing()) tlRead(); if (h == pb && pb && pb->LastNotifyParamID() == SM_baseMap) showMap(); if (h == pb && pb) blkSM.InvalidateUI(pb->LastNotifyParamID()); } return REF_SUCCEED; }
   RefTargetHandle Clone(RemapDir& r) override { SkyMtl* m = new SkyMtl(TRUE); *((MtlBase*)m) = *((MtlBase*)this); m->ReplaceReference(0, r.CloneRef(pb)); m->tlRead(); BaseClone(this, m, r); return m; }
-  IOResult Save(ISave* s) override { s->BeginChunk(0x100); IOResult r = MtlBase::Save(s); s->EndChunk(); return r; } IOResult Load(ILoad* l) override { IOResult r; while (IO_OK == (r = l->OpenChunk())) { if (l->CurChunkID() == 0x100) r = MtlBase::Load(l); l->CloseChunk(); if (r != IO_OK) return r; } return IO_OK; }
+  IOResult Save(ISave* s) override { s->BeginChunk(0x100); IOResult r = MtlBase::Save(s); s->EndChunk(); return r; } IOResult Load(ILoad* l) override { l->RegisterPostLoadCallback(new TlLoad(this)); IOResult r; while (IO_OK == (r = l->OpenChunk())) { if (l->CurChunkID() == 0x100) r = MtlBase::Load(l); l->CloseChunk(); if (r != IO_OK) return r; } return IO_OK; }
   // 색 맵을 넣거나 바꾸면 뷰포트에 바로 보인다. 끄는 것은 재질 편집기의 보기 단추로 한다
   void showMap() { Texmap* m = pb->GetTexmap(SM_baseMap); if (GetActiveTexmap() == m) return; if (m) GetCOREInterface()->ActivateTexture(m, this); else SetActiveTexmap(nullptr); }
   Color bc() { return pb ? pb->GetColor(SM_baseColor) : Color(.5f, .5f, .5f); }
@@ -155,3 +156,7 @@ class SkyMtl : public Mtl { public:
 void TileAcc::Set(PB2Value& v, ReferenceMaker* o, ParamID id, int, TimeValue) { // 값은 이미 블록에 들어 있으므로 따로 기억해 둔 값과 비교한다. 같은 값이 다시 들어올 때(재질 복사, 변환)는 맵마다 정해 둔 좌표를 덮지 않는다
   static bool busy = false; SkyMtl* m = (SkyMtl*)o; int i = id == SM_tileU ? 0 : id == SM_tileV ? 1 : 2; if (busy || !m || !m->pb || (m->tlOk && fabsf(m->tl[i] - v.f) < 1e-6f)) return; busy = true; m->tl[i] = v.f; setTilingWith(m, id, v.f); busy = false; }
 void* SkyMtlCD::Create(BOOL l) { return new SkyMtl(l); }
+void TlLoad::proc(ILoad*) { m->tlRead(); delete this; }
+void takeTiling(Mtl* q) { // 변환한 재질: 안의 그림들이 모두 같은 반복 수나 각도를 쓰면 재질의 값도 그렇게 보여 준다. 맵의 값은 건드리지 않는다
+  if (!q || q->ClassID() != SKYMTL_CID) return; SkyMtl* m = (SkyMtl*)q; if (!m->pb) return; float v[3]; bool ok[3]; mapsTiling(q, v, ok); static const int id[3] = {SM_tileU, SM_tileV, SM_tileAngle}; if (!m->tlOk) m->tlRead();
+  for (int i = 0; i < 3; i++) if (ok[i] && fabsf(v[i] - m->tl[i]) > 1e-5f) { m->tl[i] = v[i]; m->pb->SetValue(id[i], 0, v[i]); } }

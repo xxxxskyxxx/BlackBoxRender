@@ -6,7 +6,7 @@ A GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics car
 
 ![BLACK BOX RENDER](installer/art/banner.jpg)
 
-Version 0.1 is a work in progress.
+Version 0.2 is a work in progress.
 
 ![The render window](installer/guide_img/w_main.jpg)
 

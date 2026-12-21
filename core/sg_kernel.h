@@ -589,7 +589,10 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
   v3 o, d; camRay(S, px + .5f + fx, py + .5f + fy, ul, o, d);
   v3 thr = V(1); float bsdfPdf = 0, misD = 0; uint32_t misNp = 1; /* 직접광과 나눠 가질 기준이 되는 앞 면: 지금 광선의 출발점에서 misD만큼 뒤에 있고(유리를 지나오지 않았으면 0), 법선은 misNp에 줄여 담는다(맨 아래 비트 = 양면). 값을 적게 들고 다녀야 광선 추적 사이에 저장할 것이 줄어 빠르다 */ bool delta = true, auxDone = false, seenDiff = false, first = true, cov = true, thru = true; /* thru: 맑은 유리만 지나왔다 */ int channel = -1, depth = 0, pass = 0; float tmin = 0, minR = 0;
   int vmask = VM_CAMERA, hLobe = -1; Hit hTie = Hit(); bool tie = false;
-#define ADD(c, g, val) { v3 _v = val; if (depth > 0) _v = clampL(_v, S.clampMax); else if (!finite3(_v)) _v = V(0); if (F.lg) addLg(F, px, py, g, _v); R.ch[c] += lgGain(S, g, _v); }
+  // 밝은 점 제한(S.clampMax)은 튀는 점을 만드는 빛에만 그대로 건다: 유리·거울·광택 면을 거쳐 조명에 닿는 빛(화선)이다. 벽과 바닥에서 고르게 튄 보통의 간접광은 GI_CLAMP배까지 그대로 둔다
+  // 전에는 둘을 같은 값으로 잘라서, 창가의 햇빛 자리처럼 작고 밝은 곳에서 튀어 오는 빛이 대부분 잘렸다(창에서 먼 방이 정답보다 45~96% 어두웠다)
+  const float GI_CLAMP = 100; float cl = S.clampMax;   /* cl: 지금 광선이 조명·하늘에 바로 닿으면 걸 제한. 확산 면에서 튄 광선이면 느슨하게 */
+#define ADD(c, g, val) { v3 _v = val; if (depth > 0) _v = clampL(_v, cl); else if (!finite3(_v)) _v = V(0); if (F.lg) addLg(F, px, py, g, _v); R.ch[c] += lgGain(S, g, _v); }
   for (;;) {
     Hit h; bool hit = true; if (tie) { h = hTie; tie = false; } else { hTie = Hit(); /* 쓰지 않을 값을 광선 너머로 들고 가지 않는다 */ hit = tr.closest(o, d, tmin, (first && S.cam.farClip > 0) ? S.cam.farClip : 1e30f, vmask, h); }
     if (!hit) {
@@ -671,7 +674,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
         if (channel < 0 && lum(be.diff) > 0) { float q = lum(best.L) * fmax2(dot(best.wi, s.N), 0) * (best.pdf * wsum / (n * bt)); if (S.clampMax > 0) q = fmin2(q, S.clampMax * 20); if (q < 1e30f) { R.ch[AX_MISC].y += q; R.ch[AX_MISC].x += q * lum(T); } } // 그림자 채널
         if (maxc(T) > 0) { v3 k = thr * T * best.L * (best.pdf * wsum / (n * bt));
           if (channel < 0) { v3 a = clampL(k * be.diff, S.clampMax * 20), b = clampL(k * be.spec, S.clampMax * 5), c = clampL(k * be.refr, S.clampMax * 5), e = clampL(k * be.transl, S.clampMax * 20); if (F.lg) addLg(F, px, py, best.group, a + b + c + e); R.ch[CH_DIFFDIR] += lgGain(S, best.group, a); R.ch[best.env ? CH_REFLECT : CH_SPECULAR] += lgGain(S, best.group, b); R.ch[CH_REFRACT] += lgGain(S, best.group, c); R.ch[CH_TRANSL] += lgGain(S, best.group, e); }
-          else { v3 q = clampL(k * (be.diff + be.spec + be.refr + be.transl), S.clampMax * (depth == 0 ? 20.f : 1.f)); if (F.lg) addLg(F, px, py, best.group, q); R.ch[channel] += lgGain(S, best.group, q); } } }
+          else { v3 q = clampL(k * (be.diff + be.transl), S.clampMax * (depth == 0 ? 20.f : GI_CLAMP)) + clampL(k * (be.spec + be.refr), S.clampMax * (depth == 0 ? 20.f : seenDiff && !S.caustics ? GI_CLAMP : 1.f)); /* 간접광: 확산 면이 받은 직접광은 느슨하게. 광택 면의 하이라이트는 확산 반사 뒤라서 거칠기를 넓혀 둔 면(surfAt의 .35)일 때만 느슨하게 하고, 날카로운 반사 화선은 그대로 누른다 */ if (F.lg) addLg(F, px, py, best.group, q); R.ch[channel] += lgGain(S, best.group, q); } } }
     } }
     // ---- 다음 방향
     float ulb = rng.next(); float2 u2 = rng.next2();
@@ -684,7 +687,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
     thr *= b.f; if (!(maxc(thr) > 0) || !finite3(thr)) break;
     if (channel < 0) channel = b.lobe == LB_DIFF ? CH_DIFFGI : b.lobe == LB_SPEC ? CH_REFLECT : b.lobe == LB_REFR ? CH_REFRACT : CH_TRANSL;
     bool below = dot(b.wi, s.ng) < 0; o = below ? offsetRay(s.P, -s.ng, s.eps) : leavePt(s.P, s.ng, wq, s.eps); d = b.wi; tmin = 0;
-    if (kp < 0) { bsdfPdf = b.pdf; delta = b.delta; cov = !(s.trans > 0 && !s.thin && below == s.entering); misNp = (octEnc(s.N) & ~1u) | (w.pL > 0 || (w.pT > 0 && !s.deltaS) ? 1u : 0u); } else { bsdfPdf = kp; delta = false; cov = true; misNp = np; }   // 유리를 지나갈 때는 앞 면의 기준을 그대로 둔다(gPass 설명 참고). 유리 속으로 들어가는 광선이면 이 면의 직접광은 유리 밖을 보지 못했다(cov = false)
+    if (kp < 0) { cl = S.clampMax * (b.lobe == LB_DIFF || b.lobe == LB_TRANSL || (seenDiff && !S.caustics && !b.delta) ? GI_CLAMP : 1.f); bsdfPdf = b.pdf; delta = b.delta; cov = !(s.trans > 0 && !s.thin && below == s.entering); misNp = (octEnc(s.N) & ~1u) | (w.pL > 0 || (w.pT > 0 && !s.deltaS) ? 1u : 0u); } else { bsdfPdf = kp; delta = false; cov = true; misNp = np; }   // 유리를 지나갈 때는 앞 면의 기준을 그대로 둔다(gPass 설명 참고). 유리 속으로 들어가는 광선이면 이 면의 직접광은 유리 밖을 보지 못했다(cov = false)
     if (below) { v3 to; if (behindTie(S, tr, s, d, to, hTie)) { tie = true; o = to; } }
     if (b.lobe == LB_REFR && !s.thin) R.ch[AX_SIGMA] = s.entering ? s.sigma : V(0);
     if (seenDiff) { hLobe = -1; R.ch[AX_HS] = R.ch[AX_HR] = V(0); } else { hLobe = b.lobe; R.ch[AX_HS] = b.qs; R.ch[AX_HR] = b.qr; }   // 확산 반사를 거친 빛은 숨긴 조명이라도 그대로 쓴다

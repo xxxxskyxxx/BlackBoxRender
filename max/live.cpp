@@ -70,9 +70,22 @@ static void tickLive(Interface* ip) {
 static void sendSize(Interface* ip, bool force) { int w = ip->GetRendWidth(), h = ip->GetRendHeight(); if (!force && w == g_sw && h == g_sh) return; if (engineSimple(IC_SIZE, nullptr, 300, ((uint64_t)(uint32_t)w << 32) | (uint32_t)h)) { g_sw = w; g_sh = h; } }
 void ctlFresh() { g_sw = g_sh = 0; sendSize(GetCOREInterface(), true); rendMix(false); if (g_wnd) SetTimer(g_wnd, 1, 40, nullptr); }
 static void run(const wchar_t* s) { ExecuteMAXScriptScript(s, MAXScript::ScriptSource::NonEmbedded, TRUE); }
-void renderFromWindow(bool live) { // SkyGI 창의 단추: 3ds Max의 Render와 같은 길로 시작한다
+// 실시간 렌더는 3ds Max의 렌더 명령(max quick render)을 거치지 않고 렌더러를 바로 연다. 렌더 명령을 거치면 장면을 읽는 동안 3ds Max의 렌더 창과 "Rendering" 진행 창이 떴다가 사라진다
+// 영역·확대처럼 3ds Max가 범위를 정해 주는 렌더와 바로 열 수 없는 때에는 false를 돌려주어 렌더 명령에 맡긴다. 그림은 크기만 알리는 데 쓰고 버린다
+static bool liveDirect(Interface* ip) {
+  auto* i14 = GetCOREInterface14(); int ty = GetCOREInterface7()->GetRenderType(); if ((ty != RENDTYPE_NORMAL && ty != RENDTYPE_SELECT) || ip->GetCurrentRenderSetting() != RS_Production) return false;
+  ViewExp& v = i14->GetRendUseActiveView() ? ip->GetActiveViewExp() : i14->GetViewExpByID(i14->GetRendViewID()); int w = ip->GetRendWidth(), h = ip->GetRendHeight(); if (!v.IsAlive() || w < 1 || h < 1 || w > 32767 || h > 32767) return false;
+#if MAX_RELEASE < 26000
+  float pa = ip->GetRendApect();   // 3ds Max 2023까지는 이 이름(SDK의 오타)뿐이다
+#else
+  float pa = ip->GetRendPixelAspect();
+#endif
+  BitmapInfo bi; bi.SetWidth((WORD)w); bi.SetHeight((WORD)h); bi.SetType(BMM_TRUE_32); bi.SetAspect(pa); Bitmap* bm = TheManager->Create(&bi); if (!bm) return false;
+  INode* cam = v.GetViewCamera(); bool ok = (cam ? ip->OpenCurRenderer(cam, nullptr, (RendType)ty, w, h) : ip->OpenCurRenderer(nullptr, &v, (RendType)ty, w, h)) != 0;
+  if (ok) { ip->CurRendererRenderFrame(ip->GetTime(), bm); ip->CloseCurRenderer(); } bm->DeleteThis(); return ok; }
+void renderFromWindow(bool live) { // SkyGI 창의 단추: 실시간은 렌더러를 바로 열고, 최종 렌더는 3ds Max의 Render와 같은 길로 시작한다
   Interface* ip = GetCOREInterface(); if (g_busy) return; Renderer* r = ip->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID) { MessageBoxW(ip->GetMAXHWnd(), L"BLACK BOX RENDER is not the current renderer. Choose BLACK BOX RENDER in Render Setup first.", L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return; }
-  g_busy = true; g_renderWant = live ? 1 : 2; if (!live) liveStop(true); run(L"max quick render"); g_renderWant = 0; g_busy = false; }
+  g_busy = true; g_renderWant = live ? 1 : 2; if (!live) liveStop(true); if (!live || !liveDirect(ip)) run(L"max quick render"); g_renderWant = 0; g_busy = false; }
 static void setSize(int w, int h) { Interface* ip = GetCOREInterface(); if (w < 1 || h < 1) return; ip->SetRendWidth(w); ip->SetRendHeight(h); run(L"try (if renderSceneDialog.isOpen() do renderSceneDialog.update()) catch ()"); ip->ForceCompleteRedraw(FALSE); sendSize(ip, false); }
 static void selectLight(ULONG id) { // 렌더 창의 조명 목록에서 두 번 누른 조명과 그 인스턴스를 모두 고른다
   Interface* ip = GetCOREInterface(); INode* n = ip->GetINodeByHandle(id); if (!n || !n->GetObjectRef()) return; Object* b = n->GetObjectRef()->FindBaseObject(); std::function<void(INode*)> f = [&](INode* q) { for (int i = 0; i < q->NumberOfChildren(); i++) { INode* c = q->GetChildNode(i); if (c->GetObjectRef() && c->GetObjectRef()->FindBaseObject() == b && !c->IsFrozen() && !c->IsNodeHidden(TRUE)) ip->SelectNode(c, FALSE); f(c); } };

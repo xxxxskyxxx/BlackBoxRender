@@ -49,24 +49,6 @@ The setup file (`dist\BlackBoxRender_Setup.exe`). It prints `SETUP_OK` and the s
 .\build_setup.ps1
 ```
 
-### Serial codes (off for now)
-
-The setup file asks for no serial code. The serial check stays in the code (`installer\Serial.cs`, `installer\Keygen.cs`) for the day the renderer is sold. To turn it on:
-
-1. Build the serial code tool (`keygen\BlackBoxRender_Keygen.exe`). The first build also makes the secret key `keygen\serial.key`. It prints `KEYGEN_OK` and the four-character key mark.
-
-   ```powershell
-   .\build_keygen.ps1
-   ```
-
-2. Build the setup file with `-Serial`. It then carries the key, shows a serial code box on its first screen and installs only with a code made by the tool. The key mark it prints must be the same as the tool's.
-
-   ```powershell
-   .\build_setup.ps1 -Serial
-   ```
-
-The `keygen` folder (the tool, the secret key and the list of issued codes `issued.csv`) is not part of the repository. Keep it to yourself and back it up: if the key changes, codes sent before no longer work with new setup files.
-
 ## Rules when changing code
 
 - Source files are UTF-8 with BOM. `build.ps1` adds the BOM where it is missing.

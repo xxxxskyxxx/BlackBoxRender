@@ -90,7 +90,7 @@ class SkyBmp : public Texmap { public:
     if (bm) { float c[5] = {pb->GetFloat(SB_cropU, t), pb->GetFloat(SB_cropV, t), pb->GetFloat(SB_cropW, t), pb->GetFloat(SB_cropH, t), 0}; c[4] = c[0] != 0 || c[1] != 0 || c[2] != 1 || c[3] != 1; if (memcmp(c, crop, sizeof c)) { memcpy(crop, c, sizeof c); Props p(bm, t); static const wchar_t* k[5] = {L"clipu", L"clipv", L"clipw", L"cliph", L"apply"}; for (int i = 0; i < 5; i++) if (auto e = p.find(k[i])) { int ty = (int)base_type((ParamType2)e->type); if (ty == TYPE_INT || ty == TYPE_BOOL) e->pb->SetValue(e->id, 0, (int)c[i]); else e->pb->SetValue(e->id, 0, c[i]); } } }
     fx.read(pb, t, L, gray(), out); busy = false; }
   // 패널의 안내 줄: 어느 자리로 알아보았고 어떻게 읽는지
-  void info() { IParamMap2* m = pb ? pb->GetMap(0) : nullptr; HWND h = m ? m->GetHWnd() : nullptr; if (!h) return;
+  void info() { IParamMap2* m = pb ? pb->GetMap(0) : nullptr; HWND h = m ? m->GetHWnd() : nullptr; if (!h) return; fileBtn(h, IDC_SB_FILE, bmpFile(pb, GetCOREInterface()->GetTime()));   /* Image 단추에 파일 이름을 적는다. 전에는 파일을 골라도 None으로 남았다 */
     const wchar_t* s = slot == BS_COLOR ? L"Slot: Color - read as sRGB color" : slot == BS_NORMAL ? L"Slot: Normal - read linear" : slot == BS_DATA ? L"Slot: Value (bump, roughness...) - linear, gray" : L"Slot: not connected yet";
     if (pb->GetInt(SB_gamma) || pb->GetInt(SB_mono)) s = lin() ? (gray() ? L"Read linear, gray" : L"Read linear") : (gray() ? L"Read as sRGB, gray" : L"Read as sRGB color"); SetDlgItemTextW(h, IDC_SB_SLOT, s); }
   AColor EvalColor(ShadeContext& sc) override {
@@ -117,5 +117,7 @@ void bmpSync(Texmap* m, TimeValue t) { if (m && m->ClassID() == SKYBMP_CID) ((Sk
 INT_PTR BmpProc::Dlg(TimeValue t, IParamMap2* map, HWND h, UINT msg, WPARAM w, LPARAM) {
   SkyBmp* s = map && map->GetParamBlock() ? (SkyBmp*)map->GetParamBlock()->GetOwner() : nullptr; if (!s) return FALSE;
   if (msg == WM_INITDIALOG || msg == WM_SHOWWINDOW) { s->sync(t); s->info(); return FALSE; }
+  if (msg == WM_COMMAND && LOWORD(w) == IDC_SB_FILE) { IParamBlock2* p = map->GetParamBlock(); wstr cur = findFile(bmpFile(p, t)), dir = cur.empty() ? wstr() : cur.substr(0, cur.find_last_of(L"\\/")); std::vector<wstr> f;   // 북마크가 달린 창. 지금 그림이 있는 폴더에서 연다
+    if (pickImages(h, L"Choose an image", f, false, dir.empty() ? nullptr : dir.c_str())) { SetCursor(LoadCursor(nullptr, IDC_WAIT)); theHold.Begin(); p->SetValue(SB_file, t, f[0].c_str()); theHold.Accept(L"Choose Image"); s->sync(t); s->info(); GetCOREInterface()->RedrawViews(t); } return TRUE; }
   if (msg == WM_COMMAND && LOWORD(w) == IDC_SB_VIEW) { s->sync(t); Bitmap* b = s->bm ? s->bm->GetBitmap(t) : nullptr; if (!b && s->bm) { s->bm->LoadMapFiles(t); b = s->bm->GetBitmap(t); } if (b) b->Display(PathFindFileNameW(s->hasFile.c_str())); else MessageBoxW(h, L"Choose an image first.", L"BlackBoxBitmap", MB_OK); return TRUE; }
   return FALSE; }

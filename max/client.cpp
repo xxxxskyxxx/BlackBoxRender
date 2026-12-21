@@ -27,6 +27,9 @@ bool engineStart(wstr& err) {
   wstr p; if (!findEngine(p)) { err = L"BlackBoxRender.exe was not found. Please reinstall BLACK BOX RENDER"; return false; } wstr c = L"\"" + p + L"\" --parent " + std::to_wstring(GetCurrentProcessId()) + L" --owner " + std::to_wstring((unsigned long long)GetCOREInterface()->GetMAXHWnd()) + L" --ctl " + std::to_wstring((unsigned long long)ctlWindow()); wchar_t d[MAX_PATH]; wcscpy_s(d, p.c_str()); PathRemoveFileSpecW(d);
   STARTUPINFOW si{sizeof si}; PROCESS_INFORMATION pi{}; if (!CreateProcessW(p.c_str(), &c[0], nullptr, nullptr, FALSE, CREATE_UNICODE_ENVIRONMENT, nullptr, d, &si, &pi)) { err = L"Cannot start the render engine (error " + std::to_wstring(GetLastError()) + L")"; return false; } CloseHandle(pi.hThread); g_proc = pi.hProcess; exportReset(); g_engineFresh = true;
   for (int i = 0; i < 100; i++) { if (engineSimple(IC_PING, nullptr, 200)) { ctlFresh(); return true; } if (!alive()) break; } err = L"The render engine is not responding"; return false; }
+// 3ds Max 쪽에서 오래 걸리는 일(장면 읽기)을 렌더 창의 상태 줄에 알린다. s가 없으면 지운다. 렌더 창이 보이면 true(그러면 3ds Max의 진행 창을 띄워 둘 까닭이 없다)
+bool engineNote(const wchar_t* s, float f) { static ULONGLONG at = 0; static wstr was; static bool seen = false; ULONGLONG now = GetTickCount64(); if (s && was == s && now - at < 150) return seen; at = now; was = s ? s : L""; wchar_t b[64] = L""; if (s) wcsncpy_s(b, s, _TRUNCATE);
+  IpcMsg m; seen = engineSimple(IC_NOTE, &m, 300, s ? (uint64_t)(std::max(0.f, std::min(1.f, f)) * 1000) : 2000, b) && m.w != 0; return seen; }
 void engineQuit() { if (alive()) { engineSimple(IC_QUIT, nullptr, 500); WaitForSingleObject(g_proc, 3000); } if (g_proc) { CloseHandle(g_proc); g_proc = nullptr; } }
 void showRenderWindow() { wstr e; if (!engineStart(e)) { MessageBoxW(GetCOREInterface()->GetMAXHWnd(), e.c_str(), L"BLACK BOX RENDER", MB_ICONWARNING); return; } AllowSetForegroundWindow(GetProcessId(g_proc)); engineSimple(IC_SHOW); }
 

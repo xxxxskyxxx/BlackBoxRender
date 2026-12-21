@@ -37,7 +37,7 @@ T = lambda n: P('T', n); M = lambda n: P('M', n); N = lambda n: P('N', n); NT = 
 B = lambda n, d, label: P('B', n, d, ui=label)
 L = lambda n, d, *it: P('L', n, d, items=it)
 S = lambda n, d='': P('S', n, d)
-FN = lambda n, cap, ext: P('FN', n, items=(cap, ext))   # 파일 고르기 단추
+FN = lambda n, cap, ext, own=False: P('FN', n, ui='own' if own else '', items=(cap, ext))   # 파일 고르기 단추. own: 3ds Max의 창 대신 코드가 직접 연다(IDC_묶음_이름)
 R = lambda label, *p: ('row', label, p)
 TXT = lambda s, h=9: ('text', s, h)
 AT = lambda n: ('at', n)   # 다음 줄부터 값 번호를 n으로 매긴다. None이면 원래 번호로 돌아온다(예전 장면 파일의 번호를 지킨다)
@@ -148,7 +148,10 @@ def build(blk, refs, width, rolls, nid0=0):
                     elif p.k == 'N': e = nid(); ctl.append(f'CONTROL "Pick",{e},"CustButton",WS_TABSTOP,{x},{y},{right-x},11'); o.append(f'p_ui, {mi}, TYPE_PICKNODEBUTTON, {e}' + (', p_sclassID, GEOMOBJECT_CLASS_ID' if blk == 'SC' else ''))
                     elif p.k == 'S': e = nid(); ctl.append(f'CONTROL "",{e},"CustEdit",WS_TABSTOP,{x},{y},{right-x},10'); o.append(f'p_ui, {mi}, TYPE_EDITBOX, {e}')
                 if p.k == 'FN':
-                    if not hid: e = nid(); ctl.append(f'CONTROL "None",{e},"CustButton",WS_TABSTOP,{x},{y},{right-x},11'); o.append(f'p_ui, {mi}, TYPE_FILEOPENBUTTON, {e}')
+                    if not hid:
+                        e = nid(); ctl.append(f'CONTROL "None",{e},"CustButton",WS_TABSTOP,{x},{y},{right-x},11')
+                        if p.ui == 'own': ids.append((f'IDC_{blk}_{p.name.upper()}', e))
+                        else: o.append(f'p_ui, {mi}, TYPE_FILEOPENBUTTON, {e}')
                     o.append(f'p_caption, {sid(p.items[0])}, p_file_types, {sid(p.items[1])}, p_assetTypeID, MaxSDK::AssetManagement::kOtherAsset')
                 if p.acc: o.append(f'p_accessor, &{p.acc}')
                 assert pid not in used, (blk, p.name, pid); used.add(pid)
@@ -245,10 +248,16 @@ multi = build('SX', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxMultiTex Maps an
   R('Hue ± °', F('hue', 0, 0, 180)), R('Saturation ±', F('saturation', 0)), R('Brightness ±', F('brightness', 0)), R('Gamma ±', F('gamma', 0)), R('Seed', I('seed', 1, 0, 999999)),
   R('Tiles U / V', FS('tilesU', 1, .001, 10000, .5), FS('tilesV', 4, .001, 10000, .5)), R('Row Shift', F('rowShift', .5)), TXT('Tiles and Row Shift are used by Each tile. Map Channel 1.')], 'nullptr')])
 bmp = build('SB', {'PB': 0, 'T': 1, 'M': 90}, 217, [
- ('BlackBoxBitmap Image', 'IMG', '0', [R('Image', FN('file', 'Choose an image', 'Images|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.tga;*.bmp;*.exr;*.hdr;*.webp;*.psd;*.dds|All files (*.*)|*.*|')), BTN('VIEW', 'View Image'),
+ ('BlackBoxBitmap Image', 'IMG', '0', [R('Image', FN('file', 'Choose an image', 'Images|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.tga;*.bmp;*.exr;*.hdr;*.webp;*.psd;*.dds|All files (*.*)|*.*|', True)), BTN('VIEW', 'View Image'),
   R('Gamma', L('gamma', 0, 'Auto (by slot)', 'sRGB (color image)', 'Linear (data, normal)')), R('Gray', L('mono', 0, 'Auto (by slot)', 'Keep color', 'Always gray')),
   R('Use Channel', L('channel', 0, 'RGB', 'Red', 'Green', 'Blue', 'Alpha', 'Luminance')), AT(40), R('Exposure EV', FS('exposure', 0, -20, 20, .1)), AT(None), BTN('SLOT', ''),
   TXT('Auto: in Color slots the image is read as sRGB color. In Normal it is read linear, and in Roughness, Bump, Displacement and other value slots linear and gray.', 34)], '&bmpProc'),
+ ('Color Correction', 'CC', '0', [
+  R('Hue °', F('hue', 0, -180, 180)), R('Saturation', F('saturation', 0, -1, 1)), R('Brightness', F('brightness', 0, -1, 1)), R('Contrast', F('contrast', 0, -1, 1)), R('Gamma', FS('ccGamma', 1, .05, 10, .05)),
+  R('Tint', C('tint', 1, 1, 1)), R('', B('invert', False, 'Invert'))], '&bmpProc', 26),   # 색 보정과 레벨을 반복·회전 위로 올렸다. 값 번호(26~, 33~)는 예전 장면 파일과 같게 그대로 둔다
+ ('Levels', 'LEV', CL, [
+  R('In Black/White', FS('inBlack', 0, 0, 1, .01), FS('inWhite', 1, 0, 1, .01)), R('Midtones', FS('midGamma', 1, .05, 10, .05)), R('Out Black/White', FS('outBlack', 0, 0, 1, .01), FS('outWhite', 1, 0, 1, .01)),
+  TXT('For a curve, open the Output rollout below and turn on Enable Color Map.', 18)], '&bmpProc', 33),
  ('Tiling and Rotation', 'MAP', '0', [
   R('Repeat U / V', FS('tileU', 1, .001, 10000, .1), FS('tileV', 1, .001, 10000, .1)), R('Offset U / V', FS('offsetU', 0, -1000, 1000, .01), FS('offsetV', 0, -1000, 1000, .01)),
   R('W Rotation °', FS('rotW', 0, -360, 360, 1)), R('Map Channel', I('mapChannel', 1, 1, 99)), R('', B('mirrorU', False, 'Mirror U'), B('mirrorV', False, 'Mirror V')),
@@ -258,13 +267,7 @@ bmp = build('SB', {'PB': 0, 'T': 1, 'M': 90}, 217, [
   R('Shift U / V', FS('shiftU', 1, 0, 1, .05), FS('shiftV', 1, 0, 1, .05)), R('Rotation ± °', FS('rotation', 0, 0, 180, 1), B('rot90', False, '90° steps')),
   R('Size Min/Max', FS('sizeMin', 1, .05, 20, .05), FS('sizeMax', 1, .05, 20, .05)), R('', B('flipU', False, 'Flip U'), B('flipV', False, 'Flip V')), R('Edge Blend', F('blend', .2)),
   R('Vary Hue ± °', F('rndHue', 0, 0, 180)), R('Vary Sat ±', F('rndSat', 0)), R('Vary Bright ±', F('rndBright', 0)), R('Seed', I('seed', 1, 0, 999999)),
-  TXT('Rotation turns each piece by a random angle within ± this value. The viewport shows the map without the random part.', 26)], '&bmpProc'),
- ('Color Correction', 'CC', '0', [
-  R('Hue °', F('hue', 0, -180, 180)), R('Saturation', F('saturation', 0, -1, 1)), R('Brightness', F('brightness', 0, -1, 1)), R('Contrast', F('contrast', 0, -1, 1)), R('Gamma', FS('ccGamma', 1, .05, 10, .05)),
-  R('Tint', C('tint', 1, 1, 1)), R('', B('invert', False, 'Invert'))], '&bmpProc'),
- ('Levels', 'LEV', CL, [
-  R('In Black/White', FS('inBlack', 0, 0, 1, .01), FS('inWhite', 1, 0, 1, .01)), R('Midtones', FS('midGamma', 1, .05, 10, .05)), R('Out Black/White', FS('outBlack', 0, 0, 1, .01), FS('outWhite', 1, 0, 1, .01)),
-  TXT('For a curve, open the Output rollout below and turn on Enable Color Map.', 18)], '&bmpProc')])
+  TXT('Rotation turns each piece by a random angle within ± this value. The viewport shows the map without the random part.', 26)], '&bmpProc')])
 def BGROWS(): return [TXT('Changes only what the camera sees behind the scene. The light and the reflections stay the same.', 26),
   R('Background', L('bgMode', 0, 'Same as lighting', 'Another HDRI', 'Color')), R('Color', C('bgColor', .8, .8, .8)), R('HDRI File', S('bgHdri')), BTN('BGPICK', 'Choose Background HDRI...'), AT(125), R('HDRI Map', T('bgMap')), AT(None),
   R('Rotation °', FS('bgRotation', 0, -360, 360, 1)), R('Exposure EV', FS('bgExposure', 0, -10, 10, .1))]
@@ -308,12 +311,12 @@ helper = build('SH', {'PB': 0, 'T': 1, 'M': 90}, 108, [
 clip = build('SC', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('BlackBoxClip', 'CLIP', '0', [R('', B('enabled', True, 'On')), R('Width', W('length', 100)), R('Length', W('width', 100)), R('Height', W('height', 100)), R('', B('invert', False, 'Cut outside the shape')),
   HID(N('shapeObject')), TXT('Cut with these objects instead of the box (closed shapes only):', 26), AT(40), ('list', NT('shapeNodes'), 'Pick', 'Remove', 'clipAcc', 'p_sclassID, GEOMOBJECT_CLASS_ID, '), AT(None), BTN('SPICK', 'Pick in View'), BTN('SLIST', 'Choose from List...'), BTN('BOX', 'Use the Box')], '&clipProc'),
- ('Cut Faces', 'CAP', '0', [TXT('Cut objects are closed. Material of the cut faces:', 18), R('Material', M('sectionMtl').on('mtlAcc')), TXT('Or assign one in the Material Editor.', 18), BTN('NOMTL', 'Remove Material'), BTN('INFO', '-'), R('Map Size', W('mapSize', 100, .001)), TXT('No material: each cut face uses the material of its object.', 18)], '&clipProc', 20),
+ ('Cut Faces', 'CAP', '0', [TXT('Cut objects are closed. Material of the cut faces:', 18), R('Material', M('sectionMtl').on('mtlAcc')), TXT('Drag the button to the Material Editor, or assign a material there.', 18), BTN('EDIT', 'Show in Material Editor'), BTN('NOMTL', 'Remove Material'), BTN('INFO', '-'), R('Map Size', W('mapSize', 100, .001)), TXT('No material: each cut face uses the material of its object.', 18)], '&clipProc', 20),
  ('Objects to Cut', 'ONLY', '0', [TXT('Empty: cuts every object.', 18), ('list', NT('nodes'), 'Pick', 'Remove', 'clipAcc'), BTN('PICK', 'Pick in View'), BTN('LIST', 'Choose from List...'), BTN('CLEAR', 'Clear')], '&clipProc', 30)])
 decal = build('DC', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('BlackBoxDecal', 'MAIN', '0', [R('', B('enabled', True, 'On')), BTN('PLACE', 'Place on Surface'), R('Width', W('width', 50, .0001)), R('Length', W('length', 50, .0001)), R('Depth', W('depth', 20, .0001)),
   R('Order', I('order', 1, 1, 9999)), TXT('Where decals overlap, the higher number is on top.', 18), R('Bend °', FS('bend', 0, -360, 360, 5)), R('Bend Along', L('bendAxis', 0, 'Width', 'Length'))], '&decalProc'),
- ('Decal Material', 'MTL', '0', [R('Material', M('decalMtl').on('mtlAcc')), TXT('Or assign one in the Material Editor.', 18), BTN('PBR', 'Load PBR Maps...'), BTN('NOMTL', 'Remove Material'), BTN('INFO', '-'), TXT('Without a material:'), R('Color', C('color', .8, .1, .05)), R('Color Map', T('colorMap')),
+ ('Decal Material', 'MTL', '0', [R('Material', M('decalMtl').on('mtlAcc')), TXT('Drag the button to the Material Editor, or assign a material there.', 18), BTN('EDIT', 'Show in Material Editor'), BTN('PBR', 'Load PBR Maps...'), BTN('NOMTL', 'Remove Material'), BTN('INFO', '-'), TXT('Without a material:'), R('Color', C('color', .8, .1, .05)), R('Color Map', T('colorMap')),
   R('Mask Map', T('maskMap')), TXT('White shows the decal, black hides it.', 18), R('', B('maskInvert', False, 'Invert mask')), R('Opacity', FS('opacity', 1, 0, 1, .05)),
   R('', B('useDisp', True, 'Use displacement')), R('Displace x', FS('dispMul', 1, -100, 100, .1)), TXT('Uses the Displacement map of the material.', 18)], '&decalProc', 20),
  ('Where', 'WHERE', '0', [R('Angle Max °', FS('angleMax', 80, 1, 90, 1)), R('', B('bothSides', False, 'Also on back faces')), TXT('Only on these objects. Empty: every object the box touches.', 18), ('list', NT('nodes'), 'Pick', 'Remove', 'decalAcc'), BTN('LIST', 'Choose from List...'), R('', B('excludeNodes', False, 'Leave out the objects in the list'))], '&decalProc', 40)])
@@ -362,6 +365,11 @@ scat = build('CT', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('BlackBoxScatter', 'MAIN', '0', [R('', B('enabled', True, 'On')), BTN('INFO', ''), TXT('1. Surfaces to cover'), ('list', NT('surfaces'), 'Pick', 'Remove', 'scatAcc'), BTN('SURFLIST', 'Choose from List...'),
   TXT('2. Objects to scatter'), ('list', NT('sources'), 'Pick', 'Remove', 'scatAcc'), BTN('SRCLIST', 'Choose from List...'), SPIN('SRCAMT', 'Selected Amount'), TXT('Pick a line in the list, then set its amount. The list shows the shares in %.', 18), R('Mix', S('ratios')), TXT('Amounts in list order, for example 5, 2, 1. Blank: equal.', 18),
   AT(200), R('', B('emptyOn', False, 'Add an empty slot')), R('Empty Amount', FS('emptyAmount', 1, 0, 1e6, .1)), TXT('Leaves places empty. With Groups on they gather into bare patches.', 18), AT(None)], '&scatProc'),
+ ('Fur and Grass', 'FUR', '0', [R('', B('furOn', False, 'Make strands here')), TXT('Works while the list of objects to scatter is empty. A few strand shapes are made and scattered like objects.', 26),
+  R('Length', W('furLength', 50, .0001)), R('Thickness', W('furThick', 2, .00001)), R('Taper', FS('furTaper', .8, 0, 1, .05)), R('Gravity', FS('furGravity', 1, -10, 10, .1)), R('Lean', FS('furLean', .2, 0, 2, .05)), R('Curl °', FS('furCurl', 0, -1440, 1440, 10)),
+  R('Length Var %', FS('furLenVar', 20, 0, 100, 5)), R('Thick Var %', FS('furThickVar', 20, 0, 100, 5)), R('Gravity Var %', FS('furGravVar', 20, 0, 100, 5)),
+  R('Segments', I('furKnots', 6, 1, 32)), R('Strand', L('furSides', 0, 'Flat blade', 'Round, 3 sides', 'Round, 4 sides', 'Round, 6 sides')), R('Shapes', I('furShapes', 12, 1, 64)), TXT('Shapes: how many different strands are made.', 18),
+  R('Material', M('furMtl')), BTN('FUREDIT', 'Show in Material Editor'), TXT('No material: the color of this object. Set Follow Slope to 1 and Slope Max to 180 for fur all around an object.', 34)], '&scatProc', 210),
  ('Amount and Pattern', 'AMOUNT', '0', [PIC('PATPIC', 50), R('Pattern', L('pattern', 0, 'Random', 'Rows', 'Placed', 'Grid', 'Staggered', 'Zigzag', 'Hexagons', 'Honeycomb', 'Irregular', 'Clumps', 'Rings', 'Spiral', 'Waves', 'Along splines')), BTN('PATPICK', 'Choose by Picture...'), TXT('Placed: the saved places of a converted Forest Pack object.', 18), R('Amount By', L('countMode', 0, 'Total number', 'Per square meter')), R('Number', I('count', 500, 0, 5000000)), R('Per m²', FS('density', 1, 0, 1e6, .1)),
   R('Gap X', W('rowX', 100, .001)), R('Gap Y', W('rowY', 100, .001)), R('Angle °', FS('rowAngle', 0, -360, 360, 1)), R('Row Shift', FS('rowShift', 0)), R('Scatter %', FS('rowJitter', 0, 0, 100, 1)),
   AT(150), R('Pattern Shape', FS('patShape', 1, 0, 4, .05)), TXT('Shape: the height of zigzags and waves, how uneven Irregular is, the size of clumps.', 26), AT(None),
@@ -386,7 +394,8 @@ with io.open(os.path.join(here, 'ui_gen.h'), 'w', encoding='utf-8-sig', newline=
     o.write('// gen.py가 만든 파일. 직접 고치지 말 것\n#pragma once\n' + '\n'.join(f'#define {a} {b}' for a, b in ids) + '\n' + '\n'.join([mtl, ao, dirt, cc, uvr, tile, multi, bmp, light, sun, helper, clip, rend, proxy, cam, scat, decal, sw, mt]) + '\n')
 with io.open(os.path.join(here, 'SkyGI.rc'), 'w', encoding='utf-8', newline='\r\n') as o:
     o.write('#pragma code_page(65001)\n#include <windows.h>\nLANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US\n')
-    o.write('1 VERSIONINFO FILEVERSION 0,1,0,0 PRODUCTVERSION 0,1,0,0 BEGIN BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN VALUE "FileDescription","BLACK BOX RENDER Renderer for 3ds Max" VALUE "ProductName","BLACK BOX RENDER" VALUE "FileVersion","0.1.0" END END BLOCK "VarFileInfo" BEGIN VALUE "Translation",0x0409,1200 END END\n')
+    import re; ver = re.search(r'#define BBR_VERSION "(\d+\.\d+\.\d+)"', io.open(os.path.join(here, '..', 'core', 'version.h'), encoding='utf-8-sig').read()).group(1); vc = ver.replace('.', ',')   # 버전은 core/version.h 한 곳에서 정한다(tools/ver.py)
+    o.write(f'1 VERSIONINFO FILEVERSION {vc},0 PRODUCTVERSION {vc},0 BEGIN BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN VALUE "FileDescription","BLACK BOX RENDER Renderer for 3ds Max" VALUE "ProductName","BLACK BOX RENDER" VALUE "FileVersion","{ver}" END END BLOCK "VarFileInfo" BEGIN VALUE "Translation",0x0409,1200 END END\n')
     for i, w, h, c, t in dlgs: o.write(f'{i} DIALOGEX 0,0,{w},{h}\nSTYLE DS_SETFONT | WS_CHILD | WS_VISIBLE\nFONT 8,"MS Sans Serif",0,0,1\nBEGIN\n  CONTROL "{q(t)}",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1\n  ' + '\n  '.join(c) + '\nEND\n')
     o.write('STRINGTABLE\nBEGIN\n' + '\n'.join(f'  {i} "{q(s)}"' for s, i in strs.items()) + '\nEND\n')
 print('generated: dialogs', len(dlgs), 'strings', len(strs))

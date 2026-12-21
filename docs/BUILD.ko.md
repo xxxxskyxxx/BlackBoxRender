@@ -49,24 +49,6 @@ third_party/
 .\build_setup.ps1
 ```
 
-### 시리얼 코드 (지금은 꺼 둠)
-
-설치 파일은 시리얼 코드를 묻지 않습니다. 코드 검사는 나중에 판매할 때 쓰려고 소스(`installer\Serial.cs`, `installer\Keygen.cs`)에 그대로 두었습니다. 켜는 방법:
-
-1. 시리얼 코드 발급기(`keygen\BlackBoxRender_Keygen.exe`)를 만듭니다. 처음 만들 때 비밀 키 `keygen\serial.key`도 함께 만듭니다. `KEYGEN_OK`와 키 지문 네 글자가 나옵니다.
-
-   ```powershell
-   .\build_keygen.ps1
-   ```
-
-2. 설치 파일을 `-Serial`로 만듭니다. 그러면 설치 파일이 키를 품고, 첫 화면에 시리얼 코드 칸이 나오며, 발급기로 만든 코드가 있어야 설치됩니다. 이때 나오는 키 지문이 발급기의 것과 같아야 합니다.
-
-   ```powershell
-   .\build_setup.ps1 -Serial
-   ```
-
-`keygen` 폴더(발급기, 비밀 키, 발급 기록 `issued.csv`)는 저장소에 올라가지 않습니다. 남에게 주지 말고 따로 백업해 두세요. 키가 바뀌면 그 전에 보낸 코드는 새 설치 파일에서 맞지 않습니다.
-
 ## 고칠 때 지킬 것
 
 - 소스는 UTF-8(BOM)입니다. `build.ps1`이 BOM이 없는 파일에 붙여 줍니다.

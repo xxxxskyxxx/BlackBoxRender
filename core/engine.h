@@ -20,7 +20,8 @@ struct RenderCallbacks {
   std::function<void(int w, int h, const std::vector<float4>&)> preview;
   std::function<void(float)> exposure; // 자동 노출이 정해지면 부른다
   std::function<std::vector<v3>(const std::vector<GroupInfo>&)> gains; // 조명 그룹별 밝기·색
-  std::atomic<bool>* cancel = nullptr; std::atomic<bool>* finishNow = nullptr;
+  std::atomic<bool>* cancel = nullptr; std::atomic<bool>* finishNow = nullptr; std::atomic<bool>* abort = nullptr; // cancel: 사용자가 멈췄다(그때까지 계산한 것으로 최종 그림과 채널을 만든다). abort: 프로그램을 닫는 중이라 채널은 건너뛴다
+  std::function<void(std::shared_ptr<RenderResult>)> liveResult; // 실시간 렌더: finishNow가 켜진 채 멈추면 그때까지 계산한 것을 디노이즈한 최종 그림을 넘긴다
   double previewInterval = .4; bool denoisePreview = true;
 };
 struct Engine {
@@ -32,6 +33,7 @@ struct Engine {
   // 마스크 레이어의 그림자·반사·굴절을 계산한다. 아직 없는 것만 하고, 다시 렌더하지 않는다. loaded: 방금 이 장면을 렌더했다
   bool masks(HScene& s, const RenderResult& r, std::vector<HMask>& m, const RenderCallbacks& cb, bool loaded, std::string& err);
   float autoExpose(Backend* b, HScene& s); void gpuLost(HScene& s);
+  void finish(Backend* b, HScene& s, RenderResult& r, int spp, float noise, bool channels, double* tm); // 지금까지 렌더한 것으로 최종 그림(디노이즈, 채널)을 만든다
 };
 std::shared_ptr<RenderResult> refilter(const RenderResult& r, int mode, bool channels); // 다시 렌더하지 않고 디노이즈만 다시 적용
 bool denoise(Image3& color, const Image3* alb, const Image3* nrm, bool hdr, bool gpu, std::string& err);

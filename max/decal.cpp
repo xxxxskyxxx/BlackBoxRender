@@ -45,9 +45,10 @@ INode* decalAt(IPoint2 a, IPoint2 b) { // 지금 보는 뷰의 두 자리를 끌
   Interface* ip = GetCOREInterface(); ViewExp& v = ip->GetActiveViewExp(); SkyDecalObj* o = (SkyDecalObj*)ip->CreateInstance(GEOMOBJECT_CLASS_ID, SKYDECAL_CID); if (!o || !v.IsAlive()) return nullptr; Matrix3 m; m.IdentityMatrix(); CreateMouseCallBack* c = o->GetCreateMouseCallBack(); c->proc(&v, MOUSE_POINT, 0, 0, a, m); c->proc(&v, MOUSE_POINT, 1, 0, b, m); INode* n = ip->CreateObjectNode(o); n->SetNodeTM(ip->GetTime(), m); ip->RedrawViews(ip->GetTime()); return n; }
 void DecalProc::info(HWND h, IParamBlock2* p) { if (!GetDlgItem(h, IDC_DC_INFO)) return; Mtl* m = p->GetMtl(DC_decalMtl); SetDlgItemTextW(h, IDC_DC_INFO, m ? (L"Uses: " + wstr(m->GetName().data())).c_str() : L"Uses: Color and Color Map"); }
 INT_PTR DecalProc::Dlg(TimeValue t, IParamMap2* m, HWND h, UINT msg, WPARAM w, LPARAM) {
-  IParamBlock2* p = m->GetParamBlock(); if (msg == WM_INITDIALOG) { info(h, p); return TRUE; } if (msg != WM_COMMAND || !p) return FALSE; Interface* ip = GetCOREInterface(); int id = LOWORD(w); Object* o = (Object*)p->GetOwner();
+  IParamBlock2* p = m->GetParamBlock(); if (msg == WM_INITDIALOG) { info(h, p); mtlDrag(h, p, DC_decalMtl); return TRUE; } if (msg != WM_COMMAND || !p) return FALSE; Interface* ip = GetCOREInterface(); int id = LOWORD(w); Object* o = (Object*)p->GetOwner();
   if (id == IDC_DC_PLACE) { putPick.v = nodesOf(o); if (!putPick.v.empty()) ip->SetPickMode(&putPick); return TRUE; }
   if (id == IDC_DC_PBR) { std::vector<std::wstring> f; if (!pickImages(h, L"Load PBR Maps: pick any one file of the set", f, false)) return TRUE; Mtl* k = (Mtl*)ip->CreateInstance(MATERIAL_CLASS_ID, SKYMTL_CID); if (!k) return TRUE; if (!loadPbr(k, f[0], false)) { k->MaybeAutoDelete(); MessageBoxW(h, L"No usable image was found.", L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return TRUE; } theHold.Begin(); p->SetValue(DC_decalMtl, t, k); theHold.Accept(L"Load PBR Maps"); }
+  else if (id == IDC_DC_EDIT) mtlToEditor(p->GetMtl(DC_decalMtl));
   else if (id == IDC_DC_NOMTL) { theHold.Begin(); p->SetValue(DC_decalMtl, t, (Mtl*)nullptr); theHold.Accept(L"Remove Material"); }
   else if (id == IDC_DC_LIST) pickNodes(p, DC_nodes, _M("Objects that Get the Decal")); else return FALSE;
   m->Invalidate(); info(h, p); ip->RedrawViews(t); return TRUE; }

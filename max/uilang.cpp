@@ -5,6 +5,7 @@
 #include <set>
 #include <algorithm>
 #include <map>
+#include <shlwapi.h>
 static const wchar_t* keep(const wstr& s) { static std::set<wstr> p; return p.insert(s).first->c_str(); } // 창에 달아 둘 영어 글
 static const wchar_t* kProp = L"SkyGI_en";
 static wstr ko(const wstr& s) { return lang::wide(lang::conv(lang::utf8(s))); }
@@ -30,6 +31,7 @@ void uiItem(HWND h, int id, const wchar_t* en) { HWND c = GetDlgItem(h, id); if 
 int uiMsg(HWND h, const wchar_t* s, const wchar_t* t, UINT f) { langReady(); return lang::box(h, s, t, f); }
 const wchar_t* TW(const wchar_t* s) { langReady(); static wstr b[8]; static int n = 0; auto& o = b[n++ & 7]; o = lang::tr(wstr(s)); return o.c_str(); }
 LangProc koProc;
+void fileBtn(HWND h, int id, const wstr& path) { ICustButton* b = GetICustButton(GetDlgItem(h, id)); if (!b) return; const wchar_t* n = path.empty() ? L"None" : PathFindFileNameW(path.c_str()); b->SetText(n); b->SetTooltip(!path.empty(), keep(path)); ReleaseICustButton(b); }   // 풍선말 글은 단추가 들고 있을 수 있어 지워지지 않는 곳에 둔다
 // ---------------------------------------------------------------- 쓰지 않는 줄과 묶음 감추기
 struct Row { int top; std::vector<std::pair<HWND, RECT>> c; }; struct Lay { std::vector<Row> rows; int h = 0; std::vector<int> cur{-1}; bool off = false; }; static std::map<HWND, Lay> g_lay;
 static Lay& layOf(HWND h) { for (auto i = g_lay.begin(); i != g_lay.end();) if (IsWindow(i->first)) ++i; else i = g_lay.erase(i); auto f = g_lay.find(h); if (f != g_lay.end()) return f->second; Lay& L = g_lay[h]; RECT d; GetClientRect(h, &d); L.h = d.bottom; RECT u{0, 0, 4, 6}; MapDialogRect(h, &u); std::vector<std::pair<HWND, RECT>> v; // 처음 자리를 적어 둔다
