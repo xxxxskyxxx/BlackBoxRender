@@ -24,3 +24,6 @@ Thumbs.db
 # 비밀 값이 든 파일은 올리지 않는다
 .env
 *.key
+
+# 시리얼 코드 발급기, 비밀 키, 발급 기록 (build_keygen.ps1이 만든다)
+/keygen/

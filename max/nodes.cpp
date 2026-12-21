@@ -80,7 +80,9 @@ class LightProc : public LangProc { public: void DeleteThis() override {} void i
   if (msg == WM_COMMAND && LOWORD(w) == IDC_SL_SPLLIST) { pickNodes(m->GetParamBlock(), SL_splines, _M("Splines to Use as Light"), false, false, true); m->Invalidate(); GetCOREInterface()->RedrawViews(t); return TRUE; }
   if (msg == WM_COMMAND && LOWORD(w) == IDC_SL_SPLCLEAR) { theHold.Begin(); m->GetParamBlock()->ZeroCount(SL_splines); theHold.Accept(L"Clear Light Splines"); m->Invalidate(); return TRUE; }
   if (msg == WM_COMMAND && LOWORD(w) == IDC_SL_OBJCLEAR) { theHold.Begin(); m->GetParamBlock()->ZeroCount(SL_nodes); theHold.Accept(L"Clear Light Objects"); m->Invalidate(); return TRUE; }
-  if (msg != WM_COMMAND || LOWORD(w) != IDC_SL_IES) return FALSE; wchar_t f[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; wstr ff = lang::filter(L"IES photometric files (*.ies)\0*.ies\0All files\0*.*\0"); o.lpstrFilter = ff.c_str(); o.lpstrFile = f; o.nMaxFile = MAX_PATH; o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR; if (GetOpenFileNameW(&o)) { m->GetParamBlock()->SetValue(SL_iesFile, t, f); m->Invalidate(); GetCOREInterface()->RedrawViews(t); } return TRUE; } };
+  if (msg != WM_COMMAND || LOWORD(w) != IDC_SL_IES) return FALSE; wchar_t f[MAX_PATH] = L""; OPENFILENAMEW o{sizeof o}; o.hwndOwner = h; wstr ff = lang::filter(L"IES photometric files (*.ies)\0*.ies\0All files\0*.*\0"); o.lpstrFilter = ff.c_str(); o.lpstrFile = f; o.nMaxFile = MAX_PATH; o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+    const MCHAR* cs = m->GetParamBlock()->GetStr(SL_iesFile, t); wstr cur = findFile(cs ? cs : L""), dir = cur.empty() ? stockDir(L"ies") : cur.substr(0, cur.find_last_of(L"\\/")); if (!dir.empty()) o.lpstrInitialDir = dir.c_str(); /* 처음에는 함께 설치된 기본 IES 폴더를 연다 */
+    if (GetOpenFileNameW(&o)) { m->GetParamBlock()->SetValue(SL_iesFile, t, f); m->Invalidate(); GetCOREInterface()->RedrawViews(t); } return TRUE; } };
 static LightProc lightProc;
 void LightProc::info(HWND h, IParamBlock2* p, TimeValue t) { layoutSoon(); tgtInfo(h, p, t, lightIds); }
 // 화면에서 눌러 물체를 목록에 넣는다. 오른쪽 클릭이나 단추를 다시 누를 때까지 이어진다

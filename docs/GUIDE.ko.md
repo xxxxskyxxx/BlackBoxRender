@@ -481,7 +481,7 @@ Shape를 Spline으로 고르면 고른 스플라인이 이 두께의 관 모양�
 | **반사에 보임 (Visible in reflections)** | 끄면 거울, 금속, 광택 재질에 조명과 하이라이트가 비치지 않습니다. |
 | **굴절에 보임 (Visible in refractions)** | 끄면 유리처럼 빛이 굴절되는 재질 너머로 조명이 보이지 않습니다. |
 | **조명 그룹 (Light Group)** | 그룹 번호(1–8). Light Mix를 그룹 번호로 바꿨을 때 씁니다. |
-| **IES 파일 / IES 파일 고르기... (IES File / Choose IES File...)** | 조명 회사가 주는 배광 파일 |
+| **IES 파일 / IES 파일 고르기... (IES File / Choose IES File...)** | 조명 회사가 주는 배광 파일. 인테리어용 기본 파일 5개가 함께 설치되어 있고, 단추를 누르면 그 폴더가 먼저 열립니다: Spot 15(좁은 스폿), Downlight 36(일반 다운라이트), Flood 60(넓게 퍼지는 다운라이트), Scallop(벽에 호 모양을 그리는 등), Wall Up Down(위아래로 비추는 벽등). |
 
 뷰포트에는 조명의 모양과 방향 화살표만 보입니다. Shape and Visibility의 <b>뷰에 크기와 각도 표시 (Show size and angle in views)</b>(뷰에 크기와 각도 표시)를 켜면 세기와 퍼지는 각도까지 보입니다. 이때 화살표는 빛의 방향, 옆으로 벌어진 선과 활 모양은 퍼지는 정도입니다. Directional이 0이면 앞쪽 180도 전체로 펼쳐지고, 올릴수록 좁아집니다. 길이는 세기, 선의 색은 조명의 색입니다. IES 파일을 넣으면 그 배광 모양이 그대로 보입니다.
 
@@ -999,7 +999,7 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 | **어두운 곳 밝게 / 흰색 / 검은색 (Lift Shadows / Whites / Blacks)** | 어두운 곳 올리기, 흰 점, 검은 점 |
 | **필름 밝은 곳 / 필름 어두운 곳 (Film Highlights / Film Shadows)** | 필름처럼 밝은 곳과 어두운 곳을 부드럽게 |
 | **카메라 노출 사용 (Use Camera Exposure)** | 3ds Max 카메라의 노출 값을 씁니다. |
-| **LUT** | .cube, .3dl 파일로 색 분위기를 입힙니다. |
+| **LUT** | .cube, .3dl 파일로 색 분위기를 입힙니다. 기본 LUT 5개가 목록 맨 위에 있습니다: 영화 느낌의 Cinema Teal Orange, Film Warm, Bleach Bypass, 밝고 깨끗한 광고 느낌의 Commercial Clean, 부드럽고 따뜻한 Vlog Soft. LUT Amount로 세기를 정하고, Load LUT File...로 넣은 파일은 그 아래에 보입니다. |
 | **노이즈 제거 (Denoise)** | 디노이즈 방식과 양. 렌더 뒤에도 바꿀 수 있습니다. |
 | **화이트 밸런스(K) / 초록-자홍 (White Balance (K) / Green-Magenta)** | 색온도와 초록-자주 균형 |
 | **채도 / 활기 (Saturation / Vibrance)** | 채도, 옅은 색 위주 채도 |

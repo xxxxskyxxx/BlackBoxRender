@@ -2,6 +2,8 @@
 
 ## 0.1.0 (work in progress / 만드는 중)
 
+- Five LUTs (Cinema Teal Orange, Film Warm, Bleach Bypass, Commercial Clean, Vlog Soft) and five IES files for interiors (Spot 15, Downlight 36, Flood 60, Scallop, Wall Up Down) come with the renderer. The LUTs are at the top of the LUT list and Choose IES File... opens the IES folder first. All ten are made by formula in `tools/stock.py`.
+  기본 LUT 5개(Cinema Teal Orange, Film Warm, Bleach Bypass, Commercial Clean, Vlog Soft)와 인테리어용 IES 5개(Spot 15, Downlight 36, Flood 60, Scallop, Wall Up Down)를 함께 넣었습니다. LUT는 목록 맨 위에 보이고, IES 파일 고르기 창은 기본 IES 폴더에서 열립니다. 열 개 모두 `tools/stock.py`가 식으로 계산해 만든 것입니다.
 - GI renderer for 3ds Max 2023 to 2027: GPU (OptiX) and CPU (Embree), real-time and final render, AI denoise.
   3ds Max 2023~2027용 GI 렌더러: GPU(OptiX)와 CPU(Embree), 실시간 렌더와 최종 렌더, AI 노이즈 제거.
 - BlackBoxMtl, BlackBoxBitmap, BlackBoxRaySwitch, BlackBoxMatte, BlackBoxLight, BlackBoxSun, BlackBoxCamera, BlackBoxScatter, BlackBoxDecal, BlackBoxClip, BlackBoxProxy, BlackBoxMask.

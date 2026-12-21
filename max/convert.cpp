@@ -23,6 +23,7 @@ wstr findFile(const wstr& p0) {
   if (!PathFileExistsW(p.c_str())) { MaxSDK::Util::Path r(p0.c_str()); IFileResolutionManager* f = IFileResolutionManager::GetInstance(); if (f && f->GetFullFilePath(r, MaxSDK::AssetManagement::kBitmapAsset)) p = r.GetCStr(); }
   if (!PathFileExistsW(p.c_str())) { // 장면 폴더와 그 아래 흔한 폴더에서 이름으로 찾는다
     const wchar_t* nm = PathFindFileNameW(p0.c_str()); wstr sc = GetCOREInterface()->GetCurFilePath().data(); size_t s = sc.find_last_of(L"\\/"); if (s != wstr::npos) { sc.resize(s + 1); for (auto d : {L"", L"maps\\", L"Textures\\", L"texture\\", L"tex\\", L"..\\maps\\", L"..\\Textures\\", L"BlackBox_Proxies\\", L"..\\BlackBox_Proxies\\", L"SkyGI_Proxies\\", L"..\\SkyGI_Proxies\\"}) { wstr q = sc + d + nm; if (PathFileExistsW(q.c_str())) { p = q; break; } } } }
+  if (!PathFileExistsW(p.c_str())) { wstr q = stockDir(L"ies"); if (!q.empty()) { q += L"\\"; q += PathFindFileNameW(p0.c_str()); if (PathFileExistsW(q.c_str())) p = q; } } /* 함께 설치된 기본 IES는 설치 폴더가 달라도 이름으로 찾는다 */
   if (!PathFileExistsW(p.c_str())) return L""; memo[p0] = p; return p; }
 
 // ---------------------------------------------------------------- Props

@@ -6,6 +6,7 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
@@ -19,18 +20,26 @@ using Microsoft.Win32;
 static class P {
   const string Un = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
 #if TEST // 시험본은 실제 설치 폴더와 제거 목록을 건드리지 않는다
-  const string Key = Un + "BlackBoxRenderTest", OldKey = Un + "SkyGITest"; static readonly string Root = Path.GetFullPath(Environment.GetEnvironmentVariable("BBR_TEST_ROOT"));
+  const string Key = Un + "BlackBoxRenderTest", OldKey = Un + "SkyGITest", Lic = @"Software\BlackBoxRenderTest"; static readonly string Root = Path.GetFullPath(Environment.GetEnvironmentVariable("BBR_TEST_ROOT"));
 #else
-  const string Key = Un + "BlackBoxRender", OldKey = Un + "SkyGI"; static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Autodesk\ApplicationPlugins");
+  const string Key = Un + "BlackBoxRender", OldKey = Un + "SkyGI", Lic = @"Software\BlackBoxRender"; static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Autodesk\ApplicationPlugins");
 #endif
   static readonly string Dir = Path.Combine(Root, "BlackBoxRender"), Old = Path.Combine(Root, "SkyGI"); // Old: 이름을 바꾸기 전의 설치 폴더. 같은 플러그인이 두 번 올라가지 않게 지운다
   const string Exe = @"Contents\engine\BlackBoxRender.exe";
+
+  // 시리얼 코드. 설치 파일을 만들 때 넣은 비밀 키(serial.key)로 맞는지 본다. 키를 넣지 않고 만든 설치 파일은 코드를 묻지 않는다
+  public static readonly byte[] SKey = LoadKey(); public static string Code = "";
+  static byte[] LoadKey() { using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("serial.key")) { if (s == null) return null; using (var r = new StreamReader(s)) return Serial.Hex(r.ReadToEnd()) ?? new byte[0]; } } /* 키가 깨졌으면 어떤 코드도 맞지 않게 한다 */
+  public static bool CodeOk(string c) { uint id; return SKey == null || Serial.Check(SKey, c, out id); }
+  // 이 컴퓨터에서 전에 통과한 코드. 업데이트하거나 다시 설치할 때 다시 묻지 않는다
+  static string Saved() { try { using (var k = Registry.CurrentUser.OpenSubKey(Lic)) { string v = k == null ? null : k.GetValue("Serial") as string; return v != null && CodeOk(v) ? v : ""; } } catch { return ""; } }
 
   public static bool Ko = true; // 화면 글은 한글이 먼저다. 화면 가운데의 단추로 영어로 바꾼다
   public static string L(string en, string ko) { return Ko ? ko : en; }
   [STAThread] static int Main(string[] a) {
     bool un = false, quiet = false;
-    foreach (var s in a) { if (s == "/uninstall") un = true; if (s == "/S") quiet = true; }
+    foreach (var s in a) { if (s == "/uninstall") un = true; if (s == "/S") quiet = true; if (s.StartsWith("/serial=", StringComparison.OrdinalIgnoreCase)) Code = s.Substring(8); }
+    if (Code == "" && SKey != null) Code = Saved();
     if (un) { // 설치 폴더의 자기 자신도 지울 수 있게 임시 폴더로 옮겨 실행한다
       string me = Application.ExecutablePath;
       if (me.StartsWith(Dir, StringComparison.OrdinalIgnoreCase)) {
@@ -101,6 +110,7 @@ static class P {
   }
 
   public static void Install(Action<int, string> tell) {
+    if (!CodeOk(Code)) throw new Exception(P.L("The serial code is not valid.", "시리얼 코드가 맞지 않습니다."));
     if (!HasMax) throw new Exception(P.L("3ds Max was not found. BLACK BOX RENDER requires 3ds Max 2023, 2024, 2025, 2026 or 2027.", "3ds Max를 찾지 못했습니다. BLACK BOX RENDER에는 3ds Max 2023~2027이 필요합니다."));
     WipeOld(); Wipe(Dir); Directory.CreateDirectory(Dir); string root = Path.GetFullPath(Dir) + "\\"; long size = 0;
     using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip")) using (var z = new ZipArchive(st, ZipArchiveMode.Read)) {
@@ -119,6 +129,7 @@ static class P {
       k.SetValue("DisplayIcon", Path.Combine(Dir, Exe)); k.SetValue("UninstallString", "\"" + un + "\" /uninstall"); k.SetValue("QuietUninstallString", "\"" + un + "\" /uninstall /S");
       k.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord); k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
     }
+    if (SKey != null) try { using (var k = Registry.CurrentUser.CreateSubKey(Lic)) k.SetValue("Serial", Serial.Show(Code)); } catch { }
     if (tell != null) tell(75, P.L("Preparing for your graphics card (about a minute the first time)", "그래픽카드에 맞게 준비하는 중 (처음 한 번, 1분쯤)"));
     try { var q = Process.Start(new ProcessStartInfo(Path.Combine(Dir, Exe), "--warm") { UseShellExecute = false }); if (!q.WaitForExit(240000)) q.Kill(); } catch { } // 실패해도 첫 렌더 때 준비한다
     if (tell != null) tell(100, P.L("Installation complete", "설치했습니다"));
@@ -132,33 +143,45 @@ static class P {
 }
 
 class Wnd : Form {
-  readonly bool un; readonly Button go = new Button(), no = new Button(), lg = new Button(); readonly ProgressBar bar = new ProgressBar(); readonly Label info = new Label(), st = new Label(); bool done, busy, failed;
+  readonly bool un; readonly Button go = new Button(), no = new Button(), lg = new Button(); readonly ProgressBar bar = new ProgressBar(); readonly Label info = new Label(), st = new Label(), sl = new Label(), sh = new Label(); readonly TextBox box = new TextBox(); bool done, busy, failed;
+  readonly bool ask; int dy; /* ask: 시리얼 코드를 묻는 설치 화면. 그때는 코드 줄만큼(dy) 창이 길어지고 아래 것들이 내려간다 */
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
   static readonly Color Bg = Color.FromArgb(25, 27, 31), Fg = Color.FromArgb(232, 234, 238), Gr = Color.FromArgb(255, 176, 84);
   float k = 1f; /* 화면 배율. 100%가 1이고, 창이 화면에 다 들어가지 않으면 그만큼 줄인다 */
   int S(float v) { return (int)Math.Round(v * k); }
-  Font F(float pt) { return new Font("Malgun Gothic", pt * k * 96f / 72f, GraphicsUnit.Pixel); }
+  Font F(float pt, string face = "Malgun Gothic") { return new Font(face, pt * k * 96f / 72f, GraphicsUnit.Pixel); }
   public Wnd(bool u) {
-    un = u; Text = un ? "BLACK BOX RENDER Uninstall" : "BLACK BOX RENDER Setup"; SuspendLayout(); AutoScaleMode = AutoScaleMode.None; /* 자리와 크기, 글자 크기에 배율을 직접 곱한다. WinForms의 자동 배율은 150%에서 글 상자만 두 번 키워 진행 글과 단추를 덮었다 */
+    un = u; ask = !un && P.SKey != null; dy = ask ? 38 : 0; Text = un ? "BLACK BOX RENDER Uninstall" : "BLACK BOX RENDER Setup"; SuspendLayout(); AutoScaleMode = AutoScaleMode.None; /* 자리와 크기, 글자 크기에 배율을 직접 곱한다. WinForms의 자동 배율은 150%에서 글 상자만 두 번 키워 진행 글과 단추를 덮었다 */
     DoubleBuffered = true; BackColor = Bg; ForeColor = Fg; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
     using (var g = Graphics.FromHwnd(IntPtr.Zero)) k = g.DpiX / 96f; Size wa = Screen.FromPoint(Cursor.Position).WorkingArea.Size, nc = SizeFromClientSize(Size.Empty);
 #if TEST // 시험: 배율과 화면 크기를 정해 주고, 끝난 화면이나 실패한 화면을 바로 띄운다
     string ts = Environment.GetEnvironmentVariable("BBR_TEST_SCALE"), tw = Environment.GetEnvironmentVariable("BBR_TEST_WORK"), tt = Environment.GetEnvironmentVariable("BBR_TEST_STATE");
     if (!string.IsNullOrEmpty(ts)) k = float.Parse(ts, System.Globalization.CultureInfo.InvariantCulture); if (!string.IsNullOrEmpty(tw)) wa = new Size(int.Parse(tw.Split('x')[0]), int.Parse(tw.Split('x')[1])); done = tt == "done"; failed = tt == "fail";
 #endif
-    k = Math.Max(0.75f, Math.Min(k, Math.Min((wa.Width - nc.Width) / 600f, (wa.Height - nc.Height) / 487f))); Font = F(10f); ClientSize = new Size(S(600), S(487));
+    k = Math.Max(0.75f, Math.Min(k, Math.Min((wa.Width - nc.Width) / 600f, (wa.Height - nc.Height) / (487f + dy)))); Font = F(10f); ClientSize = new Size(S(600), S(487 + dy));
     try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
     try { using (var q = Assembly.GetExecutingAssembly().GetManifestResourceStream("banner.jpg")) using (var b = Image.FromStream(q)) art = new Bitmap(b); } catch { }
     info.SetBounds(S(28), S(268), S(544), S(122)); /* 영어는 여섯 줄이 된다 */
-    st.SetBounds(S(28), S(393), S(544), S(22)); st.ForeColor = Color.FromArgb(165, 170, 180); bar.SetBounds(S(31), S(419), S(538), S(6)); bar.Visible = false;
-    Btn(go, "", 363, Gr, Color.FromArgb(28, 18, 6)); Btn(no, "", 471, Color.FromArgb(52, 56, 64), Fg); go.Enabled = un || P.HasMax; AcceptButton = go; CancelButton = no;
+    st.SetBounds(S(28), S(393 + dy), S(544), S(22)); st.ForeColor = Color.FromArgb(165, 170, 180); bar.SetBounds(S(31), S(419 + dy), S(538), S(6)); bar.Visible = false;
+    /* 시리얼 코드 줄: 이름, 입력 칸, 맞는지 알리는 글 */
+    box.Font = F(10.5f, "Consolas"); box.BackColor = Color.FromArgb(38, 41, 47); box.ForeColor = Fg; box.BorderStyle = BorderStyle.FixedSingle; box.CharacterCasing = CharacterCasing.Upper; box.MaxLength = 40; box.SetBounds(S(124), S(394), S(236), box.PreferredHeight);
+    sl.SetBounds(S(28), box.Top, S(94), box.Height); sl.TextAlign = ContentAlignment.MiddleLeft; sh.SetBounds(S(370), box.Top, S(202), box.Height); sh.TextAlign = ContentAlignment.MiddleLeft; sh.Font = F(9f);
+    box.HandleCreated += delegate { SendMessage(box.Handle, 0x1501, (IntPtr)1, "XXXXX-XXXXX-XXXXX-XXXXX"); }; box.Text = P.CodeOk(P.Code) ? Serial.Show(P.Code) : P.Code; box.TextChanged += delegate { Ready(); }; sl.Visible = sh.Visible = box.Visible = ask && !done;
+    Btn(go, "", 363, Gr, Color.FromArgb(28, 18, 6)); Btn(no, "", 471, Color.FromArgb(52, 56, 64), Fg); AcceptButton = go; CancelButton = no;
     Btn(lg, "", 484, Color.FromArgb(38, 41, 47), Fg); lg.SetBounds(S(484), S(221), S(88), S(26)); lg.Font = F(9f); lg.TabStop = false; if (done) { no.Visible = false; go.Left = no.Left; } /* 언어 단추: 그림 아래쪽, 화면 가운데 높이 */
     no.Click += delegate { Close(); }; go.Click += delegate { Go(); }; lg.Click += delegate { P.Ko = !P.Ko; Texts(); }; Texts();
-    Controls.AddRange(new Control[] { info, st, bar, go, no, lg }); FormClosing += (s, e) => { if (busy) e.Cancel = true; }; ResumeLayout(true);
+    Controls.AddRange(new Control[] { info, sl, box, sh, st, bar, go, no, lg }); if (ask && !done) { ActiveControl = box; box.SelectionStart = box.TextLength; } FormClosing += (s, e) => { if (busy) e.Cancel = true; }; ResumeLayout(true);
   }
   Bitmap art;
+  // 코드가 맞을 때만 설치 단추를 켠다. 맞는지는 입력 칸 옆에 바로 알린다
+  void Ready() {
+    string c = Serial.Clean(box.Text); bool ok = !ask || P.CodeOk(box.Text), full = c.Length >= 20 || (c == "" && box.Text.Trim() != "");
+    if (ask) { sh.ForeColor = ok ? Color.FromArgb(120, 210, 140) : full ? Color.FromArgb(255, 128, 104) : Color.FromArgb(165, 170, 180); sh.Text = ok ? P.L("Code accepted.", "맞는 코드입니다.") : full ? P.L("This code is not valid.", "코드가 맞지 않습니다.") : P.L("Enter your serial code.", "코드를 넣어 주세요."); }
+    go.Enabled = !busy && (done || un || (P.HasMax && ok)); go.BackColor = go.Enabled || busy ? Gr : Color.FromArgb(84, 68, 50); /* 누를 수 없을 때는 어둡게 */
+  }
   // 지금 단계(처음, 끝남, 실패)의 글을 고른 언어로 적는다. 언어 단추를 누를 때마다 다시 부른다
   void Texts() {
-    lg.Text = P.Ko ? "English" : "한국어"; no.Text = P.L("Cancel", "취소"); go.Text = done ? P.L("Close", "닫기") : un ? P.L("Uninstall", "제거") : P.L("Install", "설치");
+    lg.Text = P.Ko ? "English" : "한국어"; no.Text = P.L("Cancel", "취소"); go.Text = done ? P.L("Close", "닫기") : un ? P.L("Uninstall", "제거") : P.L("Install", "설치"); sl.Text = P.L("Serial code", "시리얼 코드"); Ready();
     if (done) { st.Text = un ? P.L("Uninstall complete", "제거했습니다") : P.L("Installation complete", "설치했습니다");
       info.Text = un ? P.L("BLACK BOX RENDER has been removed.", "BLACK BOX RENDER를 제거했습니다.") : P.L("Installed for " + P.Names + ".\n\nOpen 3ds Max and choose BLACK BOX RENDER under Render Setup (F10) > Renderer. The user guide is in the Settings tab of the BLACK BOX RENDER render window, in English and Korean.", P.Names + "에 설치했습니다.\n\n3ds Max의 Render Setup(F10) > Renderer에서 BLACK BOX RENDER를 고르세요.\n사용 설명서는 BLACK BOX RENDER 렌더 창의 설정 탭에 있습니다."); Fit(); return; }
     if (failed) st.Text = P.L("Could not finish", "끝내지 못했습니다");
@@ -173,18 +196,19 @@ class Wnd : Form {
     if (art != null) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality; g.DrawImage(art, new Rectangle(0, 0, w, h)); }
     g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; using (var f = new Font("Segoe UI Semibold", 30f * k, GraphicsUnit.Pixel)) using (var v = new Font("Segoe UI", 13f * k, GraphicsUnit.Pixel)) { g.DrawString("BLACK BOX RENDER", f, Brushes.White, 24 * k, 22 * k); g.DrawString("Version 0.1 for 3ds Max 2023 - 2027", v, Brushes.White, 27 * k, 64 * k); }
   }
-  void Btn(Button b, string t, int x, Color bg, Color fg) { b.Text = t; b.SetBounds(S(x), S(437), S(98), S(36)); b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = bg; b.ForeColor = fg; }
+  void Btn(Button b, string t, int x, Color bg, Color fg) { b.Text = t; b.SetBounds(S(x), S(437 + dy), S(98), S(36)); b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = bg; b.ForeColor = fg; }
   void Tell(int p, string s) { BeginInvoke((Action)(() => { bar.Value = p; st.Text = s; })); }
   void Go() {
     if (done) { Close(); return; }
     string b = P.Busy(); if (b != null) { MessageBox.Show(this, b, Text, MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
-    busy = true; failed = false; go.Enabled = no.Enabled = lg.Enabled = false; bar.Visible = true;
+    if (ask) { if (!P.CodeOk(box.Text)) { Ready(); return; } P.Code = box.Text; }
+    busy = true; failed = false; go.Enabled = no.Enabled = lg.Enabled = box.Enabled = false; bar.Visible = true;
     new Thread(() => {
       string er = null; try { if (un) P.Remove(Tell); else P.Install(Tell); } catch (Exception e) { er = e.Message; }
       BeginInvoke((Action)(() => {
-        busy = false; go.Enabled = lg.Enabled = true;
-        if (er != null) { no.Enabled = true; failed = true; bar.Visible = false; Texts(); MessageBox.Show(this, er, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
-        done = true; no.Visible = false; go.Left = no.Left; Texts();
+        busy = false; lg.Enabled = true;
+        if (er != null) { no.Enabled = box.Enabled = true; failed = true; bar.Visible = false; Texts(); MessageBox.Show(this, er, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+        done = true; no.Visible = sl.Visible = sh.Visible = box.Visible = false; go.Left = no.Left; Texts();
       }));
     }) { IsBackground = true }.Start();
   }

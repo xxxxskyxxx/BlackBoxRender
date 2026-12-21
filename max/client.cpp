@@ -7,6 +7,10 @@ bool findEngine(wstr& path) {
   wchar_t m[MAX_PATH] = {}; GetModuleFileNameW(hInstance, m, MAX_PATH); PathRemoveFileSpecW(m); wstr d = m; wchar_t e[MAX_PATH];
   if (GetEnvironmentVariableW(L"SKYGI_ENGINE", e, MAX_PATH) && PathFileExistsW(e)) { path = e; return true; } // 개발용
   for (auto r : {L"\\engine\\BlackBoxRender.exe", L"\\BlackBoxRender.exe", L"\\..\\engine\\BlackBoxRender.exe", L"\\..\\BlackBoxRender.exe"}) { wstr q = d + r; if (PathFileExistsW(q.c_str())) { path = q; return true; } } return false; }
+// 함께 설치된 기본 자료 폴더(ies 등): 엔진 폴더 옆에 있다. 없으면 빈 글
+wstr stockDir(const wchar_t* name) {
+  wstr e; if (!findEngine(e)) return L""; wchar_t m[MAX_PATH] = {}, f[MAX_PATH] = {}; wcscpy_s(m, e.c_str()); PathRemoveFileSpecW(m); PathRemoveFileSpecW(m);
+  wstr d = wstr(m) + L"\\" + name; if (!GetFullPathNameW(d.c_str(), MAX_PATH, f, nullptr)) return L""; return PathIsDirectoryW(f) ? wstr(f) : L""; }
 static HANDLE openPipe(int waitMs) {
   wchar_t n[64]; swprintf_s(n, SGI_PIPE_FMT, GetCurrentProcessId()); ULONGLONG t0 = GetTickCount64();
   for (;;) { HANDLE h = CreateFileW(n, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr); if (h != INVALID_HANDLE_VALUE) { ULONG sp = 0; if (g_proc && GetNamedPipeServerProcessId(h, &sp) && sp == GetProcessId(g_proc)) return h; CloseHandle(h); return INVALID_HANDLE_VALUE; } /* 우리가 띄운 렌더 창이 연 파이프만 믿는다. 같은 이름을 다른 프로그램이 먼저 열었으면 쓰지 않는다 */ DWORD e = GetLastError(); if ((int)(GetTickCount64() - t0) >= waitMs) return INVALID_HANDLE_VALUE; if (e == ERROR_PIPE_BUSY) WaitNamedPipeW(n, 50); else Sleep(20); } }

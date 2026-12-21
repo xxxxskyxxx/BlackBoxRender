@@ -178,6 +178,8 @@ The <b>Video</b> tab turns the image into a short video. Creating sends the sour
 
 In the views a BLACK BOX RENDER light shows only its shape and an arrow for its direction. Turn on <b>Show size and angle in views</b> under Shape and Visibility to also see the strength and the spread: at Directional 0 the light fills the whole 180° in front of it, and the higher Directional is, the narrower the beam. The length shows the strength and the lines take the color of the light. With an IES file, the light shows the shape of that file.
 
+Five <b>IES files</b> for interiors come with the renderer, and <b>Choose IES File...</b> opens their folder first: <b>Spot 15</b> (narrow accent spot), <b>Downlight 36</b> (general downlight), <b>Flood 60</b> (wide downlight), <b>Scallop</b> (draws arcs on a near wall) and <b>Wall Up Down</b> (a wall light with a beam up and a beam down). They are computed shapes, not measurements of a real product. Use the file from the maker when you need the exact light of a real fixture.
+
 
 ## A different background
 
@@ -449,6 +451,7 @@ Turn on <b>Keep object material</b> to add the light on top of the object's own 
 - After rendering, you can change exposure, tone mapping, color, curves, LUT (.cube, .3dl) and the brightness and color of each light without rendering again.
 - Right-click a slider or its number to set it back to the default. Clicking the green dot in front of a changed value does the same.
 - <b>Curves</b> start as a straight line with only the two end points. Click the curve to add a point there (up to 4) and drag it. Right-click a point to remove it, or an empty spot to make the curve straight again.
+- Five <b>LUTs</b> come with the renderer and are at the top of the LUT list: <b>Cinema Teal Orange</b>, <b>Film Warm</b> and <b>Bleach Bypass</b> for a film look, <b>Commercial Clean</b> for a bright, clean look, and <b>Vlog Soft</b> for a soft, warm look. LUT Amount sets how strongly the look shows. Files you add with Load LUT File... are listed below them.
 - Denoise can be Off, Remove Fireflies Only, or AI Denoise with an adjustable amount.
 - <b>Lens Effects</b>: Bloom spreads a soft glow around bright areas and Glare (0 to 1) adds streaks of light. Threshold keeps both to the brightest parts. Vignette and Chromatic Aberr. are in the same group.
 - Save All writes the final image, channels and masks as separate PNG files, and one PSD with every image as a layer.
