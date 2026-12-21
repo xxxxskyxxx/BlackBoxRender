@@ -220,7 +220,10 @@ static int convMtls(bool sel) {
     auto swap = [&](ReferenceTarget* a, ReferenceTarget* b) { if (!a || !b || a == b) return; std::set<ReferenceMaker*> seen; if (!reaches(b, a, seen)) b->TransferReferences(a); };
     for (auto& q : done) swap(q.first, q.second); for (auto& q : maps) swap(q.first, q.second); }
   theHold.Accept(L"Convert to BlackBoxMtl"); ip->RedrawViews(t); return n; }
-int convertMaterials(bool sel) { g_why.clear(); return convMtls(sel); }
+// 재질 편집기의 견본은 편집기용 렌더러가 그린다. 그 칸이 V-Ray나 Corona로 남아 있으면 BlackBoxMtl이 검거나 회색으로 나온다.
+// 지금 렌더러가 BLACK BOX RENDER면 편집기를 거기에 묶고, 아니면(선택된 물체만 바꿨을 때) 편집기용 렌더러만 BLACK BOX RENDER로 둔다
+static void meditOurs() { runMxs(L"(if (classof renderers.current) == BLACK_BOX_RENDER then (if not renderers.medit_locked do renderers.medit_locked = true) else if (classof renderers.medit) != BLACK_BOX_RENDER do (renderers.medit_locked = false; renderers.medit = BLACK_BOX_RENDER()); \"\")"); }
+int convertMaterials(bool sel) { g_why.clear(); int n = convMtls(sel); if (n > 0) meditOurs(); return n; }
 
 // ---------------------------------------------------------------- 조명과 환경
 static bool isSkyMap(Texmap* m, TimeValue t) { if (!m) return false; Props p(m, t); return isCid(m, 1212681038, 1660902032) || coronaTex(p) == CT_SKY || p.cls.find(L"Sky") != wstr::npos; }
@@ -461,7 +464,7 @@ wstr convertScene(bool sel, bool ask) { // 무엇이 몇 개 있는지 먼저 �
   if (ask) { wstr q = wstr(sel ? L"Converts the selected objects to BLACK BOX RENDER." : L"Converts this whole scene to BLACK BOX RENDER.") + L"\n\n" + num(L"Materials: ", f.mtl) + num(L"\nLights: ", f.light) + num(L"\nCameras: ", f.cam) + num(L"\nProxies: ", f.proxy) + (f.decal ? num(L"\nDecals: ", f.decal) : L"") + (f.fur ? num(L"\nV-Ray Fur: ", f.fur) : L"") + (f.forest ? num(L"\nForest Pack objects: ", f.forest) : L"") + L"\n\n" + (sel ? L"You can undo this with Ctrl+Z." : L"The current renderer also changes to BLACK BOX RENDER.\nSave the scene under a new name to keep the original. You can undo this with Ctrl+Z."); if (MessageBoxW(h, q.c_str(), L"BLACK BOX RENDER", MB_OKCANCEL | MB_ICONQUESTION) != IDOK) return L"Canceled"; }
   wstr dir = proxyFolder(); if (f.proxy && dir.empty() && ask) dir = pickFolder(); HCURSOR cur = SetCursor(LoadCursor(nullptr, IDC_WAIT)); g_why.clear(); wstr px;
   theHold.SuperBegin(); int b = convLights(sel), dc = f.decal ? convDecals(sel) : 0 /* 재질보다 먼저: 마스크 맵을 원래 것에서 읽는다 */, a = convMtls(sel), c = convCams(sel), e = f.forest ? convForests(sel) : 0, fu = f.fur ? convFurs(sel) : 0; if (f.proxy) px = convertProxies(sel, dir); theHold.SuperAccept(L"Convert Scene");
-  if (!sel) { Renderer* r = ip->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID) runMxs(L"(renderers.current = BLACK_BOX_RENDER(); \"\")"); coronaUsed(); } ip->RedrawViews(ip->GetTime()); SetCursor(cur);
+  if (!sel) { Renderer* r = ip->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID) runMxs(L"(renderers.current = BLACK_BOX_RENDER(); \"\")"); coronaUsed(); } if (!sel || a > 0) meditOurs(); ip->RedrawViews(ip->GetTime()); SetCursor(cur);
   wstr s = num(L"Materials: ", a, L" converted") + num(L"\nLights: ", b, L" converted") + num(L"\nCameras: ", c, L" converted"); if (f.decal) s += num(L"\nDecals: ", dc, L" converted"); if (f.fur) s += num(L"\nV-Ray Fur: ", fu, L" converted"); if (f.forest) s += num(L"\nForest Pack objects: ", e, L" converted"); if (!px.empty()) s += L"\n" + px; if (!g_why.empty()) { s += L"\n\nPlease check:"; for (size_t i = 0; i < g_why.size() && i < 12; i++) s += L"\n" + g_why[i]; if (g_why.size() > 12) s += num(L"\n... and ", (int)g_why.size() - 12, L" more"); }
   if (!sel) { wstr l = vrayLeft(); s += l.empty() ? L"\n\nThe scene no longer needs V-Ray or Corona." : L"\n\nStill needs V-Ray or Corona: " + l; } if (ask) MessageBoxW(h, s.c_str(), L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return s; }
 

@@ -1,6 +1,6 @@
 ﻿-- BLACK BOX RENDER 명령: Customize > Customize User Interface 의 "BLACK BOX RENDER" 분류에서 메뉴, 툴바, 단축키로 놓을 수 있다
 macroScript BlackBox_UseRenderer category:"BLACK BOX RENDER" buttonText:"Use BLACK BOX RENDER" tooltip:"Set BLACK BOX RENDER as the current renderer"
-( on execute do ( renderers.current = BLACK_BOX_RENDER() ) )
+( on execute do ( renderers.current = BLACK_BOX_RENDER(); if not renderers.medit_locked do renderers.medit_locked = true ) )
 macroScript BlackBox_Window category:"BLACK BOX RENDER" buttonText:"BLACK BOX RENDER Render Window" tooltip:"Open the BLACK BOX RENDER render window"
 ( on execute do ( BlackBoxRender.showWindow() ) )
 macroScript BlackBox_ConvertScene category:"BLACK BOX RENDER" buttonText:"Convert V-Ray / Corona Scene" tooltip:"Convert all materials, maps, lights, the environment, cameras and proxies of this scene to BLACK BOX RENDER"

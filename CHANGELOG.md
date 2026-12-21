@@ -2,6 +2,8 @@
 
 ## 0.2.0 (work in progress / 만드는 중)
 
+- After a conversion the Material Editor shows the converted materials. Its previews were still drawn by V-Ray or Corona when the scene kept a separate renderer for the Material Editor, so BlackBoxMtl came out black, gray or empty. Converting the whole scene now ties the Material Editor to BLACK BOX RENDER, and converting only the selected objects or only the materials sets BLACK BOX RENDER as the Material Editor renderer. The Use BLACK BOX RENDER command does the same.
+  변환한 뒤 재질 편집기에 바뀐 재질이 제대로 보입니다. 장면이 재질 편집기용 렌더러를 따로 두고 있으면 미리보기를 여전히 V-Ray나 Corona가 그려서 BlackBoxMtl이 검거나 회색으로, 또는 빈 칸으로 나왔습니다. 이제 장면 전체를 바꾸면 재질 편집기가 BLACK BOX RENDER를 따르고, 선택된 물체나 재질만 바꾸면 재질 편집기용 렌더러만 BLACK BOX RENDER가 됩니다. Use BLACK BOX RENDER 명령도 같습니다.
 - BlackBoxScatter: new Fur and Grass rollout. With no objects to scatter, it makes a few strand shapes itself (length, thickness, taper, bending by gravity, lean, curl, flat blade or round strand, differences from strand to strand) and scatters them with all the usual scatter settings. Strands hang toward the ground on walls and on the underside of objects too. They take their own material or the color of the scatter.
   BlackBoxScatter에 털과 풀(Fur and Grass) 롤아웃이 생겼습니다. 뿌릴 물체가 없으면 가닥 모양 몇 개를 직접 만들어(길이, 굵기, 끝 가늘기, 중력에 의한 휘어짐, 기울기, 곱슬, 납작한 잎이나 둥근 가닥, 가닥마다의 차이) 스캐터의 설정대로 뿌립니다. 벽이나 물체 아래쪽에서 자란 가닥도 땅 쪽으로 처집니다. 가닥은 따로 고른 재질이나 스캐터 물체의 색으로 나옵니다.
 - Converting a scene turns V-Ray Fur into a BlackBoxScatter with Fur and Grass: length, thickness, taper, segments, variation, amount per area or per face, density map and material are brought over. The look is close, not identical.
