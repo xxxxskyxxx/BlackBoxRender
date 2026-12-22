@@ -6,13 +6,13 @@ None of these are stored in this repository. The setup file contains the run-tim
 
 | Software | Version | Used for / 쓰는 곳 | License | In the setup file / 설치 파일에 포함 |
 |---|---|---|---|---|
-| NVIDIA OptiX | 8.1 | GPU ray tracing / GPU 광선 추적 | NVIDIA OptiX SDK license | No (it is part of the graphics driver) / 아니요(그래픽 드라이버에 들어 있음) |
+| NVIDIA OptiX | 8.1 | GPU ray tracing / GPU 광선 추적 | NVIDIA OptiX SDK License | No (it is part of the graphics driver) / 아니요(그래픽 드라이버에 들어 있음) |
 | NVIDIA CUDA Toolkit | 12.6 | Compiling the GPU kernels / GPU 커널 컴파일 | NVIDIA CUDA EULA | No / 아니요 |
-| Intel Embree | 4.5.0 | CPU ray tracing / CPU 광선 추적 | Apache 2.0 | `embree4.dll` |
-| Intel Open Image Denoise | 2.5.1 | AI denoise / AI 노이즈 제거 | Apache 2.0 | `OpenImageDenoise*.dll` |
-| Intel oneTBB | with Embree and OIDN | Threads / 스레드 | Apache 2.0 | `tbb12.dll` |
+| Intel Embree | 4.5.0 | CPU ray tracing / CPU 광선 추적 | Apache-2.0 | `embree4.dll` |
+| Intel Open Image Denoise | 2.5.1 | AI denoise / AI 노이즈 제거 | Apache-2.0 | `OpenImageDenoise*.dll` |
+| Intel oneTBB | with Embree and OIDN | Threads / 스레드 | Apache-2.0 | `tbb12.dll` |
 | Dear ImGui | 1.93.1 | Render window interface / 렌더 창 화면 | MIT | Compiled in / 프로그램 안에 포함 |
-| Autodesk 3ds Max SDK | 2023 – 2027 | The plug-in / 플러그인 | Autodesk SDK license | No / 아니요 |
+| Autodesk 3ds Max SDK | 2023 – 2027 | The plug-in / 플러그인 | Autodesk SDK License | No / 아니요 |
 | Microsoft Visual C++ runtime | 14.x | Run-time library / 실행 라이브러리 | Microsoft redistributable | `msvcp140.dll`, `vcruntime140*.dll` |
 
 OpenEXR is not built in. To read EXR textures and HDRI files the plug-in calls the OpenEXR library that 3ds Max itself installs.

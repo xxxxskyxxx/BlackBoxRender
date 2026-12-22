@@ -14,6 +14,12 @@
   BlackBoxScatter가 조명도 복사합니다. 뿌릴 물체 목록에 넣은 조명이나 그 목록의 그룹 안에 든 조명(예: 기둥과 함께 묶은 가로등)이 물체와 같은 자리·회전·크기로 자리마다 복사됩니다. 사각, 원판, 구, 원통, 스폿, IES 조명을 복사하고 해, 돔, 스플라인, 메시, 물체 조명은 복사하지 않습니다. 복사된 조명은 조명 믹스에서 한 줄로 함께 조절됩니다. 뷰포트에는 물체만 보이고, Bake는 조명 사본을 만들지 않습니다.
 - Chaos Scatter objects in V-Ray and Corona scenes convert to BlackBoxScatter with every instance kept exactly where V-Ray or Corona renders it (on surfaces, along splines, inside a box). Groups stay one object, the settings are copied for scattering again, and the scene then opens without Chaos Scatter. `BlackBoxRender.convertChaosScatter` does the same from a script.
   V-Ray·Corona 장면의 Chaos Scatter 물체를 V-Ray나 Corona가 렌더하는 자리 그대로(표면 위, 스플라인 따라, 상자 안) BlackBoxScatter로 바꿉니다. 그룹은 물체 하나로 남고, 다시 뿌릴 때 쓸 설정도 옮겨지며, 바꾼 장면은 Chaos Scatter 없이 열립니다. 스크립트에서는 `BlackBoxRender.convertChaosScatter`로 같은 일을 합니다.
+- Fixed: a V-Ray Physical Camera with tilt correction (Auto vertical tilt, vertical or horizontal tilt) was rendered and converted with a narrower field of view, more so the stronger the tilt. It now shows exactly the same view as before.
+  고침: 기울기 보정(자동 수직 보정, 수직·수평 기울기)이 있는 V-Ray 물리 카메라가 화각이 좁게 렌더되고 변환되던 문제(기울기가 클수록 더 좁아짐). 이제 원래 화면과 똑같이 보입니다.
+- Fixed: a map whose plugin is not installed (for example Forest Color in a 3ds Max without Forest Pack) was removed during conversion together with the map inside it, so leaves and other scattered sources came out grey. The map inside is now kept.
+  고침: 플러그인이 설치되지 않은 맵(예: Forest Pack이 없는 3ds Max의 Forest Color)이 변환 때 안에 든 맵까지 통째로 빠져, 나뭇잎 같은 스캐터 소스가 회색으로 나오던 문제. 이제 안에 든 맵을 그대로 씁니다.
+- Converting only the selected objects now also converts the materials of the objects a selected Chaos Scatter spreads.
+  선택된 물체만 바꿀 때, 선택된 Chaos Scatter가 뿌리는 물체의 재질도 함께 바꿉니다.
 - The version is now 0.3.
   버전이 0.3이 되었습니다.
 

@@ -120,7 +120,7 @@ static Texmap* bakeTex(Texmap* m) { // 대신할 맵이 없는 V-Ray 맵은 그�
 using Memo = std::map<Texmap*, Texmap*>;
 static Texmap* freeMap(Texmap* m, Memo& memo, int depth = 0, bool env = false) {
   if (!m || depth > 24) return m; auto it = memo.find(m); if (it != memo.end()) return it->second; memo[m] = m; TimeValue t = GetCOREInterface()->GetTime(); Props p(m, t); wstr nm = nameOf(m);
-  auto sub = [&](Texmap* q) { return freeMap(q, memo, depth + 1, env); }; auto is = [&](unsigned long a, unsigned long b) { return isCid(m, a, b); }; auto first = [&]() -> Texmap* { for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) return sub(q); return nullptr; }; auto done = [&](Texmap* z) { if (z) memo[z] = z; return memo[m] = z; };
+  auto sub = [&](Texmap* q) { return freeMap(q, memo, depth + 1, env); }; auto is = [&](unsigned long a, unsigned long b) { return isCid(m, a, b); }; auto first = [&]() -> Texmap* { for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) return sub(q); if (p.missing) { std::vector<int> ids; for (auto& e : p.byId) ids.push_back(e.first); std::sort(ids.begin(), ids.end()); for (int id : ids) { const Props::E* e = p.find(id); if ((int)base_type((ParamType2)e->type) != TYPE_TEXMAP) continue; int n = is_tab((ParamType2)e->type) ? e->pb->Count(e->id) : 1; for (int i = 0; i < n; i++) if (Texmap* q = e->pb->GetTexmap(e->id, t, i)) if (Texmap* z = sub(q)) return z; } } /* 플러그인이 없는 맵은 안의 맵을 내주지 않는다. 값 묶음에 남은 맵을 찾는다 */ return nullptr; }; auto done = [&](Texmap* z) { if (z) memo[z] = z; return memo[m] = z; };
   if (m->ClassID() == kVrBmp) { Texmap* z = vrBitmap(m, p, env, t); if (!z) { why(L"Could not convert the V-Ray bitmap: " + nm); return m; } return done(z); }
   switch (coronaTex(p)) {
     case CT_BITMAP: return done(corBitmap(m, p, env));
@@ -209,10 +209,12 @@ static void heldMtls(ReferenceMaker* from, std::set<ReferenceMaker*>& seen, std:
   if (!from || depth > 16 || !seen.insert(from).second) return; auto go = [&](ReferenceTarget* r) { if (!r) return; SClass_ID sc = r->SuperClassID(); if (sc == BASENODE_CLASS_ID) return; if (sc == TEXMAP_CLASS_ID) { tex.push_back((Texmap*)r); return; } if (sc == MATERIAL_CLASS_ID) { out.push_back((Mtl*)r); return; } heldMtls(r, seen, out, tex, depth + 1); };
   for (int i = 0; i < from->NumRefs(); i++) go(from->GetReference(i)); if (ICustAttribContainer* c = from->GetCustAttribContainer()) go(c); }
 static bool hasForeign(Mtl* m, TimeValue t, int depth = 0) { if (!m || depth > 8) return false; if (foreign(Props(m, t, false))) return true; for (int i = 0; i < m->NumSubMtls(); i++) if (hasForeign(m->GetSubMtl(i), t, depth + 1)) return true; return false; }
+static const Class_ID kChaos(1672609897, 845042209), kChaosOld(1672609897, 845042208), kChaosColor(3134137225u, 2048005551), kChaosEdge(1957961950, 701392810);
+static bool isChaos(Object* o) { return o && (o->ClassID() == kChaos || o->ClassID() == kChaosOld); }
 static int convMtls(bool sel) {
   Keep kp; Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::map<Mtl*, Mtl*> done; Memo maps; std::set<Mtl*> sm; int n = 0; theHold.Begin();
-  std::set<INode*> more; // 선택된 Forest Pack 물체가 뿌리는 원본 물체도 함께 바꾼다(선택하지 않았어도 그 물체의 일부다)
-  if (sel) walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (!q->Selected() || !o || o->ClassID() != kForest) return; Props p(o, t); auto e = p.find(L"cobjlist"); for (int i = 0; i < p.count(e); i++) { ReferenceTarget* r = p.ref(e, i); if (r && r->SuperClassID() == BASENODE_CLASS_ID && r != q) { std::vector<INode*> ps; scatParts((INode*)r, t, ps); more.insert(ps.begin(), ps.end()); } } });
+  std::set<INode*> more; // 선택된 Forest Pack·Chaos Scatter 물체가 뿌리는 원본 물체도 함께 바꾼다(선택하지 않았어도 그 물체의 일부다)
+  if (sel) walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); bool fo = o && o->ClassID() == kForest; if (!q->Selected() || !o || (!fo && !isChaos(o))) return; Props p(o, t); auto e = p.find(fo ? L"cobjlist" : L"modelNodes"); for (int i = 0; i < p.count(e); i++) { ReferenceTarget* r = p.ref(e, i); if (r && r->SuperClassID() == BASENODE_CLASS_ID && r != q) { std::vector<INode*> ps; scatParts((INode*)r, t, ps); more.insert(ps.begin(), ps.end()); } } });
   walk(ip->GetRootNode(), [&](INode* q) { if (sel && !q->Selected() && !more.count(q)) return; Mtl* m = q->GetMtl(); if (!m) return; Mtl* r = conv(m, t, done, n); if (r != m) q->SetMtl(r); freeMaps(r, maps, sm); });
   for (int i = 0; i < 24; i++) { // 재질 편집기의 칸도 같은 재질로 맞춘다. 장면에 쓰지 않은 V-Ray·Corona 재질도 바꾼다
     MtlBase* b = ip->GetMtlSlot(i); if (!b || b->SuperClassID() != MATERIAL_CLASS_ID) continue; Mtl* m = (Mtl*)b; auto it = done.find(m); Mtl* r = it != done.end() ? it->second : nullptr; if (!r && !sel && foreign(Props(m, t, false))) { int z = 0; r = conv(m, t, done, z); freeMaps(r, maps, sm); } if (r && r != m) ip->PutMtlToMtlEditor(r, i); }
@@ -432,8 +434,6 @@ static int convForests(bool sel, bool goneOnly = false, bool settings = false) {
 // Chaos Scatter가 놓은 자리를 그대로 읽어 BlackBoxScatter의 고정 배치로 담는다. 자리는 Chaos Scatter가 렌더러에 내주는 인터페이스로 읽는다(함수 순서와 기록의 모양이 Chaos Scatter와 같아야 한다)
 namespace chs { struct Rec { size_t structSize = sizeof(Rec); int modelIndex = -1; Matrix3 transform; int narrowedId = -1; };
   struct Fp : public FPMixinInterface { virtual int update(Interval iv, TimeValue ref) = 0; virtual void clear() = 0; virtual int getModelCount() const = 0; virtual INode* getModelNode(int i) const = 0; virtual int getInstanceCount() const = 0; virtual bool getInstanceRecord(int i, TimeValue t, Rec& r) const = 0; virtual void* getInstancePrivateData(int i, TimeValue t) const = 0; virtual int convertInstancesToGeometry(TimeValue t) const = 0; virtual int getInstanceCount(int model, TimeValue t) const = 0; }; }
-static const Class_ID kChaos(1672609897, 845042209), kChaosOld(1672609897, 845042208), kChaosColor(3134137225u, 2048005551), kChaosEdge(1957961950, 701392810);
-static bool isChaos(Object* o) { return o && (o->ClassID() == kChaos || o->ClassID() == kChaosOld); }
 static int convChaos(bool sel) {
   Interface* ip = GetCOREInterface(); TimeValue t = ip->GetTime(); std::vector<INode*> v; walk(ip->GetRootNode(), [&](INode* q) { Object* o = baseObj(q); if (isChaos(o) && (!sel || q->Selected())) v.push_back(q); }); if (v.empty()) return 0;
   int n = 0; std::map<Object*, Object*> ins; const int kMax = 10000000; float u = mmPerUnit() * .001f; theHold.Begin();
