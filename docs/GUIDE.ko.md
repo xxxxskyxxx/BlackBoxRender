@@ -992,6 +992,8 @@ Multi/Sub-Object 재질은 칸마다 따로 바뀝니다. 그래서 같은 재�
 
 뿌릴 물체와 비율, 표면이나 스플라인, 넣을 영역과 뺄 영역, 개수·크기·회전·표면 맞춤·경사·높이·겹침·밀도 맵 값도 함께 옮겨지므로 Pattern을 Placed에서 Random으로 바꾸면 다시 뿌릴 수 있습니다. 카메라에 보이는 곳에만 뿌리던 것은 화면 밖의 자리까지 모두 간직합니다. 가장자리 다듬기는 표면 가장자리에서 자르기로 바뀝니다. 움직이는 표면 위의 스캐터는 지금 프레임의 자리를 간직합니다. 놓인 자리는 Chaos Scatter가 있어야 읽을 수 있으니 Chaos Scatter가 설치된 3ds Max에서 바꾸세요. 스크립트에서는 <b>BlackBoxRender.convertChaosScatter false</b>로 Chaos Scatter 물체만 바꿉니다(true: 선택된 것만).
 
+<b>V-Ray Clipper</b>는 장면 전체나 선택된 물체를 바꿀 때 <b>BlackBoxClip</b>으로 바뀝니다. 평면 클리퍼는 장면을 덮는 큰 상자가 되어 같은 평면에서 같은 쪽을 자릅니다. 메시로 자르는 클리퍼는 그 메시를 모양으로 쓰고, 안쪽을 자를지 바깥쪽을 자를지도 그대로 옮깁니다. 넣을 물체·뺄 물체 목록, 단면 재질, Use object material도 옮겨집니다. <b>Corona Slicer</b> 재질이 붙은 물체에는 그 물체를 모양으로 쓰는 BlackBoxClip이 새로 생깁니다(닫힌 모양만 자릅니다). 스크립트에서는 <b>BlackBoxRender.convertClippers false</b>로 클리퍼만 바꿀 수 있습니다(true: 선택된 것만).
+
 V-Ray와 Corona 장면은 바꾸지 않고 그대로 렌더할 수도 있습니다. 재질을 BlackBoxMtl로 고쳐 쓰고 싶을 때만 아래 단추를 누릅니다(실행 취소 가능). Corona 프록시(.cgeo)는 Corona 없이 읽고, V-Ray 프록시(.vrmesh)는 V-Ray가 설치돼 있어야 읽습니다. V-Ray 없이 쓰려면 아래의 BlackBoxProxy로 바꿉니다.
 
 | 옵션 | 설명 |

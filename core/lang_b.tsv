@@ -946,6 +946,13 @@ Off: views show only the direction arrow.	끄면 뷰에 방향 화살표만 보�
 Leave out the objects in the list	목록의 물체는 빼기
 Decals: %d	데칼: %d개
 Decals: %d converted	데칼: %d개를 바꿨습니다
+Clippers: %d	클리퍼: %d개
+Clippers: %d converted	클리퍼: %d개를 바꿨습니다
+Corona Slicer became a BlackBoxClip shape, please check the cut: %s	Corona Slicer를 BlackBoxClip의 모양으로 바꿨습니다. 잘린 모습을 확인하세요: %s
+Clipper exclude list became a list of the objects to cut; objects added later are not cut: %s	클리퍼의 제외 목록을 자를 물체 목록으로 바꿨습니다. 나중에 만든 물체는 잘리지 않습니다: %s
+Clipper exclusion by layer or object ID is not converted: %s	레이어나 물체 ID로 클리퍼에서 빼는 설정은 옮기지 않았습니다: %s
+Clipper cut camera rays only; here it cuts for reflections and shadows too: %s	클리퍼가 카메라에 보이는 것만 잘랐습니다. 여기서는 반사와 그림자에서도 잘립니다: %s
+Clipper did not affect light; here the cut parts cast no shadow: %s	클리퍼가 빛에는 영향을 주지 않았습니다. 여기서는 잘린 부분이 그림자를 만들지 않습니다: %s
 Plugin not installed, decal not read: %s	플러그인이 없어 데칼을 읽지 못함: %s
 Decal not read: %s	읽지 못한 데칼: %s
 Decal angle fade is not converted: %s	데칼의 각도에 따른 흐려짐은 옮기지 않았습니다: %s

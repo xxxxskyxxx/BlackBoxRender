@@ -459,6 +459,8 @@ A <b>Chaos Scatter</b> object in a V-Ray or Corona scene becomes a <b>BlackBoxSc
 
 The objects and their amounts, the surfaces or splines, the include and exclude areas, and the count, size, turn, alignment, slope, height, collision and density map settings are copied too, so you can scatter again by changing Pattern from Placed to Random. A scatter limited to the camera view keeps every place, also outside the view. Edge trimming becomes Cut at the surface edge. A scatter on an animated surface keeps the places of the current frame. Convert in a 3ds Max that has Chaos Scatter installed, because the places can only be read there. <b>BlackBoxRender.convertChaosScatter false</b> converts only the Chaos Scatter objects from a script (true: only the selected ones).
 
+A <b>V-Ray Clipper</b> becomes a <b>BlackBoxClip</b> when you convert the scene or the selected objects. A clipper plane becomes a box large enough to cover the scene, standing on the same plane and cutting the same side. A clipper that cuts with a mesh keeps that mesh as its shape, with the same choice of cutting inside or outside. The include or exclude list, the cut-face material and Use object material are copied. An object with a <b>Corona Slicer</b> material gets a new BlackBoxClip that uses it as the shape; only closed shapes cut. <b>BlackBoxRender.convertClippers false</b> converts only the clippers from a script (true: only the selected ones).
+
 | Option | What it does |
 |---|---|
 | **Corona proxy (.cgeo)** | Read without Corona installed. |
