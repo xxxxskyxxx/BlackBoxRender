@@ -1491,7 +1491,7 @@ BEGIN
   CONTROL "Show in Material Editor",1769,"CustButton",WS_TABSTOP,4,244,100,14
   LTEXT "No material: the color of this object. Set Follow Slope to 1 and Slope Max to 180 for fur all around an object.",-1,4,261,100,44
 END
-2059 DIALOGEX 0,0,108,387
+2059 DIALOGEX 0,0,108,395
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
@@ -1500,49 +1500,49 @@ BEGIN
   LTEXT "Pattern",-1,4,57,37,9
   COMBOBOX 1771,41,56,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   CONTROL "Choose by Picture...",1772,"CustButton",WS_TABSTOP,4,71,100,14
-  LTEXT "Placed: the saved places of a converted Forest Pack object.",-1,4,88,100,18
-  LTEXT "Amount By",-1,4,109,100,9
-  COMBOBOX 1773,4,119,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-  LTEXT "Number",-1,4,135,40,9
-  CONTROL "",1774,"CustEdit",WS_TABSTOP,44,134,34,10
-  CONTROL "",1775,"SpinnerControl",0x0,78,134,7,10
-  LTEXT "Per m²",-1,4,148,40,9
-  CONTROL "",1776,"CustEdit",WS_TABSTOP,44,147,28,10
-  CONTROL "",1777,"SpinnerControl",0x0,72,147,7,10
-  LTEXT "Gap X",-1,4,161,40,9
-  CONTROL "",1778,"CustEdit",WS_TABSTOP,44,160,34,10
-  CONTROL "",1779,"SpinnerControl",0x0,78,160,7,10
-  LTEXT "Gap Y",-1,4,174,40,9
-  CONTROL "",1780,"CustEdit",WS_TABSTOP,44,173,34,10
-  CONTROL "",1781,"SpinnerControl",0x0,78,173,7,10
-  LTEXT "Angle °",-1,4,187,40,9
-  CONTROL "",1782,"CustEdit",WS_TABSTOP,44,186,28,10
-  CONTROL "",1783,"SpinnerControl",0x0,72,186,7,10
-  LTEXT "Row Shift",-1,4,200,40,9
-  CONTROL "",1784,"CustEdit",WS_TABSTOP,44,199,28,10
-  CONTROL "",1785,"SpinnerControl",0x0,72,199,7,10
-  LTEXT "Scatter %",-1,4,213,40,9
-  CONTROL "",1786,"CustEdit",WS_TABSTOP,44,212,28,10
-  CONTROL "",1787,"SpinnerControl",0x0,72,212,7,10
-  LTEXT "Pattern Shape",-1,4,226,46,9
-  CONTROL "",1788,"CustEdit",WS_TABSTOP,50,225,28,10
-  CONTROL "",1789,"SpinnerControl",0x0,78,225,7,10
-  LTEXT "Shape: the height of zigzags and waves, how uneven Irregular is, the size of clumps.",-1,4,238,100,35
-  AUTOCHECKBOX "No overlapping",1790,4,275,100,10,WS_TABSTOP
-  LTEXT "Spacing x",-1,4,289,40,9
-  CONTROL "",1791,"CustEdit",WS_TABSTOP,44,288,28,10
-  CONTROL "",1792,"SpinnerControl",0x0,72,288,7,10
-  LTEXT "Overlap %",-1,4,302,41,9
-  CONTROL "",1793,"CustEdit",WS_TABSTOP,45,301,28,10
-  CONTROL "",1794,"SpinnerControl",0x0,73,301,7,10
-  LTEXT "How far two objects may reach into each other. 0: they never touch.",-1,4,314,100,26
-  LTEXT "Limit",-1,4,343,40,9
-  CONTROL "",1795,"CustEdit",WS_TABSTOP,44,342,38,10
-  CONTROL "",1796,"SpinnerControl",0x0,82,342,7,10
-  LTEXT "Seed",-1,4,356,40,9
-  CONTROL "",1797,"CustEdit",WS_TABSTOP,44,355,28,10
-  CONTROL "",1798,"SpinnerControl",0x0,72,355,7,10
-  CONTROL "New Arrangement",1799,"CustButton",WS_TABSTOP,4,368,100,14
+  LTEXT "Placed: the saved places of a converted Forest Pack or Chaos Scatter object.",-1,4,88,100,26
+  LTEXT "Amount By",-1,4,117,100,9
+  COMBOBOX 1773,4,127,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  LTEXT "Number",-1,4,143,40,9
+  CONTROL "",1774,"CustEdit",WS_TABSTOP,44,142,34,10
+  CONTROL "",1775,"SpinnerControl",0x0,78,142,7,10
+  LTEXT "Per m²",-1,4,156,40,9
+  CONTROL "",1776,"CustEdit",WS_TABSTOP,44,155,28,10
+  CONTROL "",1777,"SpinnerControl",0x0,72,155,7,10
+  LTEXT "Gap X",-1,4,169,40,9
+  CONTROL "",1778,"CustEdit",WS_TABSTOP,44,168,34,10
+  CONTROL "",1779,"SpinnerControl",0x0,78,168,7,10
+  LTEXT "Gap Y",-1,4,182,40,9
+  CONTROL "",1780,"CustEdit",WS_TABSTOP,44,181,34,10
+  CONTROL "",1781,"SpinnerControl",0x0,78,181,7,10
+  LTEXT "Angle °",-1,4,195,40,9
+  CONTROL "",1782,"CustEdit",WS_TABSTOP,44,194,28,10
+  CONTROL "",1783,"SpinnerControl",0x0,72,194,7,10
+  LTEXT "Row Shift",-1,4,208,40,9
+  CONTROL "",1784,"CustEdit",WS_TABSTOP,44,207,28,10
+  CONTROL "",1785,"SpinnerControl",0x0,72,207,7,10
+  LTEXT "Scatter %",-1,4,221,40,9
+  CONTROL "",1786,"CustEdit",WS_TABSTOP,44,220,28,10
+  CONTROL "",1787,"SpinnerControl",0x0,72,220,7,10
+  LTEXT "Pattern Shape",-1,4,234,46,9
+  CONTROL "",1788,"CustEdit",WS_TABSTOP,50,233,28,10
+  CONTROL "",1789,"SpinnerControl",0x0,78,233,7,10
+  LTEXT "Shape: the height of zigzags and waves, how uneven Irregular is, the size of clumps.",-1,4,246,100,35
+  AUTOCHECKBOX "No overlapping",1790,4,283,100,10,WS_TABSTOP
+  LTEXT "Spacing x",-1,4,297,40,9
+  CONTROL "",1791,"CustEdit",WS_TABSTOP,44,296,28,10
+  CONTROL "",1792,"SpinnerControl",0x0,72,296,7,10
+  LTEXT "Overlap %",-1,4,310,41,9
+  CONTROL "",1793,"CustEdit",WS_TABSTOP,45,309,28,10
+  CONTROL "",1794,"SpinnerControl",0x0,73,309,7,10
+  LTEXT "How far two objects may reach into each other. 0: they never touch.",-1,4,322,100,26
+  LTEXT "Limit",-1,4,351,40,9
+  CONTROL "",1795,"CustEdit",WS_TABSTOP,44,350,38,10
+  CONTROL "",1796,"SpinnerControl",0x0,82,350,7,10
+  LTEXT "Seed",-1,4,364,40,9
+  CONTROL "",1797,"CustEdit",WS_TABSTOP,44,363,28,10
+  CONTROL "",1798,"SpinnerControl",0x0,72,363,7,10
+  CONTROL "New Arrangement",1799,"CustButton",WS_TABSTOP,4,376,100,14
 END
 2060 DIALOGEX 0,0,108,204
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE

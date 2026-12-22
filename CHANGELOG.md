@@ -12,6 +12,8 @@
   BlackBoxMtl: 모서리 반지름을 주면 모델을 바꾸지 않고 날카로운 모서리가 그 반지름만큼 둥글게 렌더됩니다. 물체마다 자기 모서리만 둥글게 하거나, 같은 재질의 물체끼리 닿거나 겹친 자리까지 부드럽게 이을 수 있습니다.
 - BlackBoxScatter copies lights too. A light in the Objects to scatter list, or a light inside a group in that list (a street lamp with its pole, for example), is copied to every place together with the objects, with the same position, rotation and scale. Area, disk, sphere, cylinder, spot and IES lights are copied; sun, dome, spline, mesh and object lights are not. All copies share one line in the light mix. The viewport shows the objects only, and Bake does not make light copies.
   BlackBoxScatter가 조명도 복사합니다. 뿌릴 물체 목록에 넣은 조명이나 그 목록의 그룹 안에 든 조명(예: 기둥과 함께 묶은 가로등)이 물체와 같은 자리·회전·크기로 자리마다 복사됩니다. 사각, 원판, 구, 원통, 스폿, IES 조명을 복사하고 해, 돔, 스플라인, 메시, 물체 조명은 복사하지 않습니다. 복사된 조명은 조명 믹스에서 한 줄로 함께 조절됩니다. 뷰포트에는 물체만 보이고, Bake는 조명 사본을 만들지 않습니다.
+- Chaos Scatter objects in V-Ray and Corona scenes convert to BlackBoxScatter with every instance kept exactly where V-Ray or Corona renders it (on surfaces, along splines, inside a box). Groups stay one object, the settings are copied for scattering again, and the scene then opens without Chaos Scatter. `BlackBoxRender.convertChaosScatter` does the same from a script.
+  V-Ray·Corona 장면의 Chaos Scatter 물체를 V-Ray나 Corona가 렌더하는 자리 그대로(표면 위, 스플라인 따라, 상자 안) BlackBoxScatter로 바꿉니다. 그룹은 물체 하나로 남고, 다시 뿌릴 때 쓸 설정도 옮겨지며, 바꾼 장면은 Chaos Scatter 없이 열립니다. 스크립트에서는 `BlackBoxRender.convertChaosScatter`로 같은 일을 합니다.
 - The version is now 0.3.
   버전이 0.3이 되었습니다.
 

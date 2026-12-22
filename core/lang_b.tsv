@@ -835,7 +835,7 @@ Community	커뮤니티
 Open-source components: Intel Embree, Intel Open Image Denoise, oneTBB (Apache-2.0), Dear ImGui (MIT). GPU rendering uses NVIDIA OptiX.	함께 쓰는 공개 소프트웨어: Intel Embree, Intel Open Image Denoise, oneTBB (Apache-2.0), Dear ImGui (MIT). GPU 렌더에는 NVIDIA OptiX를 씁니다.
 3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk. V-Ray and Corona are trademarks of their owners.	3ds Max는 Autodesk, Inc.의 상표입니다. BLACK BOX RENDER는 독립된 제품이며 Autodesk와 제휴하거나 Autodesk의 후원·보증을 받지 않습니다. V-Ray와 Corona는 각 소유자의 상표입니다.
 Placed	고정 배치
-Placed: the saved places of a converted Forest Pack object.	고정 배치: Forest Pack 물체를 바꿀 때 저장한 자리 그대로.
+Placed: the saved places of a converted Forest Pack or Chaos Scatter object.	고정 배치: Forest Pack이나 Chaos Scatter 물체를 바꿀 때 저장한 자리 그대로.
 Stretch Min	키 늘림 최소
 Stretch Max	키 늘림 최대
 Stretch changes the height only.	키 늘림은 높이만 바꿉니다.
@@ -848,6 +848,19 @@ No saved places. Choose another Pattern	저장된 자리가 없습니다. 다른
 %s objects (placed)	물체 %s개 (고정 배치)
 Forest Pack objects: %d	Forest Pack 물체: %d개
 Forest Pack objects: %d converted	Forest Pack 물체: %d개를 바꿨습니다
+Chaos Scatter objects: %d	Chaos Scatter 물체: %d개
+Chaos Scatter objects: %d converted	Chaos Scatter 물체: %d개를 바꿨습니다
+This version of Chaos Scatter cannot be read, so the object was left as it is: %s	이 버전의 Chaos Scatter는 읽을 수 없어 그대로 둠: %s
+No instances could be read from the Chaos Scatter object, so it was left as it is: %s	Chaos Scatter 물체에서 놓인 자리를 읽지 못해 그대로 둠: %s
+This Chaos Scatter object has no scene objects to scatter, so it was left as it is: %s	뿌릴 장면 물체가 없는 Chaos Scatter 물체라서 그대로 둠: %s
+Only the first %d of %d Chaos Scatter instances were kept: %s	앞의 %d개만 남김(Chaos Scatter 개체는 모두 %d개): %s
+%d kinds of objects in this Chaos Scatter object are not scene objects and were left out: %s	장면의 물체가 아니라서 뺀 종류 %d개: %s
+%d Chaos Scatter instances could not be matched to an object and were left out: %s	어느 물체인지 알 수 없어 뺀 Chaos Scatter 개체 %d개: %s
+Edge trimming became Cut at the surface edge. Please check it: %s	가장자리 다듬기는 표면 가장자리에서 자르기로 바뀌었습니다. 확인 필요: %s
+This Chaos Scatter object was limited to the camera view. BlackBox Scatter keeps every place, also outside the view: %s	카메라에 보이는 곳에만 뿌리던 Chaos Scatter 물체입니다. BlackBox Scatter는 화면 밖의 자리까지 모두 간직합니다: %s
+This Chaos Scatter object follows an animated surface. BlackBox Scatter keeps the places of the current frame: %s	움직이는 표면을 따라가는 Chaos Scatter 물체입니다. BlackBox Scatter는 지금 프레임의 자리를 간직합니다: %s
+This Chaos Scatter map is not supported, only the map inside was kept: %s	지원하지 않는 Chaos Scatter 맵이라 안에 든 맵만 남김: %s
+Convert Chaos Scatter	Chaos Scatter 바꾸기
 Forest Pack is not installed in this 3ds Max, so its places cannot be read. Convert the scene in a 3ds Max that has Forest Pack: %s	이 3ds Max에는 Forest Pack이 없어 놓인 자리를 읽을 수 없습니다. Forest Pack이 있는 3ds Max에서 장면을 바꾸세요: %s
 Only the first %d of %d Forest Pack items were kept: %s	앞의 %d개만 남김(Forest Pack 개체는 모두 %d개): %s
 This object is set to not render, so its copies will not render either: %s	렌더되지 않게 설정된 물체라서 뿌린 것도 렌더되지 않음: %s

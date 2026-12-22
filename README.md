@@ -61,8 +61,8 @@ The current version is **0.3**, still a work in progress.
 
 ### Objects / 물체
 
-- **BlackBoxScatter.** Scatters objects, groups and lights over surfaces, with patterns, areas, density maps, and fur and grass. It converts Forest Pack objects.
-  표면에 물체·그룹·조명을 뿌립니다. 배치 무늬, 영역, 밀도 맵, 털과 풀 만들기가 있고 Forest Pack 물체를 바꿔 줍니다.
+- **BlackBoxScatter.** Scatters objects, groups and lights over surfaces, with patterns, areas, density maps, and fur and grass. It converts Forest Pack and Chaos Scatter objects.
+  표면에 물체·그룹·조명을 뿌립니다. 배치 무늬, 영역, 밀도 맵, 털과 풀 만들기가 있고 Forest Pack과 Chaos Scatter 물체를 바꿔 줍니다.
 - **BlackBoxDecal, BlackBoxClip, BlackBoxProxy.** Stickers on surfaces, cutaway views, and heavy models kept in a file.
   스티커 붙이기, 잘라 보기, 무거운 모델을 파일로 빼 두기.
 

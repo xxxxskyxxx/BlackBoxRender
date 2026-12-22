@@ -72,7 +72,7 @@ class SkyScatterObj : public SkyNode<HelperObject>, public MaxSDK::Graphics::IOb
     Point3 X(1, 0, 0), Y(0, 1, 0), Z(0, 0, 1); l.rect(Point3(0, 0, 0), X * 70, Y * 70); static const float P[5][3] = {{-40, -35, 55}, {35, -40, 40}, {0, 5, 70}, {-35, 42, 38}, {42, 35, 60}};
     for (auto& q : P) { Point3 a(q[0], q[1], 0.f), b = a + Z * q[2], c = a + Z * (q[2] * .35f), w = X * (q[2] * .28f); l.seg(a, b); l.seg(b, c + w); l.seg(b, c - w); l.seg(c + w, c - w); } }
   ScatSet set; std::vector<Box3> box; TimeValue at = 0; bool ok = false, busy = false; void changed() override { ok = false; view.ready = false; if (g_patPic) InvalidateRect(g_patPic, nullptr, FALSE); }
-  // ---- 고정 배치: 다른 플러그인(Forest Pack)이 놓은 자리를 그대로 간직한다. src는 '뿌릴 물체' 목록의 줄 번호, tm은 이 물체 기준의 자리
+  // ---- 고정 배치: 다른 플러그인(Forest Pack, Chaos Scatter)이 놓은 자리를 그대로 간직한다. src는 '뿌릴 물체' 목록의 줄 번호, tm은 이 물체 기준의 자리
   std::vector<ScatItem> placed; Matrix3 hostTM; bool hostSet = false;
   INode* host() { struct E : DependentEnumProc { INode* n = nullptr; int proc(ReferenceMaker* r) override { if (r->SuperClassID() == BASENODE_CLASS_ID) { n = (INode*)r; return DEP_ENUM_HALT; } return DEP_ENUM_CONTINUE; } } e; DoEnumDependents(&e); return e.n; }
   IOResult Save(ISave* s) override { // 물체 하나에 번호 1개와 행렬 값 12개

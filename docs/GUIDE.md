@@ -452,6 +452,13 @@ The objects, their amounts and sizes, the surface, the areas to fill and to keep
 
 <b>Without Forest Pack</b>: when you open or merge a scene with Forest Pack objects in a 3ds Max that has no Forest Pack, BLACK BOX RENDER asks whether to convert them to BlackBoxScatter. The places cannot be read then, so each object is scattered again from its Forest Pack settings: the objects with their amounts and sizes, the surfaces, the areas to fill and to keep clear, the amount from the distribution map and its size, the grid maps as Grid or Staggered, a path as Along splines, and the size, turn, slope, height, collision and cluster settings. The look is close, but each place is new. Objects that were placed by hand are scattered again too and named in the result window. Items put on reference objects or particles, billboards and library items cannot be brought over. Forest Pack can limit a scatter to the camera view while BlackBoxScatter covers the whole area, so check Limit for large fields of grass. If you answer No, it asks again the next time the scene is opened; when nothing in the scene can be converted, it does not ask. In a script or a render without windows nothing is asked and nothing changes; <b>BlackBoxRender.convertForest false false</b> converts there.
 
+
+### Chaos Scatter
+
+A <b>Chaos Scatter</b> object in a V-Ray or Corona scene becomes a <b>BlackBoxScatter</b> when you convert the scene or the selected objects. Every instance keeps exactly the place, turn and size that V-Ray or Corona would render, in all three modes (on surfaces, along splines, inside a box), whatever settings and maps placed it. A group stays one object in the list. Hundreds of thousands of instances convert in under a second, and the saved scene opens and renders in a 3ds Max that has no Chaos Scatter.
+
+The objects and their amounts, the surfaces or splines, the include and exclude areas, and the count, size, turn, alignment, slope, height, collision and density map settings are copied too, so you can scatter again by changing Pattern from Placed to Random. A scatter limited to the camera view keeps every place, also outside the view. Edge trimming becomes Cut at the surface edge. A scatter on an animated surface keeps the places of the current frame. Convert in a 3ds Max that has Chaos Scatter installed, because the places can only be read there. <b>BlackBoxRender.convertChaosScatter false</b> converts only the Chaos Scatter objects from a script (true: only the selected ones).
+
 | Option | What it does |
 |---|---|
 | **Corona proxy (.cgeo)** | Read without Corona installed. |
