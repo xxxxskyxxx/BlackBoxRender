@@ -70,6 +70,7 @@ static void tickLive(Interface* ip) {
 static void sendSize(Interface* ip, bool force) { int w = ip->GetRendWidth(), h = ip->GetRendHeight(); if (!force && w == g_sw && h == g_sh) return; if (engineSimple(IC_SIZE, nullptr, 300, ((uint64_t)(uint32_t)w << 32) | (uint32_t)h)) { g_sw = w; g_sh = h; } }
 void ctlFresh() { g_sw = g_sh = 0; sendSize(GetCOREInterface(), true); rendMix(false); if (g_wnd) SetTimer(g_wnd, 1, 40, nullptr); }
 static void run(const wchar_t* s) { ExecuteMAXScriptScript(s, MAXScript::ScriptSource::NonEmbedded, TRUE); }
+void runScript(const wchar_t* s) { try { run(s); } catch (...) {} }
 // 실시간 렌더는 3ds Max의 렌더 명령(max quick render)을 거치지 않고 렌더러를 바로 연다. 렌더 명령을 거치면 장면을 읽는 동안 3ds Max의 렌더 창과 "Rendering" 진행 창이 떴다가 사라진다
 // 영역·확대처럼 3ds Max가 범위를 정해 주는 렌더와 바로 열 수 없는 때에는 false를 돌려주어 렌더 명령에 맡긴다. 그림은 크기만 알리는 데 쓰고 버린다
 static bool liveDirect(Interface* ip) {

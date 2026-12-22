@@ -222,6 +222,10 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
     if (cb.exposure) cb.exposure(s.cam.exposureMul);
   }
   setGains(s, cb, &r.gain0);
+  // 애니메이션용 GI 저장소(GiStore). 모으는 렌더(giMode 1)는 그림을 만들지 않고 표만 채운다. 쓰는 렌더(2)는 표가 없으면 평소처럼 계산한다
+  int gm = s.set.giMode; if (gm == 2 && (gi.id != s.set.giId || gi.tab.empty() || gi.cell <= 0)) { sgLog("The GI for this animation has not been calculated. This frame is rendered without it"); gm = 0; }
+  if (gm == 1 && (gi.id != s.set.giId || gi.tab.empty())) { gi = GiStore(); gi.id = s.set.giId; gi.tab.assign(size_t(1) << ((s.k.useGain || lgCount(s.set)) ? 24 : 23), KGc{0, 0, 0, 0});   /* 128MB, 조명 그룹을 따로 모으면 256MB. 칸의 자리는 번호의 다른 절반으로 정해서 나중에 늘릴 수 없다 */ }
+  s.k.gcMode = 0; if (gm) s.k.feat = sgFeatTier(s.k.feat | FT_GC); b->gcSet(0, nullptr); s.k.cpMode = 0; if (s.k.caustics == 2) s.k.caustics = 0; b->gcSet(1, nullptr);
   if (!b->load(s, err)) {
     bool ok = false;
     if (b->isGpu()) {
@@ -235,6 +239,36 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
       }
     }
     if (!ok) return false;
+  }
+  // 보이는 면까지 거리의 가운데 값(장면 단위). 칸 크기를 정할 때 쓴다. 한 번 그려 보고 필름은 다시 비운다
+  float um = std::max(s.set.unitMeters, 1e-9f), md = -1;
+  auto medDepth = [&]() -> float { if (md >= 0) return md; b->pass(nullptr, 1); std::vector<float4> ex; std::vector<float> dv; if (b->fetch(LY_EXTRA, ex)) for (size_t i = 0; i < ex.size(); i += 7) if (ex[i].z > 0) dv.push_back(ex[i].y / ex[i].z); b->resetFilm(); md = 0; if (!dv.empty()) { std::nth_element(dv.begin(), dv.begin() + dv.size() / 2, dv.end()); md = dv[dv.size() / 2]; } return md; };
+  const int nG = (s.k.useGain || lgCount(s.set)) ? std::max(1, std::min(s.set.numGroups, (int)SG_MAXG)) : 1;
+  // 빠른 caustics: 광자를 쏘아 모은 뒤(그림 없음) 렌더에서 쓴다. 애니메이션(GI 저장소)에서는 한 번 모은 것을 모든 프레임이 쓴다
+  GiStore& cs = gm ? gi : cst; if (!gm) { cst.cp.clear(); cst.cpScale = 0; }
+  if (s.wantCp) {
+    if (cs.cp.empty() || cs.cpScale <= 0) {
+      auto tc = Clock::now(); const int per = b->isGpu() ? 4 : 1; double N = std::max(1., (double)(s.set.causticsM > 0 ? s.set.causticsM : 16.f)) * 1e6, pp = (double)s.k.W * s.k.H; int passes = (int)std::max(1., std::ceil(N / (pp * per))); N = passes * pp * per;
+      // 칸 크기: 화면의 두 화소쯤. 광자가 칸마다 넉넉히 모이도록 caustics 면이 넓으면 키운다
+      float c = std::max(medDepth() * .0012f, (float)std::sqrt(100. * s.cpArea / N)); c = std::max(.0005f / um, std::min(.2f / um, c)); if (!(c > 0)) c = .005f / um;
+      cs.cp.assign(size_t(1) << 22, KGc{0, 0, 0, 0}); cs.cpCell = c; s.k.caustics = 2; s.k.cpMode = 1; s.k.cpInv = 1 / c; s.k.cpG = nG; s.k.cpN = (int)s.ctri.size(); b->gcSet(1, &cs.cp);
+      for (int i = 0; i < passes; i++) { if (stop()) { b->gcSet(1, nullptr); cs.cp.clear(); s.k.cpMode = 0; s.k.caustics = 0; err = "Canceled"; return false; } s.k.cpPass = i; b->updateCamera(s); b->pass(nullptr, per); st((float)(i + 1) / passes, 0, 0, "Calculating caustics"); }
+      b->gcGet(1, cs.cp); cs.cpScale = (float)(s.cpArea / (N * (double)c * c)); size_t used = 0; for (auto& e : cs.cp) used += e.key != 0;
+      if (used > cs.cp.size() * 7 / 10) sgLog("The caustics storage is almost full. Some caustics are missing");
+      sgLog("Caustics: %.0f million photons, cell %.1f mm, %.0f thousand cells, %.1f s", N / 1e6, c * um * 1000, used / 1000., secs(tc)); }
+    s.k.caustics = 2; s.k.cpMode = 2; s.k.cpInv = 1 / cs.cpCell; s.k.cpScale = cs.cpScale; s.k.cpMinN = 6; s.k.cpG = nG; s.k.cpN = (int)s.ctri.size(); b->gcSet(1, &cs.cp); b->updateCamera(s);
+  }
+  if (gm) {
+    if (gi.cell <= 0) {   // 칸 크기: 카메라에서 보이는 면까지 거리의 가운데 값에 맞춘다(방 안에서는 몇 cm, 넓은 바깥에서는 수십 cm)
+      float c = s.set.giCell; if (c <= 0) { c = medDepth() * .012f; if (!(c > 0)) c = .05f / um; c = std::max(.02f / um, std::min(1.f / um, c)); }
+      gi.cell = c; sgLog("GI cell size %.1f cm", c * um * 100); }
+    s.k.gcMode = gm; s.k.gcMask = (uint32_t)gi.tab.size() - 1; s.k.gcInv = 1 / gi.cell; s.k.gcMinD = gi.cell * 1.5f; s.k.gcMinN = 12; s.k.gcG = nG;
+    int f0 = s.k.frame; if (gm == 1) s.k.frame = f0 + 7919 * (gi.frames + 1); b->gcSet(0, &gi.tab); b->updateCamera(s); s.k.frame = f0;
+    if (gm == 1) {
+      int n = std::max(1, s.set.giSpp), done = 0; while (done < n) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } int c = std::min(n - done, b->isGpu() ? 4 : 1); b->pass(nullptr, c); done += c; st((float)done / n, done, 0, "Calculating GI"); }
+      b->gcGet(0, gi.tab); b->gcSet(0, nullptr); b->gcSet(1, nullptr); gi.frames++; size_t used = 0; for (auto& e : gi.tab) used += e.key != 0;
+      if (used > gi.tab.size() * 7 / 10) sgLog("The GI storage is almost full. Parts of the scene are calculated without it");
+      sgLog("GI: view %d added, %.0f thousand cells, %.1f s", gi.frames, used / 1000., secs(t0)); r.w = r.h = 0; r.spp = n; r.seconds = secs(t0); st(1, n, 0, "Done"); return true; }
   }
   sgLog("Device: %s, meshes %zu, instances %zu, lights %zu, setup %.2f s", b->name().c_str(), s.meshes.size(), s.insts.size(), s.lights.size(), secs(t0));
   g_gpuFree = -1; { size_t mf = 0, mt = 0; if (b->memInfo(mf, mt)) { g_gpuFree = (long long)mf; sgLog("GPU memory: %.1f GB free of %.1f GB", mf / 1073741824., mt / 1073741824.); if (mf < (size_t(1) << 30)) sgLog("GPU memory is almost full. If the render is slow, lower the resolution, turn off Supersampling or close other programs that use the graphics card"); } }

@@ -192,7 +192,7 @@ mtl = build('SM', {'PB': 0, 'T': 1, 'M': 41}, 217, [
   R('Transparency', F('transparency', 0), T('transMap')),
   R('Glass Color', C('transColor', 1, 1, 1), T('transColorMap')),
   R('Absorb Color', C('absorbColor', 1, 1, 1)), R('Absorb Dist.', W('absorbDist', 0)),
-  R('', B('thin', False, 'Thin glass (window)'), B('caustics', False, 'Caustics through glass')),
+  R('', B('thin', False, 'Thin glass (window)')), AT(20),
   R('Opacity', F('opacity', 1), T('opacityMap'))], 'nullptr'),
  ('Translucency (curtain, leaf, paper)', 'TRANSL', CL, [R('Translucency', F('translucency', 0), T('translMap')), R('Transl. Color', C('translColor', .5, .5, .5), T('translColorMap'))], 'nullptr'),
  ('Coat, Sheen, Anisotropy', 'COAT', CL, [
@@ -209,6 +209,10 @@ mtl = build('SM', {'PB': 0, 'T': 1, 'M': 41}, 217, [
  ('Emission', 'EMIT', CL, [R('Emission', FS('emission', 0, 0, 1e6, .1), T('emissionMap')), R('Emit Color', C('emissionColor', 1, 1, 1)), R('Light Group', I('lightGroup', 1, 1, 8)), TXT('1 equals screen white (with auto exposure off).')], 'nullptr'),
  ('Global Illumination (GI)', 'GI', CL, [R('Give GI', FS('giGenerate', 1, 0, 100, .1)), R('Receive GI', FS('giReceive', 1, 0, 100, .1)),
   TXT('1 is physically correct. Give GI: how much light this material bounces or passes onto other objects; its own look stays about the same. Receive GI: how much bounced light lights this object. Direct light from lights is not affected.', 50)], 'nullptr', 280),
+ ('Caustics and Rounded Edges', 'FX', CL, [AT(19), R('', B('caustics', False, 'Caustics from reflection and refraction')), AT(None),
+  TXT('Light that this material reflects or refracts makes bright patterns on nearby objects. Fast and close to the real thing. For glass, water, mirrors and polished metal.', 34),
+  R('Edge Radius', W('roundRadius', 0)), R('Round', L('roundMode', 0, 'Edges of each object', 'Also between objects of this material')),
+  TXT('Sharp edges look rounded by this radius at render time. The model is not changed. 0 = off.', 18)], 'nullptr', 282),
  ('Layered Materials', 'LAYER', CL, [R('Layer 1', M('layer1')), R('Amount', F('layerAmount1', 1), T('layerMask1')), R('Layer 2', M('layer2')), R('Amount', F('layerAmount2', 1), T('layerMask2')), R('Layer 3', M('layer3')), R('Amount', F('layerAmount3', 1), T('layerMask3'))], 'nullptr'),
 ])
 sw = build('SW', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxRaySwitch', 'MAIN', '0', [
@@ -326,7 +330,7 @@ rend = build('SR', {'PB': 0, 'T': 1, 'M': 11}, 222, [
   R('Noise Limit %', FS('noiseLimit', 15, 0, 100, 1)), R('Max Samples', I('maxSamples', 512, 1, 1000000)), R('Time Limit (s)', FS('timeLimit', 0, 0, 1e6, 10)), R('Light Bounces', I('maxDepth', 12, 1, 64)),
   R('Denoise', L('denoise', 2, 'Off', 'Remove fireflies only', 'Intel AI Denoiser')), R('Amount', F('denoiseAmount', .85)), R('', B('denoiseChannels', True, 'Denoise channels too')),
   R('Device', L('device', 0, 'Auto (GPU first)', 'GPU', 'CPU')), R('Firefly Clamp', FS('clamp', 20, 0, 1e6, 1)),
-  AT(330), R('GI Desaturate %', F('giSat', 70, 0, 100, 1)), AT(None), TXT('Takes saturation out of light that bounces off colored surfaces, so strong colors do not tint nearby walls. 0 = exact.', 26), R('', B('caustics', False, 'Allow caustics'), B('showWindow', True, 'Open the render window')), AT(303), R('Render Button', L('renderMode', 0, 'Starts real-time (GPU)', 'Starts the final render')), AT(None)], '&rendProc'),
+  AT(330), R('GI Desaturate %', F('giSat', 70, 0, 100, 1)), AT(None), TXT('Takes saturation out of light that bounces off colored surfaces, so strong colors do not tint nearby walls. 0 = exact.', 26), HID(B('caustics', False, 'Allow caustics')), R('', B('showWindow', True, 'Open the render window')), AT(331), R('', B('fastCaustics', True, 'Caustics (materials that have it on)')), R('Photons (million)', FS('causticPhotons', 16, 1, 512, 1)), AT(None), AT(303), R('Render Button', L('renderMode', 0, 'Starts real-time (GPU)', 'Starts the final render')), AT(None)], '&rendProc'),
  ('Exposure and Environment', 'ENV', '0', [
   R('Exposure', L('exposureMode', 2, 'Auto (fits scene brightness)', 'Manual (EV)', 'From camera: ISO, f-stop, shutter (default)', 'ISO, f-stop, shutter set below')), R('EV Offset', FS('ev', 0, -20, 20, .1)),
   AT(300), R('ISO / f-stop', FS('iso', 100, 1, 1e6, 10), FS('fstop', 8, .1, 1000, .1)), R('Shutter 1/s', FS('shutter', 60, .0001, 1e6, 1)), AT(None),
@@ -345,6 +349,11 @@ rend = build('SR', {'PB': 0, 'T': 1, 'M': 11}, 222, [
  ('V-Ray and Corona Scenes', 'CONV', '0', [TXT('V-Ray and Corona scenes are read automatically at render time. The buttons below actually convert the scene (undo is available). They are also in the right-click menu of the viewport.', 26),
   BTN('CONVSCENE', 'Convert Whole Scene to BLACK BOX RENDER...'), BTN('CONVALL', 'Convert All Materials to BlackBoxMtl'), BTN('CONVSEL', 'Convert Materials of Selected Objects'), BTN('CONVLIGHT', 'Convert All Lights to BLACK BOX RENDER'),
   BTN('CONVPROXY', 'Convert V-Ray Proxies to BlackBoxProxy...'), TXT('Saves each V-Ray proxy as a .bbproxy file, so the scene opens and renders on computers without V-Ray.', 18)], '&rendProc'),
+ ('Animation', 'ANIM', '0', [BTN('ANIMINFO', ''), R('From Frame', I('animStart', 0, -1000000, 1000000)), R('To Frame', I('animEnd', 100, -1000000, 1000000)), R('Every Nth Frame', I('animStep', 1, 1, 1000)),
+  R('', B('animGi', True, 'Calculate GI first (no flicker)')), R('GI Every N Frames', I('animGiStep', 3, 1, 100)),
+  TXT('Before rendering, GI is calculated at every few frames along the camera path, without making pictures. Every frame then uses the same GI, so the light does not flicker and each frame renders faster. For scenes where only the camera moves.', 42),
+  R('Folder', S('animDir')), BTN('ANIMDIR', 'Choose Folder...'), R('File Name', S('animName', 'frame_')), R('Format', S('animExt', 'png')),
+  R('', B('animVideo', False, 'Also make a video (AVI, not compressed)')), BTN('ANIMGO', 'Render Animation')], '&rendProc', 333),
 ])
 proxy = build('SY', {'PB': 0, 'T': 1, 'M': 90}, 108, [
  ('BlackBoxProxy', 'MAIN', '0', [R('File', FN('fileName', 'Choose a BLACK BOX RENDER proxy file', 'BLACK BOX RENDER Proxy (*.bbproxy; *.skyproxy)|*.bbproxy;*.skyproxy|All files (*.*)|*.*|')), R('Display', L('display', 0, 'Preview', 'Box', 'Full mesh')), BTN('INFO', 'No file')], '&proxyProc')])

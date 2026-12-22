@@ -17,6 +17,10 @@ enum { VM_OPAQUE = 1, VM_TRANSP = 2, VM_CAMERA = 4, VM_REFLECT = 8, VM_GI = 16, 
 enum { CH_DIFFDIR = 0, CH_DIFFGI, CH_SPECULAR, CH_REFLECT, CH_REFRACT, CH_TRANSL, CH_SSS, CH_EMIT, CH_BACKGROUND, CH_COUNT, // 여기까지 모두 더하면 최종 그림
   PL_DIFCOLOR = CH_COUNT, PL_SHADOW, PL_COUNT };                        // 그림자: x 실제로 닿은 직접광, y 가리는 것이 없을 때의 직접광
 
+// GI 저장소의 한 칸(열린 주소 해시 표). key 0 = 빈 칸. 빛을 모으는 칸은 x,y,z가 합계, 표본 수를 세는 칸은 x가 개수
+struct KGc { uint32_t key; float x, y, z; };
+// caustics 광자를 쏠 면의 목록: 인스턴스, 면 번호, 넓이의 누적 비율(0..1)
+struct KCt { uint32_t inst, prim; float cdf; };
 struct KScene {
   const KMesh* meshes; const SgInstance* insts; const int* matTable; const SgMaterial* mats;
   const SgTexNode* texs; const KImage* imgs; const SgLight* lights; const KAlias* lightAlias; const SgClip* clips;
@@ -33,8 +37,10 @@ struct KScene {
   int useGain; float gain[SG_MAXG * 3]; // 그룹별 밝기·색(조명 믹스). useGain이 0이면 쓰지 않는다
   int feat;   // 장면이 쓰는 기능(FT_*). GPU에서는 상수로 묶어 안 쓰는 기능의 코드를 통째로 뺀다
   float giKeep; // 확산 반사로 튄 빛이 닿은 면에 남길 채도(1 = 그대로). 색 번짐을 줄인다
+  const KCt* cpTri; KGc* cp; uint32_t cpMask; int cpN, cpMode, cpPass, cpG, cpMinN; float cpInv, cpScale;   // 빠른 caustics. cpMode 1 광자를 쏜다 2 모은 값을 쓴다, cpPass 쏘는 차례(난수용), cpInv 1/칸 크기, cpScale 칸의 합계를 빛의 양으로 바꾸는 값. 쓰는 동안 caustics = 2
+  KGc* gc; uint32_t gcMask; int gcMode, gcG, gcMinN; float gcInv, gcMinD;   // GI 저장소. gcMode 1 모으기 2 쓰기, gcG 따로 모을 조명 그룹 수, gcMinN 이 수보다 적게 모인 칸은 쓰지 않는다, gcInv 1/칸 크기, gcMinD 이보다 가까이 닿은 광선은 저장소를 쓰지 않는다(구석의 빛샘 방지)
 };
-enum { FT_UVR = 1, FT_TREE = 2, FT_AO = 4, FT_SSS = 8, FT_MASK = 16 /* 마스크 전용 프로그램 */ };
+enum { FT_UVR = 1, FT_TREE = 2, FT_AO = 4, FT_SSS = 8, FT_MASK = 16 /* 마스크 전용 프로그램 */, FT_GC = 32 /* GI 저장소 */, FT_ROUND = 64 /* 둥근 모서리 */, FT_CAUST = 128 /* 빠른 caustics */ };
 HD bool ft(const KScene& S, int b) { return (S.feat & b) != 0; }
 struct KFilm {
   float4* beauty; float* pl; int plN, plAt[PL_COUNT]; /* 채널 합계: 출력 해상도, [화소][자리][3]. 쓰지 않는 채널은 자리가 -1 */ float* lg; uint32_t lgW, lgN; int lgSS, nLg; /* 그룹별 합계: 출력 해상도, [그룹][화소][3] */ float4* albedo; float4* normal; float4* extra; // extra: x=AO, y=깊이, z=알파, w=소재색 여분
@@ -552,8 +558,63 @@ HD v3 clampL(v3 c, float m) { if (!finite3(c)) return V(0); float x = maxc(c); r
 // 한 경로의 결과. 채널 밖의 값과, 경로를 따라가며 가끔만 읽고 쓰는 값도 ch 배열 뒤쪽에 둔다
 // (따로 변수로 두면 광선을 쏠 때마다 전부 저장했다가 되읽어서 느려진다. 배열은 메모리에 한 번만 쓴다)
 enum { AX_ALBEDO = CH_COUNT, AX_NORMAL, AX_DIFCOL, AX_MISC /* x 그림자에 닿은 직접광, y 가리지 않았을 때, z AO */, AX_DEPTH /* x 깊이, y 알파 */, AX_ID /* x 물체, y 재질 번호(비트 그대로) */,
-  AX_AUXT /* 디노이저용 색에 곱할 값 */, AX_HS, AX_HR /* 앞의 재질에서 반사, 굴절이 차지한 몫(숨긴 조명용) */, AX_SIGMA /* 지금 지나는 유리의 흡수 */, AX_GI /* x giPend, y giMax */, AX_END };
+  AX_AUXT /* 디노이저용 색에 곱할 값 */, AX_HS, AX_HR /* 앞의 재질에서 반사, 굴절이 차지한 몫(숨긴 조명용) */, AX_SIGMA /* 지금 지나는 유리의 흡수 */, AX_GI /* x giPend, y giMax */, AX_GCP /* GI를 모을 칸의 자리 */, AX_GCK /* x 작은 칸, y 큰 칸의 면 방향과 귀퉁이 비트, z 1이면 정해졌다 */, AX_END };
 struct PathOut { v3 ch[AX_END]; };
+
+// ---------------------------------------------------------------- GI 저장소(애니메이션)
+// 장면 공간을 같은 크기의 칸으로 나누고, 칸마다 그 자리의 면에서 나가는 빛을 모아 둔다. 확산 반사를 한 번 한 광선이 칸에 닿으면 거기서 경로를 끝내고 모아 둔 값을 쓴다
+// 값이 카메라와 프레임에 매이지 않고 장면에 붙어 있어서, 프레임마다 간접광이 달라져 생기는 얼룩의 흔들림이 없다. 칸이 비어 있으면 평소처럼 끝까지 계산한다
+HD int gcFace(v3 n) { float ax = fabsf(n.x), ay = fabsf(n.y), az = fabsf(n.z); return ax >= ay && ax >= az ? (n.x < 0 ? 1 : 0) : ay >= az ? (n.y < 0 ? 3 : 2) : (n.z < 0 ? 5 : 4); }
+HD uint64_t gcKey(const KScene& S, v3 P, int face, int lv, int g) {   /* face: 아래 세 비트 = 면 방향, 그 위 네 비트 = 귀퉁이가 가려졌는지(gcSig). lv 1 = 세 배 큰 칸. g -1 = 표본 수를 세는 칸 */
+  float k = lv ? S.gcInv * (1.f / 3) : S.gcInv; uint32_t ix = (uint32_t)(int)floorf(P.x * k), iy = (uint32_t)(int)floorf(P.y * k), iz = (uint32_t)(int)floorf(P.z * k), tg = (uint32_t)(face | lv << 7 | (g + 1) << 8);
+  /* 위 32비트 = 표에서 찾기 시작할 자리, 아래 32비트 = 칸에 적어 두고 견주는 번호. 좌표마다 따로 섞어야 한다: 한 번에 묶어 섞으면(hashCombine) 옆 칸과 65칸 떨어진 칸이 같은 번호가 되어 방 건너편의 빛이 섞였다 */
+  uint32_t h1 = hash32(hash32(hash32(hash32(ix + 0x9e3779b9u) + iy) + iz) + tg), h2 = hash32(hash32(hash32(hash32(iz ^ 0x85ebca6bu) + tg * 0x27d4eb2fu) + ix) + iy); return (uint64_t)h1 << 32 | (h2 ? h2 : 1u); }
+HD KGc* gcFindT(KGc* tab, uint32_t mask, uint64_t k, bool make) {
+  uint32_t key = (uint32_t)k, i = (uint32_t)(k >> 32) & mask;
+  for (int p = 0; p < 12; p++, i = (i + 1) & mask) {
+    KGc* e = tab + i; uint32_t c = e->key; if (c == key) return e; if (c) continue; if (!make) return nullptr;
+#ifdef __CUDACC__
+    c = atomicCAS(&e->key, 0u, key); if (!c || c == key) return e;
+#else
+    if (reinterpret_cast<std::atomic<uint32_t>*>(&e->key)->compare_exchange_strong(c, key) || c == key) return e;
+#endif
+  }
+  return nullptr; }
+HD KGc* gcFind(const KScene& S, uint64_t k, bool make) { return gcFindT(S.gc, S.gcMask, k, make); }
+HD void gcAddF(float* p, float v) {
+#ifdef __CUDACC__
+  atomicAdd(p, v);
+#else
+  auto& a = *reinterpret_cast<std::atomic<float>*>(p); float o = a.load(std::memory_order_relaxed); while (!a.compare_exchange_weak(o, o + v, std::memory_order_relaxed)) {}
+#endif
+}
+// 빛샘 막기: 칸(면 방향으로 본 네모)의 네 귀퉁이가 이 점에서 보이는지를 네 비트로 만든다. 벽이 칸을 가로지르면 벽 양쪽의 점은 보이는 귀퉁이가 달라서 서로 다른 칸이 된다
+// (그냥 자리만으로 나누면 얇은 칸막이 아래의 바닥 칸이 밝은 방과 어두운 방의 빛을 섞어, 어두운 방이 두 배 가까이 밝아진다)
+template <class Tr> HD int gcSig(const KScene& S, Tr& tr, v3 P, v3 n, float eps, v3 q, int face, int lv) {
+  float k = lv ? S.gcInv * (1.f / 3) : S.gcInv, c = 1 / k; int a = face >> 1, b1 = (a + 1) % 3, b2 = (a + 2) % 3, sig = 0; float pp[3] = {P.x, P.y, P.z}, pq[3] = {q.x, q.y, q.z}, nn[3] = {n.x, n.y, n.z};
+  float u0 = floorf(pq[b1] * k) * c, v0 = floorf(pq[b2] * k) * c; v3 o = offsetRay(P, n, eps) + n * (.25f / S.gcInv);   /* 면에서 조금 띄운 높이로 본다. 귀퉁이는 이 점의 접평면 위에 둔다 */
+  for (int i = 0; i < 4; i++) { float d[3]; d[b1] = u0 + ((i & 1) ? c : 0.f) - pp[b1]; d[b2] = v0 + ((i & 2) ? c : 0.f) - pp[b2]; d[a] = -(nn[b1] * d[b1] + nn[b2] * d[b2]) / nn[a]; v3 dv = V(d[0], d[1], d[2]); float l = length(dv); if (l > c * .02f && tr.occluded(o, dv / l, l, VM_OPAQUE)) sig |= 8 << i; }
+  return sig; }
+HD void gcDep(const KScene& S, const PathOut& R, int g, v3 v) {
+  if (!(R.ch[AX_GCK].z > 0) || !finite3(v) || !(maxc(v) > 0)) return; int f = (int)R.ch[AX_GCK].x, f1 = (int)R.ch[AX_GCK].y; g = S.gcG > 1 ? g % S.gcG : 0;
+  for (int lv = 0; lv < 2; lv++) if (KGc* e = gcFind(S, gcKey(S, R.ch[AX_GCP], lv ? f1 : f, lv, g), true)) { gcAddF(&e->x, v.x); gcAddF(&e->y, v.y); gcAddF(&e->z, v.z); } }
+HD void gcCount(const KScene& S, const PathOut& R) { int f = (int)R.ch[AX_GCK].x, f1 = (int)R.ch[AX_GCK].y; for (int lv = 0; lv < 2; lv++) if (KGc* e = gcFind(S, gcKey(S, R.ch[AX_GCP], lv ? f1 : f, lv, -1), true)) gcAddF(&e->x, 1.f); }
+
+// ---------------------------------------------------------------- 둥근 모서리
+// 닿은 점 둘레(반지름 R)의 면을 짧은 광선으로 더듬어, 가까운 면들의 법선을 거리에 따라 섞는다. 모양은 그대로 두고 음영만 둥글게 보인다
+// 법선 쪽에서 절반, 접선 네 방향에서 나머지를 쏜다(모서리 너머의 옆면은 접선 쪽에서 쏴야 닿는다). 보는 쪽에서 들어가는 면만 센다(얇은 판의 뒷면을 섞지 않는다)
+template <class Tr> HD void roundN(const KScene& S, Tr& tr, const Hit& h0, Geo& g, const SgMaterial& M, Wrng& wr) {
+  float R = M.roundR, f0 = g.front ? 1.f : -1.f; v3 N = g.ng * f0, T, B; basis(N, T, B); v3 sum = V(0); int node = S.insts[h0.inst].nodeId;
+  for (int k = 0; k < 2; k++) {   /* 표본마다 두 번만 더듬는다. 여러 표본이 쌓이면서 고르게 된다 */
+    float u = wr.next(), r = R * sqrtf(wr.next()), ph = 2 * SG_PI * wr.next(), hh = sqrtf(fmax2(R * R - r * r, 0)) + g.eps * 8; v3 X, Y, Z;
+    if (u < .5f) { Z = N; X = T; Y = B; } else if (u < .625f) { Z = T; X = B; Y = N; } else if (u < .75f) { Z = -T; X = B; Y = N; } else if (u < .875f) { Z = B; X = N; Y = T; } else { Z = -B; X = N; Y = T; }
+    v3 o = g.P + X * (r * cosf(ph)) + Y * (r * sinf(ph)) + Z * hh; float t0 = 0;
+    for (int i = 0; i < 3; i++) {
+      Hit h; if (!tr.closest(o, -Z, t0, 2 * hh, 31, h)) break; t0 = h.t * 1.000001f + g.eps * 4 + 1e-6f * R; const SgInstance& I = S.insts[h.inst]; if (I.light >= 0) continue;
+      if (M.roundMode ? (I.matCount > 0 ? S.matTable[I.matOffset + S.meshes[I.mesh].mat[h.prim] % I.matCount] : 0) != g.mat : I.nodeId != node) continue;
+      Geo q; geoAt(S, h, Z, false, q); if (dot(q.ng, Z) * f0 <= 0) continue; v3 dv = q.P - g.P; float w = 1 - dot(dv, dv) / (R * R); if (w <= 0) continue; sum += q.ns * (f0 * w * w); break; }
+  }
+  if (dot(sum, sum) > 1e-12f) { v3 n = norm(sum); if (dot(n, N) > .05f) g.ns = n * f0; } }
 
 HD void camRay(const KScene& S, float px, float py, float2 ul, v3& o, v3& d) {
   const SgCamera& C = S.cam; float nx = 2 * px / S.W - 1, ny = 1 - 2 * py / S.H; float asp = (float)S.H / S.W / C.pixelAspect; const float* m = C.xform;
@@ -580,6 +641,44 @@ HD v3 lgGain(const KScene& S, int g, v3 v) { return S.useGain ? v * V(S.gain[g *
 HD int litCh(int ch, int depth, bool delta, int own) { return ch < 0 ? own : depth != 1 ? ch : ch == CH_DIFFGI ? CH_DIFFDIR : ch == CH_REFLECT && !delta ? CH_SPECULAR : ch; }
 HD void addPl(const KFilm& F, uint32_t x, uint32_t y, int k, v3 v) {
   if (!F.pl || F.plAt[k] < 0 || !(v.x > 0 || v.y > 0 || v.z > 0)) return; float* p = F.pl + (((size_t)(y / F.lgSS) * F.lgW + x / F.lgSS) * F.plN + F.plAt[k]) * 3; bool a = F.lgSS > 1; addF(p, v.x, a); addF(p + 1, v.y, a); addF(p + 2, v.z, a); }
+// ---------------------------------------------------------------- 빠른 caustics(광자)
+// 조명에서 나온 빛이 유리나 거울을 거쳐 바닥에 모이는 무늬는 카메라에서 출발하는 경로로는 거의 찾지 못한다(아주 오래 걸리고 점이 튄다)
+// 그래서 거꾸로 간다: caustics를 켠 재질의 면에서 한 점을 고르고, 그 점에 닿는 조명 빛을 광자 하나로 삼아 반사·굴절시킨 뒤, 확산 면에 닿은 자리의 칸에 모은다. 렌더에서는 확산 면마다 그 칸의 값을 꺼내 더한다
+// 칸은 면 방향으로 본 네모 기둥이다. 면에 수직인 쪽은 네 칸 두께로 굵게 나누고 꺼낼 때 가까운 이웃 층까지 더한다: 그래야 기울어진 면이 층의 경계를 지나는 자리에서도 기둥 하나의 빛을 다 모은다(잘게 나누면 경계마다 어두운 줄이 생긴다)
+HD uint64_t cpKey(const KScene& S, v3 P, int face, int lv, int g, int da) {
+  float k = lv ? S.cpInv * (1.f / 3) : S.cpInv; int a = face >> 1; float pa = a == 0 ? P.x : a == 1 ? P.y : P.z, pu = a == 0 ? P.y : P.x, pv = a == 2 ? P.y : P.z;
+  uint32_t ix = (uint32_t)(int)floorf(pu * k), iy = (uint32_t)(int)floorf(pv * k), iz = (uint32_t)((int)floorf(pa * k * .25f + .37f) + da), tg = (uint32_t)(face | lv << 7 | (g + 1) << 8) ^ 0x5a5a0000u;
+  uint32_t h1 = hash32(hash32(hash32(hash32(ix + 0x9e3779b9u) + iy) + iz) + tg), h2 = hash32(hash32(hash32(hash32(iz ^ 0x85ebca6bu) + tg * 0x27d4eb2fu) + ix) + iy); return (uint64_t)h1 << 32 | (h2 ? h2 : 1u); }
+HD void cpDep(const KScene& S, v3 P, v3 ng, int g, v3 v) {
+  int f = gcFace(ng); g = S.cpG > 1 ? g % S.cpG : 0;
+  for (int lv = 0; lv < 2; lv++) { if (KGc* e = gcFindT(S.cp, S.cpMask, cpKey(S, P, f, lv, g, 0), true)) { gcAddF(&e->x, v.x); gcAddF(&e->y, v.y); gcAddF(&e->z, v.z); } if (KGc* e = gcFindT(S.cp, S.cpMask, cpKey(S, P, f, lv, -1, 0), true)) gcAddF(&e->x, 1.f); } }
+HD bool cpGet(const KScene& S, v3 q, int f, int lv, int g, int da, v3& o) { bool r = false; o = V(0); for (int j = 0; j < 2; j++) if (KGc* e = gcFindT(S.cp, S.cpMask, cpKey(S, q, f, lv, g, j ? da : 0), false)) { o += V(e->x, e->y, e->z); r = true; } return r; }
+// 광자 하나. 값은 (그 점에 오는 조명의 밝기 × cos / 고른 확률)이고, 꺼낼 때 (caustics 면의 넓이 / 쏜 수 / 칸의 넓이)를 곱하면 그 자리에 쏟아지는 빛의 양이 된다
+template <class Tr> HD void tracePhoton(const KScene& S, Tr& tr, uint32_t pix, uint32_t idx) {
+  Rng rng; rng.init(pix % S.W, pix / S.W, idx, S.frame ^ 0x2545f491);
+  float ut = rng.next(); int lo = 0, hi = S.cpN - 1; while (lo < hi) { int m = (lo + hi) >> 1; if (S.cpTri[m].cdf < ut) lo = m + 1; else hi = m; }
+  float2 ub = rng.next2(); float su = sqrtf(ub.x); Hit h; h.inst = S.cpTri[lo].inst; h.prim = S.cpTri[lo].prim; h.u = su * (1 - ub.y); h.v = su * ub.y; h.t = 0;
+  Geo g; geoAt(S, h, V(0, 0, 1), false, g); float us = rng.next(); float2 ul = rng.next2();
+  LSample ls; if (!sampleLight(S, g.P, g.ng, true, us, ul, ls) || !(ls.pdf > 0) || !(maxc(ls.L) > 0)) return;
+  v3 wo = ls.wi; geoAt(S, h, wo, true, g); float cs = fabsf(dot(g.ng, wo)); if (cs < 1e-4f) return;
+  v3 so = offsetRay(g.P, g.front ? g.ng : -g.ng, g.eps), sd; float sl = aimLight(g.P, ls, so, g.eps, sd);
+  v3 thr = shadowT(S, tr, so, sd, sl) * ls.L * (cs / ls.pdf); if (!(maxc(thr) > 0) || !finite3(thr)) return;   /* 다른 caustics 물체에 가려진 점은 여기서 빠진다. 그 빛은 가린 물체의 광자가 굴절해서 이어 온다 */
+  int grp = ls.group; v3 d = -wo, o = g.P, sig = V(0); float tmin = 0;
+  for (int b = 0; b < 16; b++) {
+    if (b > 0) { if (!tr.closest(o, d, tmin, 1e30f, VM_GI, h)) return; if (S.insts[h.inst].light >= 0) return; geoAt(S, h, -d, true, g); if (maxc(sig) > 0) thr *= vexp(-sig * (h.t - tmin)); }
+    int mat = resolveMat(S, g.mat, g.tc, rng.next(), 1); const SgMaterial& M = S.mats[mat]; bool fl = (M.flags & SGMF_CAUSTICS) != 0; if (b == 0 && !fl) return;
+    if (M.flags & SGMF_TRANSPARENT) { float op = sat(par1(S, M.opacity, g.tc)); if (rng.next() >= op) { if (b == 0) return; tmin = h.t * 1.000001f + 1e-5f; continue; } }
+    if (!fl) { float t0 = sat(par1(S, M.trans, g.tc)) * (1 - sat(par1(S, M.metal, g.tc)));   /* caustics를 켜지 않은 유리는 렌더와 같이 곧게 지난다 */
+      if (t0 > 0 && rng.next() < t0) { thr *= 1 - ior2F(g.tc.cosV, fmax2(M.ior, 1.0001f)); if ((M.flags & SGMF_THIN) || g.front) thr *= vsat(par3(S, M.transColor, g.tc)); tmin = h.t * 1.000001f + 1e-5f; continue; } }
+    Surf s; surfAt(S, h, g, mat, -d, 0, s); BsdfW w; bsdfWeights(s, -d, w);
+    if (b > 0 && w.pD > 0) cpDep(S, s.P, s.ng, grp, thr);
+    if (!fl) return;
+    float ulb = rng.next(); float2 u2 = rng.next2(); BsdfS bs; if (!bsdfSample(s, w, -d, ulb, u2, bs) || bs.lobe == LB_DIFF || bs.lobe == LB_TRANSL) return;
+    thr *= bs.f; if (!(maxc(thr) > 0) || !finite3(thr)) return; if (bs.lobe == LB_REFR && !s.thin) sig = s.entering ? s.sigma : V(0);
+    o = dot(bs.wi, s.ng) < 0 ? offsetRay(s.P, -s.ng, s.eps) : leavePt(s.P, s.ng, -d, s.eps); d = bs.wi; tmin = 0;
+  }
+}
+
 template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, uint32_t px, uint32_t py, uint32_t sIdx, PathOut& R) {
   for (int i = 0; i < AX_END; i++) R.ch[i] = V(0);
   R.ch[AX_MISC].z = 1; R.ch[AX_AUXT] = V(1); R.ch[AX_GI] = V(1, 1, 0);   /* giPend: 처음 보인 면이 받는 GI의 배수. 빛이 아닌 다음 면에 닿았을 때 곱한다. giMax: 이 경로에서 이미 키운 배수 */
@@ -592,7 +691,8 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
   // 밝은 점 제한(S.clampMax)은 튀는 점을 만드는 빛에만 그대로 건다: 유리·거울·광택 면을 거쳐 조명에 닿는 빛(화선)이다. 벽과 바닥에서 고르게 튄 보통의 간접광은 GI_CLAMP배까지 그대로 둔다
   // 전에는 둘을 같은 값으로 잘라서, 창가의 햇빛 자리처럼 작고 밝은 곳에서 튀어 오는 빛이 대부분 잘렸다(창에서 먼 방이 정답보다 45~96% 어두웠다)
   const float GI_CLAMP = 100; float cl = S.clampMax;   /* cl: 지금 광선이 조명·하늘에 바로 닿으면 걸 제한. 확산 면에서 튄 광선이면 느슨하게 */
-#define ADD(c, g, val) { v3 _v = val; if (depth > 0) _v = clampL(_v, cl); else if (!finite3(_v)) _v = V(0); if (F.lg) addLg(F, px, py, g, _v); R.ch[c] += lgGain(S, g, _v); }
+#define ADD(c, g, val) ADDN(c, g, val, cl)
+#define ADDN(c, g, val, lim) { v3 _v = val; if (depth > 0) _v = (lim) < 0 ? V(0) : clampL(_v, lim); /* lim < 0: 광자가 이미 센 빛이다 */ else if (!finite3(_v)) _v = V(0); if (ft(S, FT_GC) && S.gcMode == 1) gcDep(S, R, g, _v); if (F.lg) addLg(F, px, py, g, _v); R.ch[c] += lgGain(S, g, _v); }
   for (;;) {
     Hit h; bool hit = true; if (tie) { h = hTie; tie = false; } else { hTie = Hit(); /* 쓰지 않을 값을 광선 너머로 들고 가지 않는다 */ hit = tr.closest(o, d, tmin, (first && S.cam.farClip > 0) ? S.cam.farClip : 1e30f, vmask, h); }
     if (!hit) {
@@ -617,7 +717,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
         if (first) { R.ch[AX_DEPTH].y = 1; R.ch[AX_DEPTH].x = h.t; R.ch[AX_ID].x = u2f((uint32_t)(I.nodeId + 1)); first = false; } if (delta) break; }
       tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue;
     }
-    v3 wo = -d; Geo g; geoAt(S, h, wo, true, g); if (ft(S, FT_AO) && S.mats[g.mat].aoTex[0] >= 0) aoPrep(S, tr, h, g, g.mat, depth, rng); int mat = resolveMat(S, g.mat, g.tc, rng.next(), vmask == VM_GI ? 1 : vmask == VM_REFLECT ? 2 : vmask == VM_REFRACT ? 3 : 0); if (ft(S, FT_AO) && mat != g.mat && S.mats[mat].aoTex[0] >= 0) aoPrep(S, tr, h, g, mat, depth, rng); const SgMaterial& M = S.mats[mat];
+    v3 wo = -d; Geo g; geoAt(S, h, wo, true, g); if (ft(S, FT_AO) && S.mats[g.mat].aoTex[0] >= 0) aoPrep(S, tr, h, g, g.mat, depth, rng); int mat = resolveMat(S, g.mat, g.tc, rng.next(), vmask == VM_GI ? 1 : vmask == VM_REFLECT ? 2 : vmask == VM_REFRACT ? 3 : 0); if (ft(S, FT_AO) && mat != g.mat && S.mats[mat].aoTex[0] >= 0) aoPrep(S, tr, h, g, mat, depth, rng); const SgMaterial& M = S.mats[mat]; if (ft(S, FT_ROUND) && M.roundR > 0 && !seenDiff) roundN(S, tr, h, g, M, wr);
     if ((I.vis & SGV_DECAL) && !g.front) { tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue; } // 데칼 조각 뒤에서 나가는 광선
     // ---- 투명도(오퍼시티)는 확률로 통과
     bool noT = false;
@@ -630,7 +730,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
           tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue; } }
     }
     if (maxc(R.ch[AX_SIGMA]) > 0) thr *= vexp(-R.ch[AX_SIGMA] * (h.t - tmin));
-    tr.stat(3); Surf s; surfAt(S, h, g, mat, wo, seenDiff && !S.caustics ? .35f : minR, s); if (noT) s.trans = 0; /* 투과하는 몫(확률 t0)은 위에서 직선으로 지나갔다. 남은 몫은 투과 없이 계산해야 투과를 두 번 세지 않는다 */ if (seenDiff) s.sss = 0;   // 확산 반사 뒤에는 보통 확산으로 계산해도 차이가 보이지 않는다
+    tr.stat(3); Surf s; surfAt(S, h, g, mat, wo, seenDiff && S.caustics != 1 ? .35f : minR, s); if (noT) s.trans = 0; /* 투과하는 몫(확률 t0)은 위에서 직선으로 지나갔다. 남은 몫은 투과 없이 계산해야 투과를 두 번 세지 않는다 */ if (seenDiff) s.sss = 0;   // 확산 반사 뒤에는 보통 확산으로 계산해도 차이가 보이지 않는다
     if (seenDiff && S.giKeep < 1) { s.base = mix(V(lum(s.base)), s.base, S.giKeep); s.translCol = mix(V(lum(s.translCol)), s.translCol, S.giKeep); s.sheen = mix(V(lum(s.sheen)), s.sheen, S.giKeep); } // 색 번짐 줄이기: 옆 면에 튀는 빛만 채도를 뺀다(밝기는 그대로)
     // ---- Matte: 카메라에는 뒤의 배경에 그림자만 얹어 보이고, 알파는 그림자만 남는다. 뒤의 물체는 가린다
     if ((M.flags & SGMF_MATTE) && channel < 0) {
@@ -646,7 +746,25 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
       ADD(lt >= 0 ? litCh(channel, depth, delta, CH_EMIT) : channel < 0 ? CH_EMIT : channel, s.group, thr * s.emit * hideK((I.vis >> 3) & (SGLF_NOREFL | SGLF_NOREFR), hLobe, delta, R.ch[AX_HS], R.ch[AX_HR]) * w); }
     // ---- GI 조절: 확산 반사 뒤에 닿은 면이 주변에 주는 빛과, 처음 보인 면이 받는 빛. 조명과 재질 발광은 직접광이라 그대로 둔다
     if (seenDiff) { float k = R.ch[AX_GI].x; R.ch[AX_GI].x = 1; if (M.giGen <= 1) k *= fmax2(M.giGen, 0); else if (M.giGen > R.ch[AX_GI].y) { k *= M.giGen / R.ch[AX_GI].y; R.ch[AX_GI].y = M.giGen; } /* 여러 번 튀어도 가장 큰 배수까지만 키워 빛이 끝없이 불어나지 않는다 */ if (k != 1) { thr *= k; if (!(maxc(thr) > 0)) break; } }
+    // ---- GI 저장소: 확산 반사 뒤에 닿은 면에서, 쓸 때는 모아 둔 값을 더하고, 모을 때는 여기부터의 빛을 이 칸에 모은다(thr을 1로 되돌려 이 면에서 나가는 빛 그대로를 모은다)
+    // 모으는 것은 이 면의 확산 반사(반투과 포함)뿐이다. 광택 반사는 보는 방향에 따라 달라서, 섞어 모으면 카메라 쪽으로 치우친 값이 모든 방향에 쓰인다(천장이 두 배 밝아졌다)
+    // 그래서 이 면(gcHere)에서는 모을 때 확산 쪽만 세고, 쓸 때는 확산 쪽을 저장소로 대신하고 광택 쪽만 평소처럼 이어 간다
+    bool gcHere = false;
+    if (ft(S, FT_GC) && seenDiff && h.t >= S.gcMinD) {
+      if (S.gcMode == 2) { int f = gcFace(s.ng), a = f >> 1; bool got = false;
+        for (int lv = 0; lv < 2 && !got; lv++) { float c = (lv ? 3.f : 1.f) / S.gcInv, j0 = (wr.next() - .5f) * c, j1 = (wr.next() - .5f) * c; v3 q = s.P; if (a == 0) { q.y += j0; q.z += j1; } else if (a == 1) { q.x += j0; q.z += j1; } else { q.x += j0; q.y += j1; }   /* 칸의 경계가 보이지 않게 자리를 반 칸까지 흔든다 */
+          int fs = f | gcSig(S, tr, s.P, s.ng, s.eps, q, f, lv); KGc* n = gcFind(S, gcKey(S, q, fs, lv, -1), false); if (!n || n->x < (float)S.gcMinN) continue; got = true; float inv = 1 / n->x;
+          for (int gi = 0; gi < S.gcG; gi++) if (KGc* e = gcFind(S, gcKey(S, q, fs, lv, gi), false)) ADDN(channel, gi, thr * V(e->x, e->y, e->z) * inv, S.clampMax * GI_CLAMP); }
+        gcHere = got; }
+      else if (S.gcMode == 1 && !(R.ch[AX_GCK].z > 0)) { gcHere = true; int f = gcFace(s.ng); R.ch[AX_GCP] = s.P; R.ch[AX_GCK] = V((float)(f | gcSig(S, tr, s.P, s.ng, s.eps, s.P, f, 0)), (float)(f | gcSig(S, tr, s.P, s.ng, s.eps, s.P, f, 1)), 1); thr = V(1); } }
     BsdfW w; bsdfWeights(s, wo, w);
+    // ---- 빠른 caustics: 확산 면이면 모아 둔 광자의 빛을 더한다. 칸의 경계가 보이지 않게 자리를 반 칸까지 흔들고, 광자가 적게 모인 칸은 세 배 큰 칸의 값을 쓴다
+    if (ft(S, FT_CAUST) && S.cpMode == 2 && w.pD > 0 && !(gcHere && S.gcMode == 2)) { int f = gcFace(s.ng), a = f >> 1; float pa = a == 0 ? s.P.x : a == 1 ? s.P.y : s.P.z, na = fabsf(a == 0 ? s.ng.x : a == 1 ? s.ng.y : s.ng.z);
+      for (int lv = 0; lv < 2; lv++) { float c = (lv ? 3.f : 1.f) / S.cpInv, j0 = (wr.next() - .5f) * c, j1 = (wr.next() - .5f) * c; v3 q = s.P; if (a == 0) { q.y += j0; q.z += j1; } else if (a == 1) { q.x += j0; q.z += j1; } else { q.x += j0; q.y += j1; }
+        float fr = pa / c * .25f + .37f; fr -= floorf(fr); int da = fr > .5f ? 1 : -1; v3 n; if (!cpGet(S, q, f, lv, -1, da, n) || (lv == 0 && n.x < (float)S.cpMinN)) continue;
+        v3 kd = bsdfEval(s, w, wo, s.N).diff * (S.cpScale * na * (lv ? 1.f / 9 : 1.f));
+        for (int gi = 0; gi < S.cpG; gi++) { v3 e; if (cpGet(S, q, f, lv, gi, da, e)) ADDN(channel < 0 ? CH_DIFFGI : channel, gi, thr * kd * e, S.clampMax * GI_CLAMP); }
+        break; } }
     if (!auxDone && !(s.deltaS && (w.pT > .5f || s.metal > .5f) && depth < 4)) { auxDone = true; v3 al = s.base * ((1 - s.metal) * (1 - s.trans) * (1 - s.transl)) + s.translCol * (s.transl * (1 - s.metal)) + mix(V(specF0(s)), s.base, s.metal) + s.transCol * s.trans * .9f; if (maxc(s.emit) > 0) al = s.emit / fmax2(maxc(s.emit), 1.f); R.ch[AX_ALBEDO] = vsat(R.ch[AX_AUXT] * al); R.ch[AX_NORMAL] = s.N; }
     else if (!auxDone) R.ch[AX_AUXT] *= w.pT > .5f ? s.transCol : s.base;
     if (depth >= S.maxDepth) break;
@@ -666,7 +784,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
     if (nee) {
       int n = depth == 0 ? S.risN : (S.risN + 1) / 2; float wsum = 0; LSample best; BsdfE be; float bt = 0; float2 u0 = rng.next2(); float s0 = rng.next(); best.group = 0;
       for (int i = 0; i < n; i++) { LSample ls; float2 u; u.x = u0.x + i * .754877666f; u.x -= floorf(u.x); u.y = u0.y + i * .569840291f; u.y -= floorf(u.y);
-        if (!sampleLight(S, s.P, s.N, w.pL > 0 || (w.pT > 0 && !s.deltaS), (i + s0) / n * .9999999f, u, ls)) continue; BsdfE e = bsdfEval(s, w, wq, ls.wi); if (gPass) e.refr = V(0); if (!seenDiff) { if (ls.flags & SGLF_NOREFL) e.spec = V(0); if (ls.flags & SGLF_NOREFR) e.refr = V(0); } float mw = ls.pdf / (ls.pdf + e.pdf); float tg = lum((e.diff + e.spec + e.refr + e.transl) * ls.L) * mw; if (!(tg > 0)) continue;
+        if (!sampleLight(S, s.P, s.N, w.pL > 0 || (w.pT > 0 && !s.deltaS), (i + s0) / n * .9999999f, u, ls)) continue; BsdfE e = bsdfEval(s, w, wq, ls.wi); if (gPass) e.refr = V(0); if (gcHere && S.gcMode == 2) e.diff = e.transl = V(0); if (ft(S, FT_CAUST) && S.caustics == 2 && seenDiff && (M.flags & SGMF_CAUSTICS)) e.spec = e.refr = V(0); if (!seenDiff) { if (ls.flags & SGLF_NOREFL) e.spec = V(0); if (ls.flags & SGLF_NOREFR) e.refr = V(0); } float mw = ls.pdf / (ls.pdf + e.pdf); float tg = lum((e.diff + e.spec + e.refr + e.transl) * ls.L) * mw; if (!(tg > 0)) continue;
         float rw = tg / ls.pdf; wsum += rw; if (wr.next() * wsum < rw) { best = ls; be = e; bt = tg; best.pdf = mw; } }
       if (bt > 0) { best.pdf *= neeK; bool up = dot(best.wi, s.ng) > 0; v3 so = up ? leavePt(s.P, s.ng, wq, s.eps) : offsetRay(s.P, -s.ng, s.eps);
         if (up) { v3 li = s.Ps - s.P; float ll = length(li); if (ll > 4 * s.eps) tr.stat(10); if (ll > 4 * s.eps && !tr.occluded(so, li / ll, ll + 4 * s.eps, VM_OPAQUE)) so = leavePt(s.Ps, s.ng, wq, s.eps); }   // 들어 올리는 길에 다른 면이 있으면 올리지 않는다
@@ -674,7 +792,7 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
         if (channel < 0 && lum(be.diff) > 0) { float q = lum(best.L) * fmax2(dot(best.wi, s.N), 0) * (best.pdf * wsum / (n * bt)); if (S.clampMax > 0) q = fmin2(q, S.clampMax * 20); if (q < 1e30f) { R.ch[AX_MISC].y += q; R.ch[AX_MISC].x += q * lum(T); } } // 그림자 채널
         if (maxc(T) > 0) { v3 k = thr * T * best.L * (best.pdf * wsum / (n * bt));
           if (channel < 0) { v3 a = clampL(k * be.diff, S.clampMax * 20), b = clampL(k * be.spec, S.clampMax * 5), c = clampL(k * be.refr, S.clampMax * 5), e = clampL(k * be.transl, S.clampMax * 20); if (F.lg) addLg(F, px, py, best.group, a + b + c + e); R.ch[CH_DIFFDIR] += lgGain(S, best.group, a); R.ch[best.env ? CH_REFLECT : CH_SPECULAR] += lgGain(S, best.group, b); R.ch[CH_REFRACT] += lgGain(S, best.group, c); R.ch[CH_TRANSL] += lgGain(S, best.group, e); }
-          else { v3 q = clampL(k * (be.diff + be.transl), S.clampMax * (depth == 0 ? 20.f : GI_CLAMP)) + clampL(k * (be.spec + be.refr), S.clampMax * (depth == 0 ? 20.f : seenDiff && !S.caustics ? GI_CLAMP : 1.f)); /* 간접광: 확산 면이 받은 직접광은 느슨하게. 광택 면의 하이라이트는 확산 반사 뒤라서 거칠기를 넓혀 둔 면(surfAt의 .35)일 때만 느슨하게 하고, 날카로운 반사 화선은 그대로 누른다 */ if (F.lg) addLg(F, px, py, best.group, q); R.ch[channel] += lgGain(S, best.group, q); } } }
+          else { v3 qa = clampL(k * (be.diff + be.transl), S.clampMax * (depth == 0 ? 20.f : GI_CLAMP)), q = qa + clampL(k * (be.spec + be.refr), S.clampMax * (depth == 0 ? 20.f : seenDiff && S.caustics != 1 ? GI_CLAMP : 1.f)); /* 간접광: 확산 면이 받은 직접광은 느슨하게. 광택 면의 하이라이트는 확산 반사 뒤라서 거칠기를 넓혀 둔 면(surfAt의 .35)일 때만 느슨하게 하고, 날카로운 반사 화선은 그대로 누른다 */ if (ft(S, FT_GC) && S.gcMode == 1) gcDep(S, R, best.group, gcHere ? qa : q); if (F.lg) addLg(F, px, py, best.group, q); R.ch[channel] += lgGain(S, best.group, q); } } }
     } }
     // ---- 다음 방향
     float ulb = rng.next(); float2 u2 = rng.next2();
@@ -683,11 +801,12 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
         if (channel < 0) channel = CH_SSS; if (!seenDiff) R.ch[AX_GI].x = fmax2(M.giRecv, 0); seenDiff = true; s = e; wq = e.N; w.pC = w.pS = w.pT = w.pL = w.pX = w.eDiel = w.eCoat = 0; w.pD = 1; w.comp = V(1); continue; }
       ulb -= w.pX; }
     go = bsdfSample(s, w, wq, ulb, u2, b); break; }
-    if (!go) break;
+    if (!go) break; if (gcHere && (S.gcMode == 1) == (b.lobe != LB_DIFF && b.lobe != LB_TRANSL)) break;   /* 모을 때는 확산 쪽만, 쓸 때는 광택 쪽만 이어 간다 */
     thr *= b.f; if (!(maxc(thr) > 0) || !finite3(thr)) break;
     if (channel < 0) channel = b.lobe == LB_DIFF ? CH_DIFFGI : b.lobe == LB_SPEC ? CH_REFLECT : b.lobe == LB_REFR ? CH_REFRACT : CH_TRANSL;
     bool below = dot(b.wi, s.ng) < 0; o = below ? offsetRay(s.P, -s.ng, s.eps) : leavePt(s.P, s.ng, wq, s.eps); d = b.wi; tmin = 0;
-    if (kp < 0) { cl = S.clampMax * (b.lobe == LB_DIFF || b.lobe == LB_TRANSL || (seenDiff && !S.caustics && !b.delta) ? GI_CLAMP : 1.f); bsdfPdf = b.pdf; delta = b.delta; cov = !(s.trans > 0 && !s.thin && below == s.entering); misNp = (octEnc(s.N) & ~1u) | (w.pL > 0 || (w.pT > 0 && !s.deltaS) ? 1u : 0u); } else { bsdfPdf = kp; delta = false; cov = true; misNp = np; }   // 유리를 지나갈 때는 앞 면의 기준을 그대로 둔다(gPass 설명 참고). 유리 속으로 들어가는 광선이면 이 면의 직접광은 유리 밖을 보지 못했다(cov = false)
+    if (kp < 0) { cl = S.clampMax * (b.lobe == LB_DIFF || b.lobe == LB_TRANSL || (seenDiff && S.caustics != 1 && !b.delta) ? GI_CLAMP : 1.f); bsdfPdf = b.pdf; delta = b.delta; cov = !(s.trans > 0 && !s.thin && below == s.entering); misNp = (octEnc(s.N) & ~1u) | (w.pL > 0 || (w.pT > 0 && !s.deltaS) ? 1u : 0u); } else { bsdfPdf = kp; delta = false; cov = true; misNp = np; }
+    if (ft(S, FT_CAUST) && S.caustics == 2 && seenDiff && (M.flags & SGMF_CAUSTICS) && b.lobe != LB_DIFF && b.lobe != LB_TRANSL) cl = -1;   /* 확산 면에서 튄 광선이 caustics 재질에서 반사·굴절했다. 이 길로 조명에 닿는 빛은 광자가 이미 모아 두었으니 다시 세지 않는다(다음에 튈 때 풀린다) */   // 유리를 지나갈 때는 앞 면의 기준을 그대로 둔다(gPass 설명 참고). 유리 속으로 들어가는 광선이면 이 면의 직접광은 유리 밖을 보지 못했다(cov = false)
     if (below) { v3 to; if (behindTie(S, tr, s, d, to, hTie)) { tie = true; o = to; } }
     if (b.lobe == LB_REFR && !s.thin) R.ch[AX_SIGMA] = s.entering ? s.sigma : V(0);
     if (seenDiff) { hLobe = -1; R.ch[AX_HS] = R.ch[AX_HR] = V(0); } else { hLobe = b.lobe; R.ch[AX_HS] = b.qs; R.ch[AX_HR] = b.qr; }   // 확산 반사를 거친 빛은 숨긴 조명이라도 그대로 쓴다
@@ -695,7 +814,9 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
     if (b.lobe != LB_REFR || !b.delta) thru = false;
     depth++; if (depth > S.rrDepth) { float q = clampf(maxc(thr), .05f, .95f); if (rng.next() >= q) break; thr *= 1 / q; }
   }
+  if (ft(S, FT_GC) && S.gcMode == 1 && R.ch[AX_GCK].z > 0) gcCount(S, R);
 #undef ADD
+#undef ADDN
 }
 
 // 물체·재질 ID도 출력 해상도로 모은다(작은 화소마다 두면 메모리가 네 배 든다). 이웃한 화소가 같은 칸에 함께 쓰므로 슈퍼샘플링할 때는 원자 연산을 쓴다
@@ -715,6 +836,7 @@ HD void addId(const KFilm& F, uint2* b, uint32_t x, uint32_t y, uint32_t id) {
 HD void add4(float4* p, v3 c, float w) { p->x += c.x; p->y += c.y; p->z += c.z; p->w += w; }
 // 한 픽셀에 표본 n개를 누적한다
 template <class Tr> HD void renderPixel(const KScene& S, const KFilm& F, Tr& tr, uint32_t pix, int n) {
+  if (ft(S, FT_CAUST) && S.cpMode == 1) { for (int k = 0; k < n; k++) tracePhoton(S, tr, pix, (uint32_t)(S.cpPass * 16 + k)); return; }   /* 광자를 쏘는 차례: 그림에는 아무것도 적지 않는다 */
   uint32_t x = pix % S.W, y = pix / S.W, c0 = F.count[pix];
   for (int k = 0; k < n; k++) {
     PathOut R; tracePath(S, F, tr, x, y, c0 + k, R); v3 t = V(0); for (int i = 0; i < CH_COUNT; i++) { t += R.ch[i]; addPl(F, x, y, i, R.ch[i]); } addPl(F, x, y, PL_DIFCOLOR, R.ch[AX_DIFCOL]); addPl(F, x, y, PL_SHADOW, V(R.ch[AX_MISC].x, R.ch[AX_MISC].y, 0));

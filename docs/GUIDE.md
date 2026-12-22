@@ -1,6 +1,6 @@
 # BLACK BOX RENDER User Guide
 
-Version 0.2 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
+Version 0.3 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
 
 BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.
 
@@ -74,7 +74,7 @@ Create it under Cameras &gt; BLACK BOX RENDER, or press <b>Match Current View</b
 *The BlackBoxScatter panel.*
 
 1. Create a BlackBoxScatter helper.
-2. Under <b>1. Surfaces to cover</b>, pick the ground. Under <b>2. Objects to scatter</b>, pick trees, grass or stones. Groups and linked parts stay together.
+2. Under <b>1. Surfaces to cover</b>, pick the ground. Under <b>2. Objects to scatter</b>, pick trees, grass or stones. Groups and linked parts stay together. Lights can be scattered too, alone or inside a group (a street lamp with its pole): area, disk, sphere, cylinder, spot and IES lights are copied to every place in the render.
 3. Set the number, size, turn and slope. <b>Mix</b> sets how many of each object.
 
 A density map, splines or objects can limit the area, and other splines keep it clear. Copies use almost no extra memory, so hundreds of thousands are fine. <b>Make Real Objects</b> turns them into normal instances.
@@ -390,6 +390,40 @@ Open <b>Global Illumination (GI)</b> in BlackBoxMtl. 1 is physically correct for
 | **Receive GI** | How much bounced light lights this material. Raise it to brighten a dark wall, lower it to keep bounced light off. |
 
 Dark surfaces reflect very little, so a black wall may need 10 to 30. High values also make noise easier to see.
+
+
+## Animation without flicker
+
+Open <b>Animation</b> in Render Setup. The first line shows the frame range and frame rate set in 3ds Max; click it to copy the range into From Frame and To Frame, or type your own frames. Choose a folder, a file name and a format (png, jpg, tif, exr and so on), then press <b>Render Animation</b>. Frames are saved as name0000, name0001 and so on.
+
+With <b>Calculate GI first</b> on, the bounced light is calculated before any frame is rendered: the camera is moved along its path in steps of <b>GI Every N Frames</b> (2 or 3 is a good value), up to the last frame, and only the GI is calculated, without making pictures. Frames where the camera does not move are calculated once. Every frame then uses this same GI, so the light does not flicker or sparkle from frame to frame, and each frame also renders faster and cleaner. Rendering a frame range with the 3ds Max Render button does the same.
+
+| Option | What it does |
+|---|---|
+| **Also make a video (AVI, not compressed)** | When all frames are rendered they are also put together into one AVI file with no compression, at the 3ds Max frame rate. The file is large: about 6 MB per frame at 1920 x 1080. |
+| **Scenes this is for** | Scenes where only the camera moves. If objects or lights move, turn Calculate GI first off; every frame then calculates its own GI. |
+
+
+## Caustics
+
+Caustics are the bright patterns that glass, water, mirrors and polished metal throw onto nearby objects. In BlackBoxMtl open <b>Caustics and Rounded Edges</b> and turn on <b>Caustics from reflection and refraction</b>. Nothing else is needed. Light is sent from the lights through these materials once before the render, so caustics are fast and clean, and close to the real thing. Objects with this option cast a real shadow with the bright pattern in it.
+
+| Option | What it does |
+|---|---|
+| **Caustics (materials that have it on)** | In Render Setup, BLACK BOX RENDER Quality. On by default. Turn it off to render the scene without any caustics. |
+| **Photons (million)** | How many light particles are sent. More gives finer and smoother patterns and takes a little longer. 16 is enough for most scenes. |
+
+Caustics are shown in the final render, not in the real-time render.
+
+
+## Rounded edges
+
+Real objects never have perfectly sharp edges. In BlackBoxMtl open <b>Caustics and Rounded Edges</b> and set <b>Edge Radius</b>. Edges then look rounded by that radius in the render and catch the light. The model is not changed. 0 turns it off.
+
+| Option | What it does |
+|---|---|
+| **Edges of each object** | Only the edges of each object are rounded. |
+| **Also between objects of this material** | Where two objects with this material touch or overlap, the corner between them is smoothed too, as if they were one piece. |
 
 
 ## V-Ray and Corona scenes

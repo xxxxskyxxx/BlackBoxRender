@@ -24,8 +24,10 @@ struct RenderCallbacks {
   std::function<void(std::shared_ptr<RenderResult>)> liveResult; // 실시간 렌더: finishNow가 켜진 채 멈추면 그때까지 계산한 것을 디노이즈한 최종 그림을 넘긴다
   double previewInterval = .4; bool denoisePreview = true;
 };
+// 애니메이션용 GI 저장소: 여러 프레임에 걸쳐 모으고, 그 뒤의 렌더가 함께 쓴다. id가 바뀌면 새로 만든다
+struct GiStore { std::vector<KGc> tab; float cell = 0; int id = 0, frames = 0; std::vector<KGc> cp; float cpCell = 0, cpScale = 0; /* caustics 광자: 애니메이션에서는 한 번 모아 모든 프레임이 함께 쓴다 */ };
 struct Engine {
-  std::unique_ptr<Backend> gpu, cpu; SceneCache cache; std::mutex mtx, pmtx; std::string gpuWhy;
+  GiStore gi, cst; /* cst: 한 장짜리 렌더의 caustics */ std::unique_ptr<Backend> gpu, cpu; SceneCache cache; std::mutex mtx, pmtx; std::string gpuWhy;
   Backend* pick(int device, std::string& note);
   bool render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::string& err);
   // 실시간 렌더: poll이 새 장면(2)이나 새 카메라(1), 새 조명 믹스(3)를 주면 바로 다시 시작하고, 아니면 계속 다듬는다. cancel이 켜질 때까지 돈다

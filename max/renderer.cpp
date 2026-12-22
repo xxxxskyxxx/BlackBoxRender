@@ -8,6 +8,7 @@
 #include <gamma.h>
 #endif
 #include "sky.h"
+#include "../core/avi.h"
 #include <algorithm>
 #include <bitmap.h>
 #include <shlobj.h>
@@ -24,16 +25,33 @@ static RendCD cdRend; ClassDesc2* descSkyRend() { return &cdRend; }
 
 struct Qual { const wchar_t* n; int ss; float noise; int spp, depth, dn; }; // 노이즈에서 멈추고 디노이즈한 뒤 절반으로 줄이는 방식이 기본이다
 static const Qual kQual[] = {{L"Preview (fastest)", 0, 40, 64, 6, 2}, {L"Draft", 0, 25, 160, 8, 2}, {L"Default (recommended)", 1, 15, 512, 12, 2}, {L"High Quality", 1, 8, 1500, 16, 2}, {L"Best Quality", 1, 4, 5000, 24, 2}, {L"Full Render without Denoise", 0, 2, 20000, 24, 0}};
+// 애니메이션 렌더. 패널의 단추가 범위를 적어 두고 3ds Max의 render()를 부른다. 프레임 그림은 3ds Max가 저장하고(파일 이름 뒤에 네 자리 번호), 영상은 렌더가 끝날 때 닫는다
+struct AnimRun { bool on = false; int a = 0, b = 0, step = 1; wstr avi; int fps = 30, done = 0; bool aviOk = false; }; static AnimRun g_anim;
+static void animInfo(HWND h) { Interface* ip = GetCOREInterface(); Interval r = ip->GetAnimRange(); int tf = GetTicksPerFrame(), a = r.Start() / tf, b = r.End() / tf; wchar_t s[200]; swprintf_s(s, TW(L"3ds Max: frames %d to %d (%d frames, %d fps). Click to use"), a, b, b - a + 1, GetFrameRate()); if (HWND c = GetDlgItem(h, IDC_SR_ANIMINFO)) SetWindowTextW(c, s); }
+static wstr animRender(HWND h, IParamBlock2* p, bool box) { // box: 결과와 잘못된 값을 창으로 알린다. 스크립트에서 부르면 글로만 돌려준다
+  auto say = [&](const wchar_t* m, UINT f) { if (box) MessageBoxW(h, m, L"BLACK BOX RENDER", MB_OK | f); else logMsg(L"%s", m); return wstr(m); }; if (g_anim.on || inSkyRender()) return L""; auto str = [&](int i) { const MCHAR* q = p->GetStr(i); wstr s = q ? q : L""; while (!s.empty() && s.back() == L' ') s.pop_back(); while (!s.empty() && s[0] == L' ') s.erase(0, 1); return s; };
+  wstr dir = str(SR_animDir), name = str(SR_animName), ext = str(SR_animExt); while (!ext.empty() && ext[0] == L'.') ext.erase(0, 1); int a = p->GetInt(SR_animStart), b = p->GetInt(SR_animEnd), n = std::max(1, p->GetInt(SR_animStep));
+  if (dir.empty()) return say(L"Choose a folder for the animation frames first.", MB_ICONINFORMATION);
+  if (name.empty()) name = L"frame_"; if (ext.empty()) ext = L"png"; if (name.find_first_of(L"\\/:*?\"<>|") != wstr::npos || ext.find_first_of(L"\\/:*?\"<>|. ") != wstr::npos || dir.find(L'"') != wstr::npos) return say(L"The file name or format has characters that cannot be used in a file name.", MB_ICONWARNING);
+  if (b < a) return say(L"To Frame must not be smaller than From Frame.", MB_ICONWARNING);
+  while (dir.size() > 3 && (dir.back() == L'\\' || dir.back() == L'/')) dir.pop_back(); SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr); if (GetFileAttributesW(dir.c_str()) == INVALID_FILE_ATTRIBUTES) return say(L"The folder for the animation frames cannot be made.", MB_ICONWARNING);
+  g_anim = AnimRun(); g_anim.on = true; g_anim.a = a; g_anim.b = b; g_anim.step = n; g_anim.fps = std::max(1, GetFrameRate()); if (p->GetInt(SR_animVideo)) { wstr v = name; while (!v.empty() && (v.back() == L'_' || v.back() == L'-' || v.back() == L'.')) v.pop_back(); g_anim.avi = dir + L"\\" + (v.empty() ? L"animation" : v) + L".avi"; }
+  wchar_t s[1200]; swprintf_s(s, L"render fromframe:%d toframe:%d nthframe:%d outputfile:@\"%s\\%s.%s\" vfb:off", a, b, n, dir.c_str(), name.c_str(), ext.c_str()); runScript(s);
+  AnimRun r = g_anim; g_anim = AnimRun(); int all = (b - a) / n + 1; wstr m = r.done >= all ? L"Animation: " + std::to_wstring(r.done) + L" frames saved" : L"Animation stopped: " + std::to_wstring(r.done) + L" of " + std::to_wstring(all) + L" frames saved"; if (!r.avi.empty()) m += r.aviOk ? L"\nVideo: " + r.avi : L"\nThe video file could not be written";
+  logMsg(L"%s", m.c_str()); if (box) MessageBoxW(h, m.c_str(), L"BLACK BOX RENDER", MB_OK); return m; }
 class RendProc : public LangProc { public: void DeleteThis() override {}
   static wstr leftMsg() { wstr s = vrayLeft(); return s.empty() ? L"\n\nThe scene no longer needs V-Ray." : L"\n\nStill needs V-Ray: " + s; }
 static bool ask(HWND h, const wchar_t* s) { return MessageBoxW(h, s, L"BLACK BOX RENDER", MB_OKCANCEL | MB_ICONQUESTION) == IDOK; }
   INT_PTR Dlg(TimeValue t, IParamMap2* m, HWND h, UINT msg, WPARAM w, LPARAM) override {
     IParamBlock2* p = m->GetParamBlock();
-    if (msg == WM_INITDIALOG) { if (HWND c = GetDlgItem(h, IDC_SR_QPRESET)) { SendMessageW(c, CB_ADDSTRING, 0, (LPARAM)L"Choose quality..."); int s = 0, i = 1; for (auto& q : kQual) { SendMessageW(c, CB_ADDSTRING, 0, (LPARAM)q.n); if (p->GetInt(SR_superSample) == q.ss && fabsf(p->GetFloat(SR_noiseLimit) - q.noise) < .01f && p->GetInt(SR_maxSamples) == q.spp) s = i; i++; } SendMessageW(c, CB_SETCURSEL, s, 0); } return TRUE; }
+    if (msg == WM_INITDIALOG) { if (HWND c = GetDlgItem(h, IDC_SR_QPRESET)) { SendMessageW(c, CB_ADDSTRING, 0, (LPARAM)L"Choose quality..."); int s = 0, i = 1; for (auto& q : kQual) { SendMessageW(c, CB_ADDSTRING, 0, (LPARAM)q.n); if (p->GetInt(SR_superSample) == q.ss && fabsf(p->GetFloat(SR_noiseLimit) - q.noise) < .01f && p->GetInt(SR_maxSamples) == q.spp) s = i; i++; } SendMessageW(c, CB_SETCURSEL, s, 0); } animInfo(h); return TRUE; }
     if (msg != WM_COMMAND) return FALSE;
     switch (LOWORD(w)) {
       case IDC_SR_QPRESET: if (HIWORD(w) == CBN_SELCHANGE) { int i = (int)SendMessageW((HWND)GetDlgItem(h, IDC_SR_QPRESET), CB_GETCURSEL, 0, 0) - 1; if (i >= 0) { auto& q = kQual[i]; p->SetValue(SR_superSample, 0, q.ss); p->SetValue(SR_noiseLimit, 0, q.noise); p->SetValue(SR_maxSamples, 0, q.spp); p->SetValue(SR_maxDepth, 0, q.depth); p->SetValue(SR_denoise, 0, q.dn); m->Invalidate(); } } return TRUE;
       case IDC_SR_DIR: { BROWSEINFOW b{}; b.hwndOwner = h; b.lpszTitle = TW(L"Folder for saved renders"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t d[MAX_PATH]; if (SHGetPathFromIDListW(q, d)) { p->SetValue(SR_outDir, t, d); m->Invalidate(); } CoTaskMemFree(q); } return TRUE; }
+      case IDC_SR_ANIMDIR: { BROWSEINFOW b{}; b.hwndOwner = h; b.lpszTitle = TW(L"Folder for the animation frames"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t d[MAX_PATH]; if (SHGetPathFromIDListW(q, d)) { p->SetValue(SR_animDir, t, d); m->Invalidate(); } CoTaskMemFree(q); } return TRUE; }
+      case IDC_SR_ANIMINFO: { Interval r = GetCOREInterface()->GetAnimRange(); int tf = GetTicksPerFrame(); p->SetValue(SR_animStart, 0, (int)(r.Start() / tf)); p->SetValue(SR_animEnd, 0, (int)(r.End() / tf)); m->Invalidate(); animInfo(h); return TRUE; }
+      case IDC_SR_ANIMGO: animRender(h, p, true); return TRUE;
       case IDC_SR_SHOW: showRenderWindow(); return TRUE;
       case IDC_SR_CHALL: case IDC_SR_CHNONE: for (int i : {SR_chDiffuse, SR_chSpecular, SR_chReflection, SR_chRefraction, SR_chTranslucency, SR_chSSS, SR_chEmission, SR_chBackground, SR_chShadow, SR_chColor, SR_chRaw, SR_chLights, SR_chAlbedo, SR_chNormal, SR_chDepth, SR_chAO, SR_chObjectID, SR_chMaterialID}) p->SetValue(i, t, LOWORD(w) == IDC_SR_CHALL ? TRUE : FALSE); m->Invalidate(); return TRUE;
       case IDC_SR_FRAME: showRenderWindow(); return TRUE; /* 렌더 창(프레임)을 앞으로 가져온다. 닫혀 있으면 연다 */
@@ -58,7 +76,7 @@ static BOOL CALLBACK hideProg(HWND h, LPARAM) { wchar_t c[64] = L"", s[128] = L"
 void vfbHide(Bitmap* bm) { if (bm && bm->GetWindow()) bm->UnDisplay(); EnumThreadWindows(GetCurrentThreadId(), hideProg, 0); }
 struct RefWalk : RefEnumProc { TimeValue t; bool on; RefWalk(TimeValue a, bool b) : t(a), on(b) {} int proc(ReferenceMaker* m) override { if (on) m->RenderBegin(t); else m->RenderEnd(t); return REF_ENUM_CONTINUE; } };
 class SkyRend : public Renderer { public:
-  IParamBlock2* pb = nullptr; INode *scene = nullptr, *vnode = nullptr; ViewParams vp; bool hasVp = false; RendParams* rp = nullptr; RendParams rpCopy; std::vector<DefaultLight> dl; bool open = false, begun = false; std::atomic<bool> stop{false}; SgPost post{}; std::string mix; bool mixSent = false; /* 믹스를 렌더 창에 이미 보냈다. 다시 실으면 창에서 바꾼 것을 덮어쓴다 */ bool hasPost = false, sendPost = false; float seqExp = 0; TimeValue tOpen = 0;
+  IParamBlock2* pb = nullptr; INode *scene = nullptr, *vnode = nullptr; ViewParams vp; bool hasVp = false; RendParams* rp = nullptr; RendParams rpCopy; std::vector<DefaultLight> dl; bool open = false, begun = false; std::atomic<bool> stop{false}; SgPost post{}; std::string mix; bool mixSent = false; /* 믹스를 렌더 창에 이미 보냈다. 다시 실으면 창에서 바꾼 것을 덮어쓴다 */ bool hasPost = false, sendPost = false; float seqExp = 0; TimeValue tOpen = 0; int giId = 0; bool giTried = false; /* 애니메이션용 GI: 이 렌더 묶음에서 계산해 둔 저장소 번호 */ AviWriter avi; std::vector<uint8_t> aviBuf; bool aviBad = false;
   SkyRend(BOOL l) { cdRend.MakeAutoParamBlocks(this); (void)l; }
   void DeleteThis() override { delete this; } Class_ID ClassID() override { return SKYREND_CID; } void GetClassName(MSTR& s, bool) const override { s = _M("BLACK BOX RENDER"); } int NumRefs() override { return 1; } RefTargetHandle GetReference(int) override { return pb; } int NumSubs() override { return 1; } Animatable* SubAnim(int) override { return pb; } MSTR SubAnimName(int, bool) override { return _M("Parameters"); } int NumParamBlocks() override { return 1; } IParamBlock2* GetParamBlock(int) override { return pb; } IParamBlock2* GetParamBlockByID(BlockID i) override { return pb && pb->ID() == i ? pb : nullptr; }
   RefResult NotifyRefChanged(const Interval&, RefTargetHandle, PartID&, RefMessage, BOOL) override { return REF_SUCCEED; } RefTargetHandle Clone(RemapDir& r) override { SkyRend* n = new SkyRend(TRUE); n->ReplaceReference(0, r.CloneRef(pb)); n->post = post; n->mix = mix; n->hasPost = hasPost; n->sendPost = hasPost; BaseClone(this, n, r); return n; }
@@ -67,12 +85,13 @@ class SkyRend : public Renderer { public:
   void ResetParams() override { cdRend.ResetClassParams(TRUE); if (pb) pb->ResetAll(); hasPost = sendPost = false; mix.clear(); mixSent = false; } RendParamDlg* CreateParamDialog(IRendParams* ir, BOOL prog) override;
   bool IsStopSupported() const override { return true; } void StopRendering() override { stop = true; } PauseSupport IsPauseSupported() const override { return PauseSupport::None; } void PauseRendering() override {} void ResumeRendering() override {} bool HasRequirement(Requirement r) override { return r == kRequirement_Wants32bitFPOutput; } bool CompatibleWithAnyRenderElement() const override { return false; } bool CompatibleWithRenderElement(IRenderElement&) const override { return false; } IInteractiveRender* GetIInteractiveRender() override { return nullptr; } void GetVendorInformation(MSTR& s) const override { s = _M("BLACK BOX RENDER"); } void GetPlatformInformation(MSTR& s) const override { s = _M("GPU/CPU"); }
   void walk(bool on, TimeValue t) { if (!scene) return; RefWalk w(t, on); w.BeginEnumeration(); std::function<void(INode*)> f = [&](INode* n) { for (int i = 0; i < n->NumberOfChildren(); i++) { INode* c = n->GetChildNode(i); if (!c->IsNodeHidden(TRUE) || rpCopy.rendHidden || rpCopy.inMtlEdit) c->EnumRefHierarchy(w); f(c); } }; f(scene); if (rpCopy.envMap) rpCopy.envMap->EnumRefHierarchy(w); w.EndEnumeration(); }
-  int Open(INode* s, INode* v, ViewParams* p, RendParams& r, HWND, DefaultLight* d, int nd, RendProgressCallback*) override { scene = s; vnode = v; hasVp = p != nullptr; if (p) vp = *p; rp = &r; rpCopy = r; dl.assign(d, d + (d ? nd : 0)); stop = false; seqExp = 0; tOpen = GetCOREInterface()->GetTime(); open = true; begun = false; return 1; }
-  void Close(HWND, RendProgressCallback*) override { if (begun) { SuspendAll s(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE); walk(false, tOpen); begun = false; } open = false; scene = vnode = nullptr; rp = nullptr; }
+  int Open(INode* s, INode* v, ViewParams* p, RendParams& r, HWND, DefaultLight* d, int nd, RendProgressCallback*) override { scene = s; vnode = v; hasVp = p != nullptr; if (p) vp = *p; rp = &r; rpCopy = r; dl.assign(d, d + (d ? nd : 0)); stop = false; seqExp = 0; giId = 0; giTried = false; aviBad = false; tOpen = GetCOREInterface()->GetTime(); open = true; begun = false; return 1; }
+  void Close(HWND, RendProgressCallback*) override { if (avi.f) { bool ok = avi.close() && !aviBad; g_anim.aviOk = ok; if (!ok) logMsg(L"The video file could not be written"); } aviBuf = std::vector<uint8_t>(); if (begun) { SuspendAll s(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE); walk(false, tOpen); begun = false; } open = false; scene = vnode = nullptr; rp = nullptr; }
   int Render(TimeValue t, Bitmap* bm, FrameRendParams& fr, HWND hwnd, RendProgressCallback* prog, ViewParams* pv) override;
 protected: void SetReference(int, RefTargetHandle h) override { pb = (IParamBlock2*)h; } };
 void rendMix(bool clear) { Renderer* r = GetCOREInterface()->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID) return; auto* q = (SkyRend*)r; if (clear) { q->mix.clear(); q->mixSent = false; } else if (engineSetMix(q->mix)) q->mixSent = true; }
 void* RendCD::Create(BOOL l) { return new SkyRend(l); }
+wstr renderAnimation() { Renderer* r = GetCOREInterface()->GetProductionRenderer(); if (!r || r->ClassID() != SKYREND_CID || !r->GetParamBlock(0)) return L"BLACK BOX RENDER is not the renderer"; return animRender(GetCOREInterface()->GetMAXHWnd(), r->GetParamBlock(0), false); } // MAXScript: BlackBoxRender.renderAnimation()
 
 static int g_inRender = 0; bool inSkyRender() { return g_inRender > 0; }
 int SkyRend::Render(TimeValue t, Bitmap* bm, FrameRendParams& fr, HWND hwnd, RendProgressCallback* prog, ViewParams* pv) {
@@ -87,14 +106,30 @@ int SkyRend::Render(TimeValue t, Bitmap* bm, FrameRendParams& fr, HWND hwnd, Ren
   int last = -1; wstr title; auto tick = [&](const wchar_t* s, float f) { if (stop) return false; if (live) engineNote(s, f / .05f); /* 실시간 렌더는 장면을 읽는 진행을 렌더 창에 보인다 */ if (!prog) return true; if (title != s) { title = s; prog->SetTitle(TW(s)); } int q = (int)(f * 1000); last = q; bool go = prog->Progress(q, 1000) == RENDPROG_CONTINUE; if (!me) { MSG m; for (int i = 0; i < 50 && PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE); i++) { if (m.message == WM_QUIT) { PostQuitMessage((int)m.wParam); return false; } TranslateMessage(&m); DispatchMessageW(&m); } } return go; };
   if (!me) o.tell = [&](const wchar_t* s, float f) { return tick(s, f * .05f); };
   if (live) { if (engineNote(L"Reading scene", 0)) vfbHide(bm); /* 렌더 창이 보이면 진행은 거기에 나오므로 3ds Max의 렌더 창과 진행 창은 장면을 읽기 전에 숨긴다 */ if (!liveStart(o, this, o.tell, err)) { engineNote(nullptr, 0); if (stop || err == L"Canceled") return 0; return fail(err); } sendPost = false; if (prog) prog->Progress(1000, 1000); vfbHide(bm); return 1; } // 실시간 렌더는 SkyGI 창에서 이어지고 3ds Max는 바로 놓아준다
-  std::unique_ptr<Job> j; ExportStats st;
-  for (int k = 0; k < 2; k++) { // 엔진의 캐시가 비어 있으면 전체 데이터로 한 번 더 보낸다
-    SharedScene sc; st = ExportStats(); o.full = k > 0 || GetEnvironmentVariableW(L"SKYGI_DUMP", nullptr, 0) > 0; ULONGLONG t0 = GetTickCount64(); if (!exportScene(o, sc, st, err)) { if (stop || err == L"Canceled") return 0; return fail(err); }
-    if (!me) logMsg(L"Scene read in %.2f s: objects %d, meshes %d, materials %d, images %d, lights %d, %.1f MB", (GetTickCount64() - t0) / 1000., st.nodes, st.meshes, st.mtls, st.images, st.lights, sc.size / 1048576.);
-    j.reset(new Job); bool show = pb->GetInt(SR_showWindow) != 0 && !quiet; j->start(me ? IC_PREVIEW : IC_RENDER, &sc, (o.post ? IF_SCENEPOST : 0) | (show ? 0 : IF_NOWINDOW));
-    runJobUI(*j, [&](const IpcMsg& m) { if (me) return !stop && (!prog || prog->Progress((int)(m.progress * 100), 100) == RENDPROG_CONTINUE); if (!m.type) return tick(L"Uploading scene", .05f); wchar_t b[160], s[128] = L""; MultiByteToWideChar(CP_UTF8, 0, m.text, -1, s, 128); if (m.spp > 0) swprintf_s(b, L"BLACK BOX RENDER  %s  Samples %d  Noise %.1f%%", s, m.spp, m.noise); else swprintf_s(b, L"BLACK BOX RENDER  %s", s); return tick(b, .05f + .95f * m.progress); });
-    if (!j->needData) break; exportReset(); }
+  std::unique_ptr<Job> j; ExportStats st; bool show = pb->GetInt(SR_showWindow) != 0 && !quiet;
+  auto send = [&](ExportOpts& oo, uint32_t fl, const wchar_t* what) { // 장면을 보내고 끝날 때까지 기다린다. 1 됨, 0 취소, -1 실패(err)
+    for (int k = 0; k < 2; k++) { // 엔진의 캐시가 비어 있으면 전체 데이터로 한 번 더 보낸다
+      SharedScene sc; st = ExportStats(); oo.full = k > 0 || GetEnvironmentVariableW(L"SKYGI_DUMP", nullptr, 0) > 0; ULONGLONG t0 = GetTickCount64(); if (!exportScene(oo, sc, st, err)) return stop || err == L"Canceled" ? 0 : -1;
+      if (!me) logMsg(L"Scene read in %.2f s: objects %d, meshes %d, materials %d, images %d, lights %d, %.1f MB", (GetTickCount64() - t0) / 1000., st.nodes, st.meshes, st.mtls, st.images, st.lights, sc.size / 1048576.);
+      j.reset(new Job); j->start(me ? IC_PREVIEW : IC_RENDER, &sc, fl);
+      runJobUI(*j, [&](const IpcMsg& m) { if (me) return !stop && (!prog || prog->Progress((int)(m.progress * 100), 100) == RENDPROG_CONTINUE); if (!m.type) return tick(L"Uploading scene", .05f); wchar_t b[200], s[128] = L""; MultiByteToWideChar(CP_UTF8, 0, m.text, -1, s, 128); if (what) swprintf_s(b, L"BLACK BOX RENDER  %s  %s", what, s); else if (m.spp > 0) swprintf_s(b, L"BLACK BOX RENDER  %s  Samples %d  Noise %.1f%%", s, m.spp, m.noise); else swprintf_s(b, L"BLACK BOX RENDER  %s", s); return tick(b, .05f + .95f * m.progress); });
+      if (!j->needData) break; exportReset(); }
+    if (!j->ok) { if (stop) return 0; err = j->err.empty() ? L"The render failed" : j->err; return -1; } return 1; };
+  // 애니메이션: 첫 프레임을 그리기 전에 카메라 길을 몇 프레임씩 건너가며 GI만 계산해 엔진에 모아 둔다. 모든 프레임이 같은 GI를 써서 프레임 사이에 빛이 흔들리지 않는다
+  bool plain = rpCopy.rendType != RENDTYPE_REGION && rpCopy.rendType != RENDTYPE_REGIONCROP && rpCopy.rendType != RENDTYPE_BLOWUP; int tt = ip0->GetRendTimeType();
+  bool seq = !me && plain && (g_anim.on || (!script && ip0->GetProductionRenderer() == this && (tt == REND_TIMESEGMENT || tt == REND_TIMERANGE)));
+  if (seq && !giTried) { giTried = true; if (pb->GetInt(SR_animGi)) {
+    int tf = GetTicksPerFrame(), a, b, n, g = std::max(1, pb->GetInt(SR_animGiStep)); if (g_anim.on) { a = g_anim.a; b = g_anim.b; n = g_anim.step; } else { Interval r = ip0->GetAnimRange(); a = tt == REND_TIMERANGE ? ip0->GetRendStart() / tf : r.Start() / tf; b = tt == REND_TIMERANGE ? ip0->GetRendEnd() / tf : r.End() / tf; n = std::max(1, ip0->GetRendNThFrame()); }
+    std::vector<TimeValue> ts; Matrix3 last(1); for (int f = a; b > a; f += g * n) { if (f > b) f = b; TimeValue q = (TimeValue)f * tf; Matrix3 M(1); if (vnode) M = vnode->GetObjTMAfterWSM(q); if (ts.empty() || (vnode && !M.Equals(last, 1e-5f))) { ts.push_back(q); last = M; } /* 카메라가 멈춰 있는 프레임은 한 번만 계산한다 */ if (f >= b) break; }
+    if (ts.size() >= 1 && b > a) { int id = (int)((GetTickCount() & 0x3fffffff) | 1), spp = std::max(4, std::min(32, 96 / (int)ts.size())), ok = 1; ULONGLONG t0 = GetTickCount64();
+      for (size_t i = 0; i < ts.size() && ok == 1; i++) { ExportOpts og = o; og.t = ts[i]; og.giMode = 1; og.giId = id; og.giSpp = spp; og.post = nullptr; og.mix = nullptr; wchar_t w[80]; swprintf_s(w, L"Animation GI %d / %d", (int)i + 1, (int)ts.size()); ok = send(og, IF_NORESULT | (show ? 0 : IF_NOWINDOW), w); }
+      if (ok == 0) return 0; if (ok < 0) logMsg(L"The GI for the animation could not be calculated (%s). The frames are rendered without it", err.c_str()); else { giId = id; logMsg(L"Animation GI: %d views, %.1f s", (int)ts.size(), (GetTickCount64() - t0) / 1000.); } } } }
+  if (seq && giId) { o.giMode = 2; o.giId = giId; }
+  { int rc = send(o, (o.post ? IF_SCENEPOST : 0) | (show ? 0 : IF_NOWINDOW), nullptr); if (rc == 0) return 0; if (rc < 0) return fail(err); }
   if (!j->ok) { if (stop) return 0; return fail(j->err.empty() ? L"The render failed" : j->err); } IpcMsg m = j->status(); if (!me) { post = m.post; hasPost = true; sendPost = false; if (pb->GetInt(SR_exposureMode) == 0 && m.exposure > 0) seqExp = m.exposure; logNotes(st.notes); logMsg(L"Done: %d samples, noise %.1f%%, %.2f s%s", m.spp, m.noise, m.seconds, m.cancelled ? L" (stopped early)" : L""); }
+  if (g_anim.on && !m.cancelled && j->w > 0 && (int)j->px.size() >= j->w * j->h * 4) { g_anim.done++;
+    if (!g_anim.avi.empty() && plain && !aviBad) { if (!avi.f && !avi.open(g_anim.avi.c_str(), j->w, j->h, g_anim.fps)) aviBad = true;
+      if (avi.f && avi.w == j->w && avi.h == j->h) { aviBuf.resize(avi.bytes); for (int y = 0; y < avi.h; y++) { const float* q = &j->px[(size_t)y * avi.w * 4]; uint8_t* d = &aviBuf[(size_t)(avi.h - 1 - y) * avi.row]; for (int x = 0; x < avi.w; x++) for (int c = 0; c < 3; c++) { float v = q[x * 4 + c]; v = v <= .0031308f ? 12.92f * v : 1.055f * powf(v, 1 / 2.4f) - .055f; d[x * 3 + 2 - c] = (uint8_t)(std::min(1.f, std::max(0.f, v)) * 255 + .5f); } } if (!avi.add(aviBuf.data())) aviBad = true; } } }
   // 엔진은 sRGB 역변환한 선형 값을 준다. 3ds Max는 화면과 파일에 감마 2.2를 쓰므로 그 역으로 다시 바꿔 SkyGI 창과 같은 색이 보이게 한다
 #if MAX_PRODUCT_YEAR_NUMBER >= 2024
   auto cm = MaxSDK::ColorManagement::IColorPipelineMgr::GetInstance(); auto mode = cm ? cm->GetColorPipelineMode() : MaxSDK::ColorManagement::ColorPipelineMode::kGAMMA; float dg = cm ? cm->GetDisplayGamma() : 2.2f; bool isGamma = mode == MaxSDK::ColorManagement::ColorPipelineMode::kGAMMA, isRaw = mode == MaxSDK::ColorManagement::ColorPipelineMode::kUNMANAGED;
@@ -126,8 +161,8 @@ int SkyRend::Render(TimeValue t, Bitmap* bm, FrameRendParams& fr, HWND hwnd, Ren
   if ((int)j->px.size() >= j->w * j->h * 4) for (int y = y0; y < y1 && y + oy < j->h; y++) { int n = std::min(x1, j->w - ox) - x0; if (n <= 0) break; for (int x = 0; x < n; x++) { const float* q = &j->px[((size_t)(y + oy) * j->w + x + x0 + ox) * 4]; ln[x] = BMM_Color_fl(q[0], q[1], q[2], q[3]); } bm->PutPixels(x0, y, n, ln.data()); }
   bm->RefreshWindow(nullptr); if (bm->GetWindow()) UpdateWindow(bm->GetWindow()); if (prog) prog->Progress(1000, 1000); return m.cancelled && stop ? 0 : 1; }
 
-class RendDlg : public RendParamDlg { public: IParamMap2* m[5] = {}; IRendParams* ir; RendDlg(SkyRend* r, IRendParams* i, BOOL prog) : ir(i) {
-    static const struct { int d, s; } k[] = {{IDD_SR_QUAL, IDS_SR_QUAL}, {IDD_SR_ENV, IDS_SR_ENV}, {IDD_SR_CHAN, IDS_SR_CHAN}, {IDD_SR_SAVE, IDS_SR_SAVE}, {IDD_SR_CONV, IDS_SR_CONV}}; if (prog) return; // 진행 창에는 더 보일 것이 없다
-    for (int q = 0; q < 5; q++) { MCHAR b[128] = {}; LoadString(hInstance, k[q].s, b, 128); m[q] = CreateRParamMap2(q, r->pb, ir, hInstance, MAKEINTRESOURCE(k[q].d), b, q == 2 || q == 4 ? APPENDROLL_CLOSED : 0, q == 1 ? (LangProc*)&koProc : &rendProc); } }
+class RendDlg : public RendParamDlg { public: IParamMap2* m[6] = {}; IRendParams* ir; RendDlg(SkyRend* r, IRendParams* i, BOOL prog) : ir(i) {
+    static const struct { int d, s; } k[] = {{IDD_SR_QUAL, IDS_SR_QUAL}, {IDD_SR_ENV, IDS_SR_ENV}, {IDD_SR_CHAN, IDS_SR_CHAN}, {IDD_SR_SAVE, IDS_SR_SAVE}, {IDD_SR_CONV, IDS_SR_CONV}, {IDD_SR_ANIM, IDS_SR_ANIM}}; if (prog) return; // 진행 창에는 더 보일 것이 없다
+    for (int q : {0, 1, 2, 3, 5, 4}) { MCHAR b[128] = {}; /* 애니메이션 묶음(5)은 변환 묶음 앞에 놓는다 */ LoadString(hInstance, k[q].s, b, 128); m[q] = CreateRParamMap2(q, r->pb, ir, hInstance, MAKEINTRESOURCE(k[q].d), b, q == 2 || q == 4 ? APPENDROLL_CLOSED : 0, q == 1 ? (LangProc*)&koProc : &rendProc); } }
   ~RendDlg() { for (auto& q : m) if (q) { DestroyRParamMap2(q); q = nullptr; } } void AcceptParams() override {} void RejectParams() override {} void DeleteThis() override { delete this; } };
 RendParamDlg* SkyRend::CreateParamDialog(IRendParams* i, BOOL prog) { return new RendDlg(this, i, prog); }

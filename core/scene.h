@@ -6,8 +6,8 @@
 #include <memory>
 #include <unordered_map>
 #include <functional>
-// GPU 코드는 네 묶음만 만든다: 기본, 겹친 맵, 겹친 맵+SSS, 전부. 설치할 때 모두 준비한다
-inline int sgFeatTier(int f) { return !f ? 0 : f & (FT_UVR | FT_AO) ? FT_UVR | FT_TREE | FT_AO | FT_SSS : f & FT_SSS ? FT_TREE | FT_SSS : FT_TREE; }
+// GPU 코드는 다섯 묶음만 만든다: 기본, 겹친 맵, 겹친 맵+SSS, 전부, 전부+GI 저장소+둥근 모서리+caustics. 설치할 때 모두 준비한다
+inline int sgFeatTier(int f) { return f & (FT_GC | FT_ROUND | FT_CAUST) ? FT_UVR | FT_TREE | FT_AO | FT_SSS | FT_GC | FT_ROUND | FT_CAUST /* GI 저장소, 둥근 모서리, caustics를 쓰면 전부 든 묶음 */ : !f ? 0 : f & (FT_UVR | FT_AO) ? FT_UVR | FT_TREE | FT_AO | FT_SSS : f & FT_SSS ? FT_TREE | FT_SSS : FT_TREE; }
 bool sgWarmGpu();
 extern int sgForceFeat;   // 시험용: 장면이 쓰지 않아도 켤 기능
 #include <atomic>
@@ -39,6 +39,7 @@ struct HScene {
   std::vector<SgInstance> insts; std::vector<int> matTable; std::vector<SgMaterial> mats; std::vector<SgTexNode> texs; std::vector<SgLight> lights; std::vector<SgClip> clips; std::vector<SgCutSeg> cutSegs; std::vector<SgDecal> decals; std::vector<uint32_t> nodeLists;
   std::vector<std::string> names; std::vector<HMask> masks; std::vector<GroupInfo> groups; std::string mixText; bool hasMix = false; std::vector<int> visMask;
   std::vector<KAlias> lightAlias, envAlias; std::vector<KLNode> lnodes; std::vector<uint32_t> lbits, lord; std::vector<float> lcdf, lpin; int ltDepth = 0; /* 조명 트리 */ std::vector<float4> envPx; int envW = 0, envH = 0; v3 bmin, bmax;
+  std::vector<KCt> ctri; double cpArea = 0; bool wantCp = false;   // 빠른 caustics: 광자를 쏠 면(caustics를 켠 재질)과 그 넓이의 합. 렌더 설정에서 켜져 있고 그런 면이 있을 때만 wantCp
   KScene k{};                       // 포인터를 뺀 값들이 채워져 있다
   std::string error;
   bool load(const uint8_t* p, size_t n, SceneCache* cache);

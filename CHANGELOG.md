@@ -1,6 +1,21 @@
 # Changes / 바뀐 점
 
-## 0.2.0 (work in progress / 만드는 중)
+## 0.3.0 (work in progress / 만드는 중)
+
+- Animation: new Animation rollout in Render Setup. It shows the frame range set in 3ds Max, takes your own frames, a folder, a file name and a format, and renders the frames with Render Animation. With Calculate GI first, the bounced light is calculated along the camera path at every 2nd or 3rd frame before rendering (no pictures are made), and every frame uses that same GI: the light does not flicker or sparkle between frames, and frames render faster and cleaner (in tests, flicker 4 to 14 times lower and about 30% less time per frame). Rendering a frame range with the 3ds Max Render button uses it too. For scenes where only the camera moves.
+  애니메이션: 렌더 설정에 Animation(애니메이션) 롤아웃이 생겼습니다. 3ds Max에 설정된 프레임 범위를 보여 주고, 원하는 프레임·폴더·파일 이름·확장자를 받아 Render Animation으로 프레임을 렌더합니다. GI 먼저 계산을 켜면 렌더 전에 카메라 길을 2~3프레임씩 건너가며 간접광만 계산하고(그림은 만들지 않음) 모든 프레임이 그 GI를 함께 씁니다. 프레임 사이에 빛이 흔들리거나 반짝이지 않고, 프레임도 더 빠르고 깨끗하게 렌더됩니다(시험에서 흔들림 4~14배 감소, 프레임당 시간 약 30% 감소). 3ds Max의 렌더 단추로 프레임 범위를 렌더할 때도 씁니다. 카메라만 움직이는 장면용입니다.
+- Animation: Also make a video puts all rendered frames into one AVI file with no compression. `BlackBoxRender.renderAnimation()` starts the same render from MAXScript.
+  애니메이션: 영상 파일도 만들기를 켜면 렌더한 모든 프레임을 압축하지 않은 AVI 파일 하나로 묶습니다. MAXScript에서는 `BlackBoxRender.renderAnimation()`으로 같은 렌더를 시작합니다.
+- Caustics: turn on Caustics from reflection and refraction in a BlackBoxMtl and its reflected and refracted light makes bright patterns on nearby objects. Light is sent from the lights through these materials once before the render, so it is fast (well under a second for 16 million photons on a GPU) and matches the exact calculation in brightness. Works for glass, water, mirrors and polished metal. Render Setup has an on/off switch and the photon count. The old Allow caustics option is gone. Not shown in the real-time render.
+  코스틱: BlackBoxMtl에서 반사·굴절 코스틱 만들기만 켜면 그 재질이 반사하거나 굴절시킨 빛이 주변 물체에 밝은 무늬를 만듭니다. 렌더 전에 조명에서 빛을 한 번 쏘아 모으는 방식이라 빠르고(GPU에서 광자 1,600만 개에 1초 미만) 밝기가 정확한 계산과 맞습니다. 유리, 물, 거울, 광택 금속에 씁니다. 렌더 설정에는 전체 켬/끔과 광자 수가 있습니다. 예전의 코스틱 허용 옵션은 없어졌습니다. 실시간 렌더에는 나오지 않습니다.
+- BlackBoxMtl: Edge Radius makes sharp edges look rounded by that radius at render time, without changing the model. Round only the edges of each object, or also the corners where objects of the same material touch or overlap.
+  BlackBoxMtl: 모서리 반지름을 주면 모델을 바꾸지 않고 날카로운 모서리가 그 반지름만큼 둥글게 렌더됩니다. 물체마다 자기 모서리만 둥글게 하거나, 같은 재질의 물체끼리 닿거나 겹친 자리까지 부드럽게 이을 수 있습니다.
+- BlackBoxScatter copies lights too. A light in the Objects to scatter list, or a light inside a group in that list (a street lamp with its pole, for example), is copied to every place together with the objects, with the same position, rotation and scale. Area, disk, sphere, cylinder, spot and IES lights are copied; sun, dome, spline, mesh and object lights are not. All copies share one line in the light mix. The viewport shows the objects only, and Bake does not make light copies.
+  BlackBoxScatter가 조명도 복사합니다. 뿌릴 물체 목록에 넣은 조명이나 그 목록의 그룹 안에 든 조명(예: 기둥과 함께 묶은 가로등)이 물체와 같은 자리·회전·크기로 자리마다 복사됩니다. 사각, 원판, 구, 원통, 스폿, IES 조명을 복사하고 해, 돔, 스플라인, 메시, 물체 조명은 복사하지 않습니다. 복사된 조명은 조명 믹스에서 한 줄로 함께 조절됩니다. 뷰포트에는 물체만 보이고, Bake는 조명 사본을 만들지 않습니다.
+- The version is now 0.3.
+  버전이 0.3이 되었습니다.
+
+## 0.2.0
 
 - After a conversion the Material Editor shows the converted materials. Its previews were still drawn by V-Ray or Corona when the scene kept a separate renderer for the Material Editor, so BlackBoxMtl came out black, gray or empty. Converting the whole scene now ties the Material Editor to BLACK BOX RENDER, and converting only the selected objects or only the materials sets BLACK BOX RENDER as the Material Editor renderer. The Use BLACK BOX RENDER command does the same.
   변환한 뒤 재질 편집기에 바뀐 재질이 제대로 보입니다. 장면이 재질 편집기용 렌더러를 따로 두고 있으면 미리보기를 여전히 V-Ray나 Corona가 그려서 BlackBoxMtl이 검거나 회색으로, 또는 빈 칸으로 나왔습니다. 이제 장면 전체를 바꾸면 재질 편집기가 BLACK BOX RENDER를 따르고, 선택된 물체나 재질만 바꾸면 재질 편집기용 렌더러만 BLACK BOX RENDER가 됩니다. Use BLACK BOX RENDER 명령도 같습니다.

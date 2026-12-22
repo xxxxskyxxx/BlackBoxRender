@@ -20,6 +20,8 @@ struct Backend {
   virtual void maskPass(int s0, int spp) = 0;
   virtual void maskEnd(std::vector<float>* acc) = 0;             // [화소][채널][2]의 합계를 주고 메모리를 비운다
   virtual void updateCamera(HScene& s) = 0;
+  virtual void gcSet(int which, std::vector<KGc>* tab) = 0;     // 표를 올린다(null이면 내린다). which 0 = GI 저장소, 1 = caustics 광자. 그 뒤 load나 updateCamera를 불러야 쓰인다
+  virtual void gcGet(int which, std::vector<KGc>& tab) = 0;     // 모은 표를 내려받는다
   virtual std::string name() = 0;
   virtual bool isGpu() = 0;
   virtual bool memInfo(size_t& free, size_t& total) { return false; }   // 그래픽카드 메모리(바이트). CPU는 false

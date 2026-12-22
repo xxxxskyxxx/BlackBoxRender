@@ -72,7 +72,7 @@ struct XP { float v[3] = {0, 0, 0}; Texmap* t = nullptr; float amt = 1; bool inv
 struct XMtl {
   float ior = 1.5f, coatIor = 1.5f; XP base{.5f}, metal{0}, rough{.5f}, spec{1}, trans{0}, transColor{1}; Color absorb{1, 1, 1}; float absorbDist = 0;
   XP transl{0}, translColor{.5f}, coat{0}, coatRough{.05f}, sheen{0}; float sheenRough = .5f; Color edge{1, 1, 1}; XP aniso{0}, anisoRot{0}, emission{0}; float emissionMul = 1; XP opacity{1};
-  Texmap *bump = nullptr, *normal = nullptr, *disp = nullptr; float bumpAmt = 1, normalAmt = 1, dispAmt = 5, dispMid = .5f; bool dispOn = true; bool bumpRel = false; /* 높이가 mm가 아니라 텍스처 한 장 크기의 몇 배인지 */ bool flipG = false, flipR = false, thin = false, caustics = false; int group = 0;
+  Texmap *bump = nullptr, *normal = nullptr, *disp = nullptr; float bumpAmt = 1, normalAmt = 1, dispAmt = 5, dispMid = .5f; bool dispOn = true; bool bumpRel = false; /* 높이가 mm가 아니라 텍스처 한 장 크기의 몇 배인지 */ bool flipG = false, flipR = false, thin = false, caustics = false; int group = 0; float roundR = 0; int roundMode = 0; /* 둥근 모서리: 반지름(장면 단위), 0 같은 물체만 1 같은 재질끼리도 */
   float giGen = 1, giRecv = 1; XP sss{0}; float sssR = 0; Color sssC{1.f, .35f, .2f}; // 표면 아래 산란, 반경 mm
   struct Vary { int by = -1; float u = 0, v = 0, rot = 0, size = 0, blend = .2f, hue = 0, sat = 0, bri = 0, gam = 0; bool r90 = false, tri = false; int seed = 1; float triSize = 100; } vary;
   struct Lay { Mtl* m; XP w; }; std::vector<Lay> lay; Mtl* under = nullptr;   // under 가 있으면 이 재질 대신 그 재질을 쓴다(감싸는 재질)
@@ -136,7 +136,7 @@ wstr stockDir(const wchar_t* name); /* 함께 설치된 기본 자료 폴더 */ 
 #include <memory>
 struct LiveCache { struct M { std::vector<SgMeshHeader> h; std::vector<Matrix3> tm; std::vector<char> hasTm; }; std::map<std::pair<void*, int>, M> m; void drop(INode* n); }; // 실시간 렌더: 바뀌지 않은 물체의 메시는 다시 읽지 않는다
 struct ExportOpts {
-  INode* root = nullptr; INode* view = nullptr; ViewParams vp; bool hasVp = false; int w = 0, h = 0; float aspect = 1; TimeValue t = 0; bool mtlEdit = false, selectedOnly = false, hidden = false, interactive = false; IParamBlock2* pb = nullptr; Texmap* envMap = nullptr; Color bg{0, 0, 0}; DefaultLight* dl = nullptr; int ndl = 0; int region[4] = {0, 0, 0, 0}; float fixedExposure = 0; bool blow = false; Point2 blowC{0, 0}, blowF{1, 1}; const SgPost* post = nullptr; const std::string* mix = nullptr; bool full = false; std::function<bool(const wchar_t*, float)> tell; LiveCache* live = nullptr;
+  INode* root = nullptr; INode* view = nullptr; ViewParams vp; bool hasVp = false; int w = 0, h = 0; float aspect = 1; TimeValue t = 0; bool mtlEdit = false, selectedOnly = false, hidden = false, interactive = false; IParamBlock2* pb = nullptr; Texmap* envMap = nullptr; Color bg{0, 0, 0}; DefaultLight* dl = nullptr; int ndl = 0; int region[4] = {0, 0, 0, 0}; float fixedExposure = 0; bool blow = false; Point2 blowC{0, 0}, blowF{1, 1}; const SgPost* post = nullptr; const std::string* mix = nullptr; bool full = false; std::function<bool(const wchar_t*, float)> tell; LiveCache* live = nullptr; int giMode = 0, giId = 0, giSpp = 0; /* 애니메이션용 GI: 1 계산만, 2 계산해 둔 것을 쓴다 */
 };
 struct ExportStats { int nodes = 0, meshes = 0, tris = 0, mtls = 0, images = 0, lights = 0; std::vector<wstr> notes; bool defLight = false; };
 struct SharedScene { HANDLE h = nullptr; void* p = nullptr; uint64_t size = 0; wstr name; ~SharedScene(); };
@@ -161,13 +161,13 @@ bool runJobUI(Job& j, const std::function<bool(const IpcMsg&)>& tick);  // 메�
 void showRenderWindow();
 extern bool g_engineFresh;
 // ---- 실시간 렌더(live.cpp)
-extern int g_renderWant; bool liveStart(const ExportOpts& o, Renderer* r, const std::function<bool(const wchar_t*, float)>& tell, wstr& err); void liveStop(bool tell); bool liveOn(); bool nodeMarked(ULONG nodeHandle); void markClear(); /* 렌더 창에서 고른 조명 레이어의 조명 */ bool inSkyRender(); void renderFromWindow(bool live); HWND ctlWindow(); void ctlFresh(); void ctlClose();
+void runScript(const wchar_t* s); wstr renderAnimation(); extern int g_renderWant; bool liveStart(const ExportOpts& o, Renderer* r, const std::function<bool(const wchar_t*, float)>& tell, wstr& err); void liveStop(bool tell); bool liveOn(); bool nodeMarked(ULONG nodeHandle); void markClear(); /* 렌더 창에서 고른 조명 레이어의 조명 */ bool inSkyRender(); void renderFromWindow(bool live); HWND ctlWindow(); void ctlFresh(); void ctlClose();
 // ---- SkyCamera(camera.cpp), SkyScatter(scatter.cpp)
 struct CamView { Matrix3 M; bool ortho = false; float tanX = .5f, sx = 0, sy = 0, focus = 100, lens = 0, rot = 0, ev = -100, nearC = 0, farC = 0; int blades = 0; }; // M: 위치와 방향(직교 단위 벡터), tanX: 직교면 가로 절반 크기, sx, sy: 가로 절반을 1로 본 이동
 void camStraight(CamView& c, Point3 ex, Point3 ey); // 화면의 가로·세로 축을 ex, ey로 세우고 그만큼 화면을 밀어 보이는 범위를 지킨다
 bool readSkyCam(INode* n, TimeValue t, CamView& c); INode* skyCamFromView(); bool camCommandByName(INode* n, const wchar_t* s); bool lightCommand(INode* n, const wchar_t* c, INode* o, const Point3* p); int scatBake(INode* n); void camInit(); void camQuit();
 struct ScatItem { int src; Matrix3 tm; }; struct ScatSet { std::shared_ptr<cutg::Shape2> cut; /* 이 경계 밖은 잘라 낸다 */ std::vector<ScatItem> items; std::vector<INode*> src; std::vector<Matrix3> inv; wstr note; std::vector<std::shared_ptr<Mesh>> mesh; /* 털과 풀: src[i]가 비어 있으면 스캐터가 만든 mesh[i]를 놓는다 */ Mtl* mtl = nullptr; /* 그 재질. 없으면 wire 색 */ DWORD wire = 0; }; // 원본 i의 노드 변환에 inv[i] * tm을 곱하면 놓인 자리가 된다
-const ScatSet& scatterOf(INode* n, TimeValue t); void scatPlaced(Object* o, std::vector<ScatItem>& v); /* 다른 플러그인이 놓은 자리를 넣는다(v는 비워진다) */ void scatParts(INode* head, TimeValue t, std::vector<INode*>& out); // 그룹이나 딸린 물체까지 모은다
+const ScatSet& scatterOf(INode* n, TimeValue t); void scatPlaced(Object* o, std::vector<ScatItem>& v); /* 다른 플러그인이 놓은 자리를 넣는다(v는 비워진다) */ void scatParts(INode* head, TimeValue t, std::vector<INode*>& out); void scatLights(INode* head, std::vector<INode*>& out); // 그룹이나 딸린 물체까지 모은다
 // ---- 화면 글(uilang.cpp): 코드에는 영어로 적고 보여 줄 때 바꾼다
 #include "../core/lang.h"
 void langDlg(HWND h, IParamMap2* m); void langReady(); void langSet(bool ko, bool tellEngine); bool viewClick(IPoint2 at); INode* decalAt(IPoint2 a, IPoint2 b); void uiItem(HWND h, int id, const wchar_t* en); int uiMsg(HWND h, const wchar_t* s, const wchar_t* t, UINT f); const wchar_t* TW(const wchar_t* s);

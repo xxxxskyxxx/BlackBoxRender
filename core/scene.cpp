@@ -207,7 +207,15 @@ void HScene::finalize() {
   bool envOn = es > 0; buildAlias(ew, envAlias);
   int feat = sgForceFeat;   // 이 장면이 쓰는 기능
   for (auto& t : texs) { if (t.type == SGT_UVRAND) feat |= FT_UVR; else if (!isLeafTex(t.type)) feat |= FT_TREE | (t.type == SGT_AO ? FT_AO : 0); }
-  for (auto& m : mats) if (m.sssRadius > 0 && (m.sss.v[0] > 0 || m.sss.tex >= 0)) feat |= FT_SSS;
+  for (auto& m : mats) { if (m.sssRadius > 0 && (m.sss.v[0] > 0 || m.sss.tex >= 0)) feat |= FT_SSS; if (m.roundR > 0) feat |= FT_ROUND; }
+  // 빠른 caustics: caustics를 켠 재질을 쓰는 면을 넓이에 비례해 고를 수 있게 늘어놓는다(겹친 재질은 안쪽 층 하나라도 켜져 있으면 넣는다)
+  ctri.clear(); cpArea = 0; wantCp = false;
+  if (set.caustics) { std::vector<char> mf(mats.size(), 0); for (size_t i = 0; i < mats.size(); i++) { std::vector<int> st{(int)i}; for (int d = 0; d < 16 && !st.empty() && !mf[i]; d++) { int m = st.back(); st.pop_back(); if (m < 0 || m >= (int)mats.size()) continue; if (mats[m].flags & SGMF_CAUSTICS) mf[i] = 1; int nb = (mats[m].flags & SGMF_SWITCH) ? 4 : std::min(mats[m].blendN, 4); for (int j = 0; j < nb; j++) if (mats[m].blendMat[j] != m) st.push_back(mats[m].blendMat[j]); } }
+    bool any = false; for (char c : mf) any = any || c;
+    if (any) for (size_t ii = 0; ii < insts.size(); ii++) { const SgInstance& I = insts[ii]; if (I.light >= 0 || I.matCount <= 0 || I.mesh < 0 || I.mesh >= (int)meshes.size()) continue; const HMesh& M = *meshes[I.mesh];
+      bool use = false; for (int j = 0; j < I.matCount && !use; j++) { int m = matTable[I.matOffset + j]; use = m >= 0 && m < (int)mats.size() && mf[m]; } if (!use) continue;
+      for (uint32_t t = 0; t < M.h.nTris; t++) { int m = matTable[I.matOffset + M.mat[t] % I.matCount]; if (m < 0 || m >= (int)mats.size() || !mf[m]) continue; const uint32_t* id = M.idx + 3 * t; v3 a = xfP(I.xform, V(M.P + 3 * id[0])), b = xfP(I.xform, V(M.P + 3 * id[1])), c = xfP(I.xform, V(M.P + 3 * id[2])); double ar = .5 * length(cross(b - a, c - a)); if (!(ar > 0) || !std::isfinite(ar)) continue; cpArea += ar; ctri.push_back(KCt{(uint32_t)ii, t, (float)cpArea}); } }
+    if (!ctri.empty() && cpArea > 0) { double acc = 0, prev = 0; for (auto& q : ctri) { double cur = q.cdf; acc += cur - prev; prev = cur; q.cdf = (float)(acc / cpArea); } ctri.back().cdf = 1; wantCp = true; feat |= FT_CAUST; } }
   feat = sgFeatTier(feat);
   // 커널 값
   if (bmin.x > bmax.x) { bmin = V(-1); bmax = V(1); } k = KScene{}; k.nMats = (int)mats.size(); k.nLights = (int)lights.size(); k.nClips = (int)clips.size(); k.hasTransp = hasTr; k.feat = feat; k.envW = envW; k.envH = envH; k.envVisible = env.visible; k.envGroup = env.group; k.envRotC = cosf(rot); k.envRotS = sinf(rot); k.bgOverride = env.bgOverride; k.bg = V(env.bgColor); k.bgImg = env.bgImage; k.bgGroup = env.bgGroup; k.bgRotC = cosf(env.bgRotation); k.bgRotS = sinf(env.bgRotation);
@@ -218,7 +226,7 @@ void HScene::finalize() {
   k.sunL = sunE * V(env.sunTint) * env.sunMul / (2 * SG_PI * (1 - k.sunCos)); k.sunGroup = env.sunGroup; k.sunVisible = env.sunVisible;
   float a = local ? (envOn || sun ? .6f : 1.f) : 0.f, s = sun ? (envOn ? .5f : 1.f) * (1 - a) : 0.f, e = envOn ? 1 - a - s : 0.f; k.pLocal = a; k.pSun = s; k.pEnv = e;
   k.clampMax = set.clampIndirect > 0 ? set.clampIndirect / std::max(cam.exposureMul, 1e-12f) : 0; k.aoDist = (set.elements & SGE_AO) ? (set.aoDist > 0 ? set.aoDist : .5f / std::max(set.unitMeters, 1e-6f)) : 0; k.unitMeters = std::max(set.unitMeters, 1e-6f); k.sceneRadius = .5f * length(bmax - bmin);
-  k.giKeep = 1 - std::max(0.f, std::min(1.f, set.giSat)); k.maxDepth = std::max(1, set.maxDepth); k.caustics = set.caustics; k.rrDepth = 3; k.risN = 8; k.lMix = .25f; /* 조명 고르기: 1/4은 밝기 표, 나머지는 조명 트리 */ k.cam = cam; int ss = std::max(1, set.superSample); k.W = set.width * ss; k.H = set.height * ss; k.frame = set.seed;
+  k.giKeep = 1 - std::max(0.f, std::min(1.f, set.giSat)); k.maxDepth = std::max(1, set.maxDepth); k.caustics = 0; /* caustics는 엔진이 광자를 다 모은 뒤에 2로 켠다. 1 = 경로로 정확히 계산(시험용, 아주 느리다) */ k.rrDepth = 3; k.risN = 8; k.lMix = .25f; /* 조명 고르기: 1/4은 밝기 표, 나머지는 조명 트리 */ k.cam = cam; int ss = std::max(1, set.superSample); k.W = set.width * ss; k.H = set.height * ss; k.frame = set.seed;
   capGroups(std::max(8, std::min(SG_MAXG, (int)(3e9 / std::max(1., (double)set.width * set.height * 12))))); // 조명 그룹 그림에 쓰는 메모리를 3GB로 제한한다
 }
 // HDRI 조절: 블러 → 감마(전체 빛의 양은 그대로, 대비만) → 색상·채도·색
