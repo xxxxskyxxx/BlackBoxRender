@@ -24,6 +24,10 @@ The current version is **0.3**, still a work in progress.
   **둥근 모서리.** 재질에 반지름을 주면 모델을 바꾸지 않고 모서리가 둥글게 렌더됩니다. 물체마다 자기 모서리만, 또는 같은 재질의 물체끼리 만나는 곳까지 고를 수 있습니다.
 - **BlackBoxScatter copies lights.** Scatter a light, or a group with a light in it (a street lamp with its pole), and the light is copied to every place.
   **조명도 뿌리는 BlackBoxScatter.** 조명이나 조명이 든 그룹(기둥과 묶은 가로등 등)을 뿌리면 조명이 자리마다 함께 복사됩니다.
+- **Chaos Scatter becomes BlackBoxScatter.** Every instance stays exactly where V-Ray or Corona renders it, on surfaces, along splines or inside a box, and the converted scene opens without Chaos Scatter.
+  **Chaos Scatter를 BlackBoxScatter로.** 표면 위든 스플라인 위든 상자 안이든, V-Ray나 Corona가 렌더하는 자리 그대로 개체 하나하나를 옮기고, 바꾼 장면은 Chaos Scatter 없이 열립니다.
+- **V-Ray Clipper becomes BlackBoxClip.** A clipper plane or mesh cuts the same side after conversion, with its include / exclude list and cut-face material. An object with a Corona Slicer material gets a BlackBoxClip too.
+  **V-Ray Clipper를 BlackBoxClip으로.** 평면이든 메시든 바꾼 뒤에도 같은 쪽을 자르고, 넣을 물체·뺄 물체 목록과 단면 재질도 옮깁니다. Corona Slicer 재질이 붙은 물체에도 BlackBoxClip이 생깁니다.
 
 ## What it does / 기능
 
@@ -102,6 +106,15 @@ The current version is **0.3**, still a work in progress.
    3ds Max를 닫고 실행합니다. 설치 창은 한글로 열리고, 가운데의 **English** 단추로 영어로 바꿀 수 있습니다.
 3. In 3ds Max, open Render Setup (F10) and set Renderer to **BLACK BOX RENDER**.
    3ds Max에서 Render Setup(F10)을 열고 Renderer를 **BLACK BOX RENDER**로 정합니다.
+
+| 1. Start / 시작 | 2. Done / 끝 |
+|---|---|
+| ![Setup window / 설치 창](docs/img/setup_start_ko.png) | ![Installed / 설치 끝](docs/img/setup_done_ko.png) |
+| ![Setup window in English / 영어 설치 창](docs/img/setup_start_en.png) | ![Installed, in English / 영어 설치 끝](docs/img/setup_done_en.png) |
+
+The window lists the 3ds Max versions it found. Press **Install** (설치), wait for the bar to fill, then **Close** (닫기). It takes a few seconds and needs no administrator rights.
+
+설치 창에는 컴퓨터에서 찾은 3ds Max 버전이 나옵니다. **설치**를 누르고 막대가 다 차면 **닫기**를 누릅니다. 몇 초면 끝나고 관리자 권한은 필요 없습니다.
 
 Setup installs for every 3ds Max from 2023 to 2027 it finds. To remove it, use the Windows list of installed apps.
 
