@@ -124,7 +124,7 @@ int SkyRend::Render(TimeValue t, Bitmap* bm, FrameRendParams& fr, HWND hwnd, Ren
     if (ts.size() >= 1 && b > a) { int id = (int)((GetTickCount() & 0x3fffffff) | 1), spp = std::max(4, std::min(32, 96 / (int)ts.size())), ok = 1; ULONGLONG t0 = GetTickCount64();
       for (size_t i = 0; i < ts.size() && ok == 1; i++) { ExportOpts og = o; og.t = ts[i]; og.giMode = 1; og.giId = id; og.giSpp = spp; og.post = nullptr; og.mix = nullptr; wchar_t w[80]; swprintf_s(w, L"Animation GI %d / %d", (int)i + 1, (int)ts.size()); ok = send(og, IF_NORESULT | (show ? 0 : IF_NOWINDOW), w); }
       if (ok == 0) return 0; if (ok < 0) logMsg(L"The GI for the animation could not be calculated (%s). The frames are rendered without it", err.c_str()); else { giId = id; logMsg(L"Animation GI: %d views, %.1f s", (int)ts.size(), (GetTickCount64() - t0) / 1000.); } } } }
-  if (seq && giId) { o.giMode = 2; o.giId = giId; }
+  if (seq && giId) { o.giMode = 2; o.giId = giId; } else if (seq) o.giMode = -1;   /* 애니메이션 GI 없이 여러 프레임을 렌더할 때는 프레임마다 따로 모은 GI Cache가 깜빡임을 만들므로 쓰지 않는다 */
   { int rc = send(o, (o.post ? IF_SCENEPOST : 0) | (show ? 0 : IF_NOWINDOW), nullptr); if (rc == 0) return 0; if (rc < 0) return fail(err); }
   if (!j->ok) { if (stop) return 0; return fail(j->err.empty() ? L"The render failed" : j->err); } IpcMsg m = j->status(); if (!me) { post = m.post; hasPost = true; sendPost = false; if (pb->GetInt(SR_exposureMode) == 0 && m.exposure > 0) seqExp = m.exposure; logNotes(st.notes); logMsg(L"Done: %d samples, noise %.1f%%, %.2f s%s", m.spp, m.noise, m.seconds, m.cancelled ? L" (stopped early)" : L""); }
   if (g_anim.on && !m.cancelled && j->w > 0 && (int)j->px.size() >= j->w * j->h * 4) { g_anim.done++;

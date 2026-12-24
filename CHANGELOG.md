@@ -1,6 +1,33 @@
 # Changes / 바뀐 점
 
-## 0.3.0 (work in progress / 만드는 중)
+## 0.4.0 (work in progress / 만드는 중)
+
+- GI Cache (Render Setup, on by default): the light that bounces between surfaces is calculated once before the render and reused, so interiors reach the same noise level about three times sooner at the same brightness. Not used in real-time or when several frames are rendered without Animation GI.
+  GI 캐시(렌더 설정, 기본 켜짐): 면 사이에서 튀는 빛을 렌더 전에 한 번 계산해 두고 다시 써서, 실내 장면이 같은 노이즈에 닿는 시간이 약 3분의 1로 줄고 밝기는 그대로입니다. 실시간과, 애니메이션 GI 없이 여러 프레임을 렌더할 때는 쓰지 않습니다.
+- BlackBoxMtl: new Color Bleed value in Global Illumination (GI). It sets how much of the material's color goes into the light it bounces onto other objects: 1 follows GI Desaturate in Render Setup, 0 bounces gray light only. Use it to stop one strong material (a red sofa, a green wall) from tinting the room while everything else keeps its exact color.
+  BlackBoxMtl: Global Illumination (GI)에 색 번짐(Color Bleed) 값이 생겼습니다. 이 재질의 색이 다른 물체에 튀는 빛에 얼마나 묻어가는지 정합니다. 1은 렌더 설정의 GI 색 번짐 줄이기를 그대로 따르고, 0은 회색 빛만 튑니다. 다른 재질의 색은 정확하게 두고 색이 강한 재질 하나(빨간 소파, 초록 벽)만 방을 물들이지 않게 할 때 씁니다.
+- Convert Scene sets GI Desaturate to match the old renderer: 0 for Corona and V-Ray GPU, and the GI saturation value for V-Ray. With the BLACK BOX default of 70 the color that wood and floors throw onto the walls was weaker than in V-Ray. A scene that already uses BLACK BOX RENDER keeps its value.
+  장면 변환이 GI 색 번짐 줄이기를 원래 렌더러에 맞춥니다. Corona와 V-Ray GPU는 0, V-Ray는 GI saturation 값을 따릅니다. BLACK BOX 기본값 70으로는 나무와 바닥이 벽에 번지는 색이 V-Ray보다 옅었습니다. 이미 BLACK BOX RENDER를 쓰는 장면의 값은 그대로 둡니다.
+- BlackBoxScatter: picking a name in the Objects to Scatter list now marks that object in the viewports with a yellow box and flashes it, so you can see which object it is. The box shows through other objects, and the scatter stays selected.
+  BlackBoxScatter: 뿌릴 물체 목록에서 이름을 선택하면 그 물체가 뷰포트에 노란 상자로 표시되고 한 번 깜박여, 어느 물체인지 바로 알 수 있습니다. 상자는 다른 물체에 가려도 보이고, 스캐터는 선택된 채로 남습니다.
+- Fixed: a V-Ray Clipper made by picking a mesh in the viewport keeps that mesh inside itself. It was converted to a box that covers the scene, so the objects in its list disappeared from the render. The mesh is now taken out as a new object (name_Shape) and used as the shape. A mesh clipper with no mesh is turned off, as in V-Ray.
+  고침: 화면에서 메시를 골라 만든 V-Ray Clipper는 그 메시를 안에 품고 있습니다. 이것을 장면을 덮는 상자로 바꿔서, 목록의 물체가 렌더에서 사라지던 문제. 이제 품은 메시를 새 물체(이름_Shape)로 꺼내 모양으로 씁니다. 메시가 없는 메시 클리퍼는 V-Ray처럼 꺼 둡니다.
+- Fixed: light that passes straight through glass (shadows and bounced light) lost its reflection twice, once going in and once coming out, and ignored the reflection strength of the material. Rooms behind double glazing came out about 30% darker than in V-Ray. Measured against V-Ray 7 with glass sheets of refractive index 1.2 to 3.0, the light that gets through now matches within 1%.
+  고침: 유리를 곧게 지나는 빛(그림자와 반사광)이 들어갈 때와 나올 때 반사 손실을 두 번 빼고 재질의 반사 세기도 무시하던 문제. 겹유리 창 안쪽 방이 V-Ray보다 30%쯤 어둡게 나왔습니다. 굴절률 1.2~3.0인 유리판으로 V-Ray 7과 견주면 이제 통과하는 빛이 1% 안으로 같습니다.
+- Fixed: an object with no material used its object color with gamma applied one time too many, so a mid grey reflected 17% of the light instead of 45%. Rooms with large walls that have no material came out dark. The color is now used the same way as a material color, as V-Ray does.
+  고침: 재질이 없는 물체가 물체 색에 감마를 한 번 더 걸어, 중간 회색이 빛을 45%가 아니라 17%만 반사하던 문제. 재질 없는 큰 벽이 있는 방이 어둡게 나왔습니다. 이제 V-Ray처럼 물체 색을 재질 색과 같은 값으로 씁니다.
+- Fixed: a V-Ray dome light with Lock texture to icon showed its HDRI turned the wrong way when the light was rotated, so the sun and the bright side of the sky came from another direction. The render and the converted BlackBoxSky now follow the direction V-Ray shows.
+  고침: Lock texture to icon을 켠 V-Ray 돔 조명을 돌려 두면 HDRI가 반대로 돌아가, 해와 하늘의 밝은 쪽이 다른 방향에서 오던 문제. 이제 렌더와 변환된 BlackBoxSky가 V-Ray와 같은 방향을 봅니다.
+- Fixed: a VRayBitmap placed through a VRayUVWRandomizer ignored the rotation, tiling and offset written in the randomizer, so wood grain could run sideways (a 90 degree turn) after conversion.
+  고침: VRayUVWRandomizer를 거쳐 놓인 VRayBitmap이 무작위 맵에 적힌 회전·반복·이동을 무시해, 변환한 뒤 나뭇결이 옆으로 눕던(90도 회전) 문제.
+- Fixed: VRayMultiSubTex random hue, saturation and gamma were read in the wrong units. Floor boards came out in rainbow colors, and after that fix all boards had the same brightness. The amounts now follow what V-Ray 7 renders.
+  고침: VRayMultiSubTex의 무작위 색조·채도·감마를 다른 단위로 읽던 문제. 바닥 널이 무지개색으로 나왔고, 그것을 고친 뒤에는 널마다 밝기가 똑같았습니다. 이제 V-Ray 7이 렌더하는 폭을 따릅니다.
+- Fixed: a render could stop after a few dozen samples reporting noise nan%, when a part of the picture was still completely black.
+  고침: 화면 일부가 아직 완전히 검을 때, 표본 수십 개에서 noise nan%로 렌더가 끝나 버리던 문제.
+- The version is now 0.4.
+  버전이 0.4가 되었습니다.
+
+## 0.3.0
 
 - Animation: new Animation rollout in Render Setup. It shows the frame range set in 3ds Max, takes your own frames, a folder, a file name and a format, and renders the frames with Render Animation. With Calculate GI first, the bounced light is calculated along the camera path at every 2nd or 3rd frame before rendering (no pictures are made), and every frame uses that same GI: the light does not flicker or sparkle between frames, and frames render faster and cleaner (in tests, flicker 4 to 14 times lower and about 30% less time per frame). Rendering a frame range with the 3ds Max Render button uses it too. For scenes where only the camera moves.
   애니메이션: 렌더 설정에 Animation(애니메이션) 롤아웃이 생겼습니다. 3ds Max에 설정된 프레임 범위를 보여 주고, 원하는 프레임·폴더·파일 이름·확장자를 받아 Render Animation으로 프레임을 렌더합니다. GI 먼저 계산을 켜면 렌더 전에 카메라 길을 2~3프레임씩 건너가며 간접광만 계산하고(그림은 만들지 않음) 모든 프레임이 그 GI를 함께 씁니다. 프레임 사이에 빛이 흔들리거나 반짝이지 않고, 프레임도 더 빠르고 깨끗하게 렌더됩니다(시험에서 흔들림 4~14배 감소, 프레임당 시간 약 30% 감소). 3ds Max의 렌더 단추로 프레임 범위를 렌더할 때도 씁니다. 카메라만 움직이는 장면용입니다.
@@ -16,30 +43,10 @@
   V-Ray·Corona 장면의 Chaos Scatter 물체를 V-Ray나 Corona가 렌더하는 자리 그대로(표면 위, 스플라인 따라, 상자 안) BlackBoxScatter로 바꿉니다. 그룹은 물체 하나로 남고, 다시 뿌릴 때 쓸 설정도 옮겨지며, 바꾼 장면은 Chaos Scatter 없이 열립니다. 스크립트에서는 `BlackBoxRender.convertChaosScatter`로 같은 일을 합니다.
 - V-Ray Clipper objects convert to BlackBoxClip with the scene or the selected objects: a plane becomes a box that covers the scene and cuts the same side, a mesh clipper keeps its mesh and its inside / outside choice, and the include / exclude list and the cut-face material are copied. An object with a Corona Slicer material gets a BlackBoxClip that uses it as the shape. New script function BlackBoxRender.convertClippers.
   V-Ray Clipper가 장면 변환과 선택된 물체 변환에서 BlackBoxClip으로 바뀝니다. 평면은 장면을 덮는 상자가 되어 같은 쪽을 자르고, 메시 클리퍼는 메시와 안쪽·바깥쪽 선택을 그대로 옮기며, 넣을 물체·뺄 물체 목록과 단면 재질도 옮겨집니다. Corona Slicer 재질이 붙은 물체에는 그 물체를 모양으로 쓰는 BlackBoxClip이 생깁니다. 스크립트 함수 BlackBoxRender.convertClippers가 새로 생겼습니다.
-- BlackBoxScatter: picking a name in the Objects to Scatter list now marks that object in the viewports with a yellow box and flashes it, so you can see which object it is. The box shows through other objects, and the scatter stays selected.
-  BlackBoxScatter: 뿌릴 물체 목록에서 이름을 선택하면 그 물체가 뷰포트에 노란 상자로 표시되고 한 번 깜박여, 어느 물체인지 바로 알 수 있습니다. 상자는 다른 물체에 가려도 보이고, 스캐터는 선택된 채로 남습니다.
-- BlackBoxMtl: new Color Bleed value in Global Illumination (GI). It sets how much of the material's color goes into the light it bounces onto other objects: 1 follows GI Desaturate in Render Setup, 0 bounces gray light only. Use it to stop one strong material (a red sofa, a green wall) from tinting the room while everything else keeps its exact color.
-  BlackBoxMtl: Global Illumination (GI)에 색 번짐(Color Bleed) 값이 생겼습니다. 이 재질의 색이 다른 물체에 튀는 빛에 얼마나 묻어가는지 정합니다. 1은 렌더 설정의 GI 색 번짐 줄이기를 그대로 따르고, 0은 회색 빛만 튑니다. 다른 재질의 색은 정확하게 두고 색이 강한 재질 하나(빨간 소파, 초록 벽)만 방을 물들이지 않게 할 때 씁니다.
-- Convert Scene sets GI Desaturate to match the old renderer: 0 for Corona and V-Ray GPU, and the GI saturation value for V-Ray. With the BLACK BOX default of 70 the color that wood and floors throw onto the walls was weaker than in V-Ray. A scene that already uses BLACK BOX RENDER keeps its value.
-  장면 변환이 GI 색 번짐 줄이기를 원래 렌더러에 맞춥니다. Corona와 V-Ray GPU는 0, V-Ray는 GI saturation 값을 따릅니다. BLACK BOX 기본값 70으로는 나무와 바닥이 벽에 번지는 색이 V-Ray보다 옅었습니다. 이미 BLACK BOX RENDER를 쓰는 장면의 값은 그대로 둡니다.
-- Fixed: a V-Ray Clipper made by picking a mesh in the viewport keeps that mesh inside itself. It was converted to a box that covers the scene, so the objects in its list disappeared from the render. The mesh is now taken out as a new object (name_Shape) and used as the shape. A mesh clipper with no mesh is turned off, as in V-Ray.
-  고침: 화면에서 메시를 골라 만든 V-Ray Clipper는 그 메시를 안에 품고 있습니다. 이것을 장면을 덮는 상자로 바꿔서, 목록의 물체가 렌더에서 사라지던 문제. 이제 품은 메시를 새 물체(이름_Shape)로 꺼내 모양으로 씁니다. 메시가 없는 메시 클리퍼는 V-Ray처럼 꺼 둡니다.
 - Fixed: a V-Ray Physical Camera with tilt correction (Auto vertical tilt, vertical or horizontal tilt) was rendered and converted with a narrower field of view, more so the stronger the tilt. It now shows exactly the same view as before.
   고침: 기울기 보정(자동 수직 보정, 수직·수평 기울기)이 있는 V-Ray 물리 카메라가 화각이 좁게 렌더되고 변환되던 문제(기울기가 클수록 더 좁아짐). 이제 원래 화면과 똑같이 보입니다.
 - Fixed: a map whose plugin is not installed (for example Forest Color in a 3ds Max without Forest Pack) was removed during conversion together with the map inside it, so leaves and other scattered sources came out grey. The map inside is now kept.
   고침: 플러그인이 설치되지 않은 맵(예: Forest Pack이 없는 3ds Max의 Forest Color)이 변환 때 안에 든 맵까지 통째로 빠져, 나뭇잎 같은 스캐터 소스가 회색으로 나오던 문제. 이제 안에 든 맵을 그대로 씁니다.
-- Fixed: light that passes straight through glass (shadows and bounced light) lost its reflection twice, once going in and once coming out, and ignored the reflection strength of the material. Rooms behind double glazing came out about 30% darker than in V-Ray. Measured against V-Ray 7 with glass sheets of refractive index 1.2 to 3.0, the light that gets through now matches within 1%.
-  고침: 유리를 곧게 지나는 빛(그림자와 반사광)이 들어갈 때와 나올 때 반사 손실을 두 번 빼고 재질의 반사 세기도 무시하던 문제. 겹유리 창 안쪽 방이 V-Ray보다 30%쯤 어둡게 나왔습니다. 굴절률 1.2~3.0인 유리판으로 V-Ray 7과 견주면 이제 통과하는 빛이 1% 안으로 같습니다.
-- Fixed: an object with no material used its object color with gamma applied one time too many, so a mid grey reflected 17% of the light instead of 45%. Rooms with large walls that have no material came out dark. The color is now used the same way as a material color, as V-Ray does.
-  고침: 재질이 없는 물체가 물체 색에 감마를 한 번 더 걸어, 중간 회색이 빛을 45%가 아니라 17%만 반사하던 문제. 재질 없는 큰 벽이 있는 방이 어둡게 나왔습니다. 이제 V-Ray처럼 물체 색을 재질 색과 같은 값으로 씁니다.
-- Fixed: a V-Ray dome light with Lock texture to icon showed its HDRI turned the wrong way when the light was rotated, so the sun and the bright side of the sky came from another direction. The render and the converted BlackBoxSky now follow the direction V-Ray shows.
-  고침: Lock texture to icon을 켠 V-Ray 돔 조명을 돌려 두면 HDRI가 반대로 돌아가, 해와 하늘의 밝은 쪽이 다른 방향에서 오던 문제. 이제 렌더와 변환된 BlackBoxSky가 V-Ray와 같은 방향을 봅니다.
-- Fixed: a VRayBitmap placed through a VRayUVWRandomizer ignored the rotation, tiling and offset written in the randomizer, so wood grain could run sideways (a 90 degree turn) after conversion.
-  고침: VRayUVWRandomizer를 거쳐 놓인 VRayBitmap이 무작위 맵에 적힌 회전·반복·이동을 무시해, 변환한 뒤 나뭇결이 옆으로 눕던(90도 회전) 문제.
-- Fixed: VRayMultiSubTex random hue, saturation and gamma were read in the wrong units. Floor boards came out in rainbow colors, and after that fix all boards had the same brightness. The amounts now follow what V-Ray 7 renders.
-  고침: VRayMultiSubTex의 무작위 색조·채도·감마를 다른 단위로 읽던 문제. 바닥 널이 무지개색으로 나왔고, 그것을 고친 뒤에는 널마다 밝기가 똑같았습니다. 이제 V-Ray 7이 렌더하는 폭을 따릅니다.
-- Fixed: a render could stop after a few dozen samples reporting noise nan%, when a part of the picture was still completely black.
-  고침: 화면 일부가 아직 완전히 검을 때, 표본 수십 개에서 noise nan%로 렌더가 끝나 버리던 문제.
 - Converting only the selected objects now also converts the materials of the objects a selected Chaos Scatter spreads.
   선택된 물체만 바꿀 때, 선택된 Chaos Scatter가 뿌리는 물체의 재질도 함께 바꿉니다.
 - The version is now 0.3.

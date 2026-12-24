@@ -143,7 +143,7 @@ struct SgSettings {
   int32_t save16, savePsd, savePng, saveExr;
   float   bucketScale;
   float   giSat;                           // GI 색 번짐 줄이기 0..1: 확산 반사로 튄 빛이 닿은 면의 색에서 채도를 이만큼 뺀다
-  int32_t giMode, giId, giSpp;             // 애니메이션용 GI 저장소. giMode 0 안 씀, 1 이 카메라에서 GI만 계산해 저장소에 모은다(그림 없음), 2 저장소를 써서 렌더. giId가 바뀌면 저장소를 새로 만든다. giSpp = 계산할 때 화소당 표본 수
+  int32_t giMode, giId, giSpp;             // 애니메이션용 GI 저장소. giMode 0 안 씀, 1 이 카메라에서 GI만 계산해 저장소에 모은다(그림 없음), 2 저장소를 써서 렌더, 3 정지 그림: 한 렌더 안에서 모으고 바로 쓴다(giSpp 0이면 16). giId가 바뀌면 저장소를 새로 만든다. giSpp = 계산할 때 화소당 표본 수
   float   giCell;                          // 저장소 한 칸의 크기(장면 단위). 0이면 보이는 거리에 맞춰 정한다
   float   causticsM;                       // caustics에 쏠 광자 수(백만 개). 0이면 16
 };

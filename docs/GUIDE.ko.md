@@ -1,6 +1,6 @@
 # BLACK BOX RENDER 사용 설명서
 
-버전 0.3 · 3ds Max 2023~2027용. [English](GUIDE.md)
+버전 0.4 · 3ds Max 2023~2027용. [English](GUIDE.md)
 
 BLACK BOX RENDER는 3ds Max 2023~2027용 GI 렌더러입니다. NVIDIA RTX 그래픽카드(드라이버 555 이상)로 렌더하고, 쓸 수 있는 카드가 없으면 CPU로 렌더합니다. 이 도움말은 화면의 한글 이름 옆 괄호에 영어 이름을 함께 적었습니다. MAXScript에서는 영어 이름을 씁니다.
 
@@ -887,6 +887,7 @@ BlackBoxClip은 만들기 패널의 Geometry &gt; BLACK BOX RENDER에 있습니�
 | **최대 샘플 (Max Samples)** | 픽셀마다 계산하는 최대 횟수 |
 | **시간 한도(초) (Time Limit (s))** | 최대 시간(초). 0이면 제한 없음 |
 | **빛 반사 횟수 (Light Bounces)** | 빛이 튕기는 최대 횟수 |
+| **GI 캐시(실내가 빨라짐) (GI Cache (faster interiors))** | 면 사이에서 튀는 빛을 렌더 전에 한 번 계산해 두고 두 번째 반사부터 다시 씁니다. 창으로 빛이 드는 실내는 같은 노이즈에 닿는 시간이 약 3분의 1로 줄고 밝기는 그대로입니다. 기본으로 켜져 있고, 정확한 기준 그림이 필요하면 끕니다. 실시간과, 애니메이션 GI 없이 여러 프레임을 렌더할 때는 쓰지 않습니다. |
 | **노이즈 제거 (Denoise)** | Off, Remove fireflies only(튀는 점만), Intel AI Denoiser |
 | **강도 (Amount)** | 디노이즈를 섞는 양 |
 | **채널도 노이즈 제거 (Denoise channels too)** | 채널 이미지에도 적용 |

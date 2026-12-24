@@ -1,6 +1,6 @@
 # BLACK BOX RENDER User Guide
 
-Version 0.3 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
+Version 0.4 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
 
 BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.
 
@@ -378,6 +378,11 @@ Put it on a floor or wall that stands in for a photo or a background plate. The 
 ## Less color bleeding
 
 Strongly colored materials tint the walls and floor next to them. <b>GI Desaturate %</b> in Render Setup (BLACK BOX RENDER Quality) takes saturation out of the light that bounces off them; what the camera sees keeps its full color. The default is 70%. Set 0 for physically exact light. A V-Ray or Corona scene converted with Convert Scene gets the value of its old renderer (0 in most scenes), so the colors match. To keep one strong material from tinting the room, lower <b>Color Bleed</b> in that BlackBoxMtl instead.
+
+
+## Faster interiors: GI Cache
+
+<b>GI Cache</b> in Render Setup (BLACK BOX RENDER Quality) is on by default. Before the render it calculates the light that bounces between surfaces once and stores it; the render then reuses it for the second and later bounces. Interiors lit through windows reach the same noise level about three times sooner, and the brightness stays the same. Turn it off for an exact reference render. It is not used in real-time, and not when several frames are rendered without Animation GI.
 
 
 ## More or less bounced light from one material

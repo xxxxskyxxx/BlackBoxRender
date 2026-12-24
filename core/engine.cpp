@@ -224,6 +224,8 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
   setGains(s, cb, &r.gain0);
   // 애니메이션용 GI 저장소(GiStore). 모으는 렌더(giMode 1)는 그림을 만들지 않고 표만 채운다. 쓰는 렌더(2)는 표가 없으면 평소처럼 계산한다
   int gm = s.set.giMode; if (gm == 2 && (gi.id != s.set.giId || gi.tab.empty() || gi.cell <= 0)) { sgLog("The GI for this animation has not been calculated. This frame is rendered without it"); gm = 0; }
+  if (gm == 3 && (s.set.interactive || s.set.mtlPreview)) gm = 0;   /* 실시간과 재질 미리보기에서는 쓰지 않는다 */
+  const bool still = gm == 3; if (still) { gm = 1; gi = GiStore(); }   /* 정지 그림(giMode 3): 이 렌더 안에서 먼저 모으고 바로 쓴다. 저장소는 렌더마다 새로 만든다 */
   if (gm == 1 && (gi.id != s.set.giId || gi.tab.empty())) { gi = GiStore(); gi.id = s.set.giId; gi.tab.assign(size_t(1) << ((s.k.useGain || lgCount(s.set)) ? 24 : 23), KGc{0, 0, 0, 0});   /* 128MB, 조명 그룹을 따로 모으면 256MB. 칸의 자리는 번호의 다른 절반으로 정해서 나중에 늘릴 수 없다 */ }
   s.k.gcMode = 0; if (gm) s.k.feat = sgFeatTier(s.k.feat | FT_GC); b->gcSet(0, nullptr); s.k.cpMode = 0; if (s.k.caustics == 2) s.k.caustics = 0; b->gcSet(1, nullptr);
   if (!b->load(s, err)) {
@@ -265,10 +267,12 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
     s.k.gcMode = gm; s.k.gcMask = (uint32_t)gi.tab.size() - 1; s.k.gcInv = 1 / gi.cell; s.k.gcMinD = gi.cell * 1.5f; s.k.gcMinN = 12; s.k.gcG = nG;
     int f0 = s.k.frame; if (gm == 1) s.k.frame = f0 + 7919 * (gi.frames + 1); b->gcSet(0, &gi.tab); b->updateCamera(s); s.k.frame = f0;
     if (gm == 1) {
-      int n = std::max(1, s.set.giSpp), done = 0; while (done < n) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } int c = std::min(n - done, b->isGpu() ? 4 : 1); b->pass(nullptr, c); done += c; st((float)done / n, done, 0, "Calculating GI"); }
+      int n = s.set.giSpp > 0 ? s.set.giSpp : 16, done = 0; while (done < n) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } int c = std::min(n - done, b->isGpu() ? 4 : 1); b->pass(nullptr, c); done += c; st((float)done / n, done, 0, "Calculating GI"); }
       b->gcGet(0, gi.tab); b->gcSet(0, nullptr); b->gcSet(1, nullptr); gi.frames++; size_t used = 0; for (auto& e : gi.tab) used += e.key != 0;
       if (used > gi.tab.size() * 7 / 10) sgLog("The GI storage is almost full. Parts of the scene are calculated without it");
-      sgLog("GI: view %d added, %.0f thousand cells, %.1f s", gi.frames, used / 1000., secs(t0)); r.w = r.h = 0; r.spp = n; r.seconds = secs(t0); st(1, n, 0, "Done"); return true; }
+      if (still) { sgLog("GI cache: %.0f thousand cells, %.1f s", used / 1000., secs(t0)); gi.id = -1; gm = 2; b->resetFilm(); s.k.gcMode = 2; b->gcSet(0, &gi.tab); if (s.wantCp) b->gcSet(1, &cs.cp); b->updateCamera(s); }   /* 모은 것을 바로 쓴다 */
+      else {
+      sgLog("GI: view %d added, %.0f thousand cells, %.1f s", gi.frames, used / 1000., secs(t0)); r.w = r.h = 0; r.spp = n; r.seconds = secs(t0); st(1, n, 0, "Done"); return true; } }
   }
   sgLog("Device: %s, meshes %zu, instances %zu, lights %zu, setup %.2f s", b->name().c_str(), s.meshes.size(), s.insts.size(), s.lights.size(), secs(t0));
   g_gpuFree = -1; { size_t mf = 0, mt = 0; if (b->memInfo(mf, mt)) { g_gpuFree = (long long)mf; sgLog("GPU memory: %.1f GB free of %.1f GB", mf / 1073741824., mt / 1073741824.); if (mf < (size_t(1) << 30)) sgLog("GPU memory is almost full. If the render is slow, lower the resolution, turn off Supersampling or close other programs that use the graphics card"); } }

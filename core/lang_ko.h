@@ -1367,6 +1367,8 @@ inline const E kKo[] = {
   {"Also between objects of this material", "이 재질의 물체끼리 만나는 곳도"},
   {"Sharp edges look rounded by this radius at render time. The model is not changed. 0 = off.", "렌더할 때 날카로운 모서리가 이 반지름만큼 둥글게 보입니다. 모델은 바뀌지 않습니다. 0 = 끔."},
   {"Caustics (materials that have it on)", "코스틱(켜 둔 재질만)"},
+  {"GI Cache (faster interiors)", "GI 캐시(실내가 빨라짐)"},
+  {"Calculates the light that bounces between surfaces once before the render and reuses it, so interiors clear up several times faster. Turn it off for an exact reference render.", "면 사이에서 튀는 빛을 렌더 전에 한 번 계산해 두고 다시 써서, 실내 장면이 몇 배 빨리 깨끗해집니다. 정확한 기준 그림이 필요하면 끄세요."},
   {"Photons (million)", "광자 수(백만)"},
   {"Animation", "애니메이션"},
   {"From Frame", "시작 프레임"},

@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("BLACK BOX RENDER")]
 [assembly: AssemblyCompany("xxxsky")]
 [assembly: AssemblyCopyright("© 2026 xxxsky. All rights reserved.")]
-[assembly: AssemblyVersion("0.3.0.0")]
-[assembly: AssemblyFileVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
+[assembly: AssemblyFileVersion("0.4.0.0")]
 
 static class P {
   const string Un = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
@@ -125,7 +125,7 @@ static class P {
     }
     string un = Path.Combine(Dir, "Uninstall.exe"); File.Copy(Application.ExecutablePath, un, true);
     using (var k = Registry.CurrentUser.CreateSubKey(Key)) {
-      k.SetValue("DisplayName", "BLACK BOX RENDER (renderer for 3ds Max)"); k.SetValue("DisplayVersion", "0.3.0"); k.SetValue("Publisher", "xxxsky"); k.SetValue("URLInfoAbout", "https://github.com/xxxxskyxxx/BlackBoxRender"); k.SetValue("InstallLocation", Dir);
+      k.SetValue("DisplayName", "BLACK BOX RENDER (renderer for 3ds Max)"); k.SetValue("DisplayVersion", "0.4.0"); k.SetValue("Publisher", "xxxsky"); k.SetValue("URLInfoAbout", "https://github.com/xxxxskyxxx/BlackBoxRender"); k.SetValue("InstallLocation", Dir);
       k.SetValue("DisplayIcon", Path.Combine(Dir, Exe)); k.SetValue("UninstallString", "\"" + un + "\" /uninstall"); k.SetValue("QuietUninstallString", "\"" + un + "\" /uninstall /S");
       k.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord); k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
     }

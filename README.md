@@ -8,11 +8,18 @@ A GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics car
 
 ![BLACK BOX RENDER](installer/art/banner.jpg)
 
-The current version is **0.3**, still a work in progress.
+The current version is **0.4**, still a work in progress.
 
-지금 버전은 **0.3**이며 아직 만드는 중입니다.
+지금 버전은 **0.4**이며 아직 만드는 중입니다.
 
 ![The render window / 렌더 창](installer/guide_img/w_main_ko.jpg)
+
+## New in 0.4 / 0.4에서 새로 생긴 것
+
+- **GI Cache: interiors about three times faster.** The light that bounces between surfaces is calculated once before the render and reused. In an interior lit through windows (900 x 1200, RTX 4090) a 35 second render reached the noise level that V-Ray GPU reached in 128 seconds, at the same brightness. On by default in Render Setup.
+  **GI 캐시: 실내가 약 세 배 빨라집니다.** 면 사이에서 튀는 빛을 렌더 전에 한 번 계산해 두고 다시 씁니다. 창으로 빛이 드는 실내 장면(900 x 1200, RTX 4090)에서 35초 렌더가 V-Ray GPU의 128초 렌더와 같은 노이즈 수준에 닿았고 밝기는 그대로입니다. 렌더 설정에서 기본으로 켜져 있습니다.
+- **Converted V-Ray interiors look closer to V-Ray.** Glass, objects without a material, dome light direction, randomized wood maps and color bleeding now follow what V-Ray renders. BlackBoxMtl has a Color Bleed value for one material.
+  **변환한 V-Ray 실내 장면이 V-Ray에 더 가깝게 나옵니다.** 유리, 재질 없는 물체, 돔 조명 방향, 무작위 나무 맵, 색 번짐이 V-Ray의 결과를 따릅니다. BlackBoxMtl에 재질 하나의 색 번짐 값이 생겼습니다.
 
 ## New in 0.3 / 0.3에서 새로 생긴 것
 

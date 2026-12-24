@@ -1,7 +1,7 @@
 #pragma code_page(65001)
 #include <windows.h>
 LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
-1 VERSIONINFO FILEVERSION 0,3,0,0 PRODUCTVERSION 0,3,0,0 BEGIN BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN VALUE "FileDescription","BLACK BOX RENDER Renderer for 3ds Max" VALUE "ProductName","BLACK BOX RENDER" VALUE "FileVersion","0.3.0" END END BLOCK "VarFileInfo" BEGIN VALUE "Translation",0x0409,1200 END END
+1 VERSIONINFO FILEVERSION 0,4,0,0 PRODUCTVERSION 0,4,0,0 BEGIN BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN VALUE "FileDescription","BLACK BOX RENDER Renderer for 3ds Max" VALUE "ProductName","BLACK BOX RENDER" VALUE "FileVersion","0.4.0" END END BLOCK "VarFileInfo" BEGIN VALUE "Translation",0x0409,1200 END END
 2000 DIALOGEX 0,0,217,122
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
@@ -1130,7 +1130,7 @@ BEGIN
   CONTROL "Choose from List...",1577,"CustButton",WS_TABSTOP,4,125,100,14
   AUTOCHECKBOX "Leave out the objects in the list",1578,4,142,100,18,WS_TABSTOP | BS_MULTILINE | BS_TOP
 END
-2045 DIALOGEX 0,0,222,290
+2045 DIALOGEX 0,0,222,339
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
@@ -1169,12 +1169,14 @@ BEGIN
   CONTROL "",1599,"SliderControl",WS_TABSTOP,101,190,115,14
   LTEXT "Takes saturation out of light that bounces off colored surfaces, so strong colors do not tint nearby walls. 0 = exact.",-1,4,206,214,26
   AUTOCHECKBOX "Open the render window",1600,4,234,214,10,WS_TABSTOP
-  AUTOCHECKBOX "Caustics (materials that have it on)",1601,4,247,214,10,WS_TABSTOP
-  LTEXT "Photons (million)",-1,4,261,56,9
-  CONTROL "",1602,"CustEdit",WS_TABSTOP,60,260,28,10
-  CONTROL "",1603,"SpinnerControl",0x0,88,260,7,10
-  LTEXT "Render Button",-1,4,274,54,9
-  COMBOBOX 1604,58,273,160,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  AUTOCHECKBOX "GI Cache (faster interiors)",1601,4,247,214,10,WS_TABSTOP
+  LTEXT "Calculates the light that bounces between surfaces once before the render and reuses it, so interiors clear up several times faster. Turn it off for an exact reference render.",-1,4,260,214,34
+  AUTOCHECKBOX "Caustics (materials that have it on)",1602,4,296,214,10,WS_TABSTOP
+  LTEXT "Photons (million)",-1,4,310,56,9
+  CONTROL "",1603,"CustEdit",WS_TABSTOP,60,309,28,10
+  CONTROL "",1604,"SpinnerControl",0x0,88,309,7,10
+  LTEXT "Render Button",-1,4,323,54,9
+  COMBOBOX 1605,58,322,160,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 END
 2046 DIALOGEX 0,0,222,139
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
@@ -1182,61 +1184,61 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Exposure and Environment",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Exposure",-1,4,4,54,9
-  COMBOBOX 1605,58,3,160,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1606,58,3,160,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "EV Offset",-1,4,19,54,9
-  CONTROL "",1606,"CustEdit",WS_TABSTOP,58,18,28,10
-  CONTROL "",1607,"SpinnerControl",0x0,86,18,7,10
+  CONTROL "",1607,"CustEdit",WS_TABSTOP,58,18,28,10
+  CONTROL "",1608,"SpinnerControl",0x0,86,18,7,10
   LTEXT "ISO / f-stop",-1,4,32,54,9
-  CONTROL "",1608,"CustEdit",WS_TABSTOP,58,31,28,10
-  CONTROL "",1609,"SpinnerControl",0x0,86,31,7,10
-  CONTROL "",1610,"CustEdit",WS_TABSTOP,98,31,28,10
-  CONTROL "",1611,"SpinnerControl",0x0,126,31,7,10
+  CONTROL "",1609,"CustEdit",WS_TABSTOP,58,31,28,10
+  CONTROL "",1610,"SpinnerControl",0x0,86,31,7,10
+  CONTROL "",1611,"CustEdit",WS_TABSTOP,98,31,28,10
+  CONTROL "",1612,"SpinnerControl",0x0,126,31,7,10
   LTEXT "Shutter 1/s",-1,4,45,54,9
-  CONTROL "",1612,"CustEdit",WS_TABSTOP,58,44,28,10
-  CONTROL "",1613,"SpinnerControl",0x0,86,44,7,10
+  CONTROL "",1613,"CustEdit",WS_TABSTOP,58,44,28,10
+  CONTROL "",1614,"SpinnerControl",0x0,86,44,7,10
   LTEXT "Env. Map",-1,4,58,54,9
-  CONTROL "",1614,"CustEdit",WS_TABSTOP,58,57,28,10
-  CONTROL "",1615,"SpinnerControl",0x0,86,57,7,10
-  CONTROL "None",1616,"CustButton",WS_TABSTOP,160,57,58,11
+  CONTROL "",1615,"CustEdit",WS_TABSTOP,58,57,28,10
+  CONTROL "",1616,"SpinnerControl",0x0,86,57,7,10
+  CONTROL "None",1617,"CustButton",WS_TABSTOP,160,57,58,11
   LTEXT "Env. Rot. °",-1,4,71,54,9
-  CONTROL "",1617,"CustEdit",WS_TABSTOP,58,70,28,10
-  CONTROL "",1618,"SpinnerControl",0x0,86,70,7,10
-  AUTOCHECKBOX "Show environment in background",1619,4,83,214,10,WS_TABSTOP
+  CONTROL "",1618,"CustEdit",WS_TABSTOP,58,70,28,10
+  CONTROL "",1619,"SpinnerControl",0x0,86,70,7,10
+  AUTOCHECKBOX "Show environment in background",1620,4,83,214,10,WS_TABSTOP
   LTEXT "Light Mix",-1,4,97,54,9
-  COMBOBOX 1620,58,96,160,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1621,58,96,160,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Override Mtl",-1,4,112,54,9
-  CONTROL "None",1621,"CustButton",WS_TABSTOP,58,111,160,11
+  CONTROL "None",1622,"CustButton",WS_TABSTOP,58,111,160,11
   LTEXT "AO Distance",-1,4,125,54,9
-  CONTROL "",1622,"CustEdit",WS_TABSTOP,58,124,34,10
-  CONTROL "",1623,"SpinnerControl",0x0,92,124,7,10
+  CONTROL "",1623,"CustEdit",WS_TABSTOP,58,124,34,10
+  CONTROL "",1624,"SpinnerControl",0x0,92,124,7,10
 END
 2047 DIALOGEX 0,0,222,190
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Render Channels",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  CONTROL "All On",1624,"CustButton",WS_TABSTOP,4,3,105,14
-  CONTROL "All Off",1625,"CustButton",WS_TABSTOP,112,3,105,14
+  CONTROL "All On",1625,"CustButton",WS_TABSTOP,4,3,105,14
+  CONTROL "All Off",1626,"CustButton",WS_TABSTOP,112,3,105,14
   LTEXT "Light channels. Added together in EXR they give the final image:",-1,4,20,214,18
-  AUTOCHECKBOX "Diffuse (direct, GI)",1626,4,40,73,10,WS_TABSTOP
-  AUTOCHECKBOX "Specular",1627,79,40,139,10,WS_TABSTOP
-  AUTOCHECKBOX "Reflection",1628,4,53,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Refraction",1629,76,53,142,10,WS_TABSTOP
-  AUTOCHECKBOX "Translucency",1630,4,66,70,10,WS_TABSTOP
-  AUTOCHECKBOX "SSS",1631,76,66,142,10,WS_TABSTOP
-  AUTOCHECKBOX "Emission",1632,4,79,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Background",1633,76,79,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Diffuse (direct, GI)",1627,4,40,73,10,WS_TABSTOP
+  AUTOCHECKBOX "Specular",1628,79,40,139,10,WS_TABSTOP
+  AUTOCHECKBOX "Reflection",1629,4,53,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Refraction",1630,76,53,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Translucency",1631,4,66,70,10,WS_TABSTOP
+  AUTOCHECKBOX "SSS",1632,76,66,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Emission",1633,4,79,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Background",1634,76,79,142,10,WS_TABSTOP
   LTEXT "For compositing:",-1,4,92,214,9
-  AUTOCHECKBOX "Shadow",1634,4,103,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Diffuse Color",1635,76,103,142,10,WS_TABSTOP
-  AUTOCHECKBOX "Raw Light and GI",1636,4,116,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Each light",1637,76,116,142,10,WS_TABSTOP
-  AUTOCHECKBOX "Albedo",1638,4,129,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Normal",1639,76,129,142,10,WS_TABSTOP
-  AUTOCHECKBOX "Depth",1640,4,142,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Ambient Occlusion",1641,76,142,142,10,WS_TABSTOP
-  AUTOCHECKBOX "Object ID",1642,4,155,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Material ID",1643,76,155,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Shadow",1635,4,103,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Diffuse Color",1636,76,103,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Raw Light and GI",1637,4,116,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Each light",1638,76,116,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Albedo",1639,4,129,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Normal",1640,76,129,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Depth",1641,4,142,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Ambient Occlusion",1642,76,142,142,10,WS_TABSTOP
+  AUTOCHECKBOX "Object ID",1643,4,155,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Material ID",1644,76,155,142,10,WS_TABSTOP
   LTEXT "Saved with the final image. Denoised when Denoise channels too is on.",-1,4,168,214,18
 END
 2048 DIALOGEX 0,0,222,115
@@ -1245,17 +1247,17 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Channels and Saving",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Saves the final image, channels and masks after rendering.",-1,4,3,214,9
-  AUTOCHECKBOX "Save automatically after render",1644,4,14,214,10,WS_TABSTOP
+  AUTOCHECKBOX "Save automatically after render",1645,4,14,214,10,WS_TABSTOP
   LTEXT "Folder",-1,4,28,54,9
-  CONTROL "",1645,"CustEdit",WS_TABSTOP,58,27,160,10
-  CONTROL "Choose Folder...",1646,"CustButton",WS_TABSTOP,4,40,214,14
+  CONTROL "",1646,"CustEdit",WS_TABSTOP,58,27,160,10
+  CONTROL "Choose Folder...",1647,"CustButton",WS_TABSTOP,4,40,214,14
   LTEXT "File Name",-1,4,58,54,9
-  CONTROL "",1647,"CustEdit",WS_TABSTOP,58,57,160,10
-  AUTOCHECKBOX "Separate PNGs",1648,4,70,70,10,WS_TABSTOP
-  AUTOCHECKBOX "One PSD (all layers)",1649,76,70,142,10,WS_TABSTOP
-  AUTOCHECKBOX "EXR",1650,4,83,70,10,WS_TABSTOP
-  AUTOCHECKBOX "Save as 16-bit",1651,76,83,142,10,WS_TABSTOP
-  CONTROL "Open BLACK BOX RENDER Render Window",1652,"CustButton",WS_TABSTOP,4,96,214,14
+  CONTROL "",1648,"CustEdit",WS_TABSTOP,58,57,160,10
+  AUTOCHECKBOX "Separate PNGs",1649,4,70,70,10,WS_TABSTOP
+  AUTOCHECKBOX "One PSD (all layers)",1650,76,70,142,10,WS_TABSTOP
+  AUTOCHECKBOX "EXR",1651,4,83,70,10,WS_TABSTOP
+  AUTOCHECKBOX "Save as 16-bit",1652,76,83,142,10,WS_TABSTOP
+  CONTROL "Open BLACK BOX RENDER Render Window",1653,"CustButton",WS_TABSTOP,4,96,214,14
 END
 2049 DIALOGEX 0,0,222,138
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
@@ -1263,11 +1265,11 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "V-Ray and Corona Scenes",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "V-Ray and Corona scenes are read automatically at render time. The buttons below actually convert the scene (undo is available). They are also in the right-click menu of the viewport.",-1,4,3,214,26
-  CONTROL "Convert Whole Scene to BLACK BOX RENDER...",1653,"CustButton",WS_TABSTOP,4,31,214,14
-  CONTROL "Convert All Materials to BlackBoxMtl",1654,"CustButton",WS_TABSTOP,4,48,214,14
-  CONTROL "Convert Materials of Selected Objects",1655,"CustButton",WS_TABSTOP,4,65,214,14
-  CONTROL "Convert All Lights to BLACK BOX RENDER",1656,"CustButton",WS_TABSTOP,4,82,214,14
-  CONTROL "Convert V-Ray Proxies to BlackBoxProxy...",1657,"CustButton",WS_TABSTOP,4,99,214,14
+  CONTROL "Convert Whole Scene to BLACK BOX RENDER...",1654,"CustButton",WS_TABSTOP,4,31,214,14
+  CONTROL "Convert All Materials to BlackBoxMtl",1655,"CustButton",WS_TABSTOP,4,48,214,14
+  CONTROL "Convert Materials of Selected Objects",1656,"CustButton",WS_TABSTOP,4,65,214,14
+  CONTROL "Convert All Lights to BLACK BOX RENDER",1657,"CustButton",WS_TABSTOP,4,82,214,14
+  CONTROL "Convert V-Ray Proxies to BlackBoxProxy...",1658,"CustButton",WS_TABSTOP,4,99,214,14
   LTEXT "Saves each V-Ray proxy as a .bbproxy file, so the scene opens and renders on computers without V-Ray.",-1,4,116,214,18
 END
 2050 DIALOGEX 0,0,222,217
@@ -1275,30 +1277,30 @@ STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Animation",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  CONTROL "",1658,"CustButton",WS_TABSTOP,4,3,214,14
+  CONTROL "",1659,"CustButton",WS_TABSTOP,4,3,214,14
   LTEXT "From Frame",-1,4,21,54,9
-  CONTROL "",1659,"CustEdit",WS_TABSTOP,58,20,34,10
-  CONTROL "",1660,"SpinnerControl",0x0,92,20,7,10
+  CONTROL "",1660,"CustEdit",WS_TABSTOP,58,20,34,10
+  CONTROL "",1661,"SpinnerControl",0x0,92,20,7,10
   LTEXT "To Frame",-1,4,34,54,9
-  CONTROL "",1661,"CustEdit",WS_TABSTOP,58,33,34,10
-  CONTROL "",1662,"SpinnerControl",0x0,92,33,7,10
+  CONTROL "",1662,"CustEdit",WS_TABSTOP,58,33,34,10
+  CONTROL "",1663,"SpinnerControl",0x0,92,33,7,10
   LTEXT "Every Nth Frame",-1,4,47,54,9
-  CONTROL "",1663,"CustEdit",WS_TABSTOP,58,46,28,10
-  CONTROL "",1664,"SpinnerControl",0x0,86,46,7,10
-  AUTOCHECKBOX "Calculate GI first (no flicker)",1665,4,59,214,10,WS_TABSTOP
+  CONTROL "",1664,"CustEdit",WS_TABSTOP,58,46,28,10
+  CONTROL "",1665,"SpinnerControl",0x0,86,46,7,10
+  AUTOCHECKBOX "Calculate GI first (no flicker)",1666,4,59,214,10,WS_TABSTOP
   LTEXT "GI Every N Frames",-1,4,73,68,9
-  CONTROL "",1666,"CustEdit",WS_TABSTOP,72,72,28,10
-  CONTROL "",1667,"SpinnerControl",0x0,100,72,7,10
+  CONTROL "",1667,"CustEdit",WS_TABSTOP,72,72,28,10
+  CONTROL "",1668,"SpinnerControl",0x0,100,72,7,10
   LTEXT "Before rendering, GI is calculated at every few frames along the camera path, without making pictures. Every frame then uses the same GI, so the light does not flicker and each frame renders faster. For scenes where only the camera moves.",-1,4,85,214,42
   LTEXT "Folder",-1,4,130,54,9
-  CONTROL "",1668,"CustEdit",WS_TABSTOP,58,129,160,10
-  CONTROL "Choose Folder...",1669,"CustButton",WS_TABSTOP,4,142,214,14
+  CONTROL "",1669,"CustEdit",WS_TABSTOP,58,129,160,10
+  CONTROL "Choose Folder...",1670,"CustButton",WS_TABSTOP,4,142,214,14
   LTEXT "File Name",-1,4,160,54,9
-  CONTROL "",1670,"CustEdit",WS_TABSTOP,58,159,160,10
+  CONTROL "",1671,"CustEdit",WS_TABSTOP,58,159,160,10
   LTEXT "Format",-1,4,173,54,9
-  CONTROL "",1671,"CustEdit",WS_TABSTOP,58,172,160,10
-  AUTOCHECKBOX "Also make a video (AVI, not compressed)",1672,4,185,214,10,WS_TABSTOP
-  CONTROL "Render Animation",1673,"CustButton",WS_TABSTOP,4,198,214,14
+  CONTROL "",1672,"CustEdit",WS_TABSTOP,58,172,160,10
+  AUTOCHECKBOX "Also make a video (AVI, not compressed)",1673,4,185,214,10,WS_TABSTOP
+  CONTROL "Render Animation",1674,"CustButton",WS_TABSTOP,4,198,214,14
 END
 2051 DIALOGEX 0,0,108,50
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
@@ -1306,10 +1308,10 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "BlackBoxProxy",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "File",-1,4,4,40,9
-  CONTROL "None",1674,"CustButton",WS_TABSTOP,44,3,60,11
+  CONTROL "None",1675,"CustButton",WS_TABSTOP,44,3,60,11
   LTEXT "Display",-1,4,17,40,9
-  COMBOBOX 1675,44,16,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-  CONTROL "No file",1676,"CustButton",WS_TABSTOP,4,31,100,14
+  COMBOBOX 1676,44,16,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  CONTROL "No file",1677,"CustButton",WS_TABSTOP,4,31,100,14
 END
 2052 DIALOGEX 0,0,108,172
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
@@ -1317,134 +1319,134 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "BlackBoxCamera View",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Type",-1,4,4,40,9
-  COMBOBOX 1677,44,3,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1678,44,3,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Lens mm",-1,4,19,40,9
-  CONTROL "",1678,"CustEdit",WS_TABSTOP,44,18,28,10
-  CONTROL "",1679,"SpinnerControl",0x0,72,18,7,10
+  CONTROL "",1679,"CustEdit",WS_TABSTOP,44,18,28,10
+  CONTROL "",1680,"SpinnerControl",0x0,72,18,7,10
   LTEXT "Film mm",-1,4,32,40,9
-  CONTROL "",1680,"CustEdit",WS_TABSTOP,44,31,28,10
-  CONTROL "",1681,"SpinnerControl",0x0,72,31,7,10
+  CONTROL "",1681,"CustEdit",WS_TABSTOP,44,31,28,10
+  CONTROL "",1682,"SpinnerControl",0x0,72,31,7,10
   LTEXT "Ortho Width",-1,4,45,40,9
-  CONTROL "",1682,"CustEdit",WS_TABSTOP,44,44,34,10
-  CONTROL "",1683,"SpinnerControl",0x0,78,44,7,10
-  CONTROL "",1684,"CustButton",WS_TABSTOP,4,57,100,14
-  CONTROL "Iso",1685,"CustButton",WS_TABSTOP,4,74,22,14
-  CONTROL "Top",1686,"CustButton",WS_TABSTOP,29,74,22,14
-  CONTROL "Front",1687,"CustButton",WS_TABSTOP,54,74,22,14
-  CONTROL "Side",1688,"CustButton",WS_TABSTOP,79,74,22,14
+  CONTROL "",1683,"CustEdit",WS_TABSTOP,44,44,34,10
+  CONTROL "",1684,"SpinnerControl",0x0,78,44,7,10
+  CONTROL "",1685,"CustButton",WS_TABSTOP,4,57,100,14
+  CONTROL "Iso",1686,"CustButton",WS_TABSTOP,4,74,22,14
+  CONTROL "Top",1687,"CustButton",WS_TABSTOP,29,74,22,14
+  CONTROL "Front",1688,"CustButton",WS_TABSTOP,54,74,22,14
+  CONTROL "Side",1689,"CustButton",WS_TABSTOP,79,74,22,14
   LTEXT "Orthographic views without distortion. Click again for the next side.",-1,4,91,100,26
-  CONTROL "Look Through",1689,"CustButton",WS_TABSTOP,4,119,100,14
-  CONTROL "Match Current View",1690,"CustButton",WS_TABSTOP,4,136,100,14
-  CONTROL "Add / Remove Target",1691,"CustButton",WS_TABSTOP,4,153,100,14
+  CONTROL "Look Through",1690,"CustButton",WS_TABSTOP,4,119,100,14
+  CONTROL "Match Current View",1691,"CustButton",WS_TABSTOP,4,136,100,14
+  CONTROL "Add / Remove Target",1692,"CustButton",WS_TABSTOP,4,153,100,14
 END
 2053 DIALOGEX 0,0,108,74
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Straight Verticals",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Keep verticals straight",1692,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Keep verticals straight",1693,4,3,100,10,WS_TABSTOP
   LTEXT "Amount",-1,4,17,40,9
-  CONTROL "",1693,"CustEdit",WS_TABSTOP,44,16,28,10
-  CONTROL "",1694,"SpinnerControl",0x0,72,16,7,10
+  CONTROL "",1694,"CustEdit",WS_TABSTOP,44,16,28,10
+  CONTROL "",1695,"SpinnerControl",0x0,72,16,7,10
   LTEXT "Shift Up %",-1,4,30,41,9
-  CONTROL "",1695,"CustEdit",WS_TABSTOP,45,29,28,10
-  CONTROL "",1696,"SpinnerControl",0x0,73,29,7,10
+  CONTROL "",1696,"CustEdit",WS_TABSTOP,45,29,28,10
+  CONTROL "",1697,"SpinnerControl",0x0,73,29,7,10
   LTEXT "Shift Right %",-1,4,43,48,9
-  CONTROL "",1697,"CustEdit",WS_TABSTOP,52,42,28,10
-  CONTROL "",1698,"SpinnerControl",0x0,80,42,7,10
-  CONTROL "Level the Camera",1699,"CustButton",WS_TABSTOP,4,55,100,14
+  CONTROL "",1698,"CustEdit",WS_TABSTOP,52,42,28,10
+  CONTROL "",1699,"SpinnerControl",0x0,80,42,7,10
+  CONTROL "Level the Camera",1700,"CustButton",WS_TABSTOP,4,55,100,14
 END
 2054 DIALOGEX 0,0,108,199
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Focus and Blur (DOF)",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Depth of field",1700,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Depth of field",1701,4,3,100,10,WS_TABSTOP
   LTEXT "Focus On",-1,4,17,40,9
-  COMBOBOX 1701,44,16,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1702,44,16,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Distance",-1,4,32,40,9
-  CONTROL "",1702,"CustEdit",WS_TABSTOP,44,31,34,10
-  CONTROL "",1703,"SpinnerControl",0x0,78,31,7,10
+  CONTROL "",1703,"CustEdit",WS_TABSTOP,44,31,34,10
+  CONTROL "",1704,"SpinnerControl",0x0,78,31,7,10
   LTEXT "Object",-1,4,45,40,9
-  CONTROL "Pick",1704,"CustButton",WS_TABSTOP,44,44,60,11
-  CONTROL "Click Focus in View",1705,"CustButton",WS_TABSTOP,4,57,100,14
+  CONTROL "Pick",1705,"CustButton",WS_TABSTOP,44,44,60,11
+  CONTROL "Click Focus in View",1706,"CustButton",WS_TABSTOP,4,57,100,14
   LTEXT "Blur By",-1,4,75,100,9
-  COMBOBOX 1706,4,85,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1707,4,85,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Blur Size %",-1,4,101,41,9
-  CONTROL "",1707,"CustEdit",WS_TABSTOP,45,100,28,10
-  CONTROL "",1708,"SpinnerControl",0x0,73,100,7,10
+  CONTROL "",1708,"CustEdit",WS_TABSTOP,45,100,28,10
+  CONTROL "",1709,"SpinnerControl",0x0,73,100,7,10
   LTEXT "Blur x",-1,4,114,40,9
-  CONTROL "",1709,"CustEdit",WS_TABSTOP,44,113,28,10
-  CONTROL "",1710,"SpinnerControl",0x0,72,113,7,10
+  CONTROL "",1710,"CustEdit",WS_TABSTOP,44,113,28,10
+  CONTROL "",1711,"SpinnerControl",0x0,72,113,7,10
   LTEXT "Blur size: how wide a far light spreads, as % of the picture width.",-1,4,126,100,26
   LTEXT "Blades",-1,4,155,40,9
-  CONTROL "",1711,"CustEdit",WS_TABSTOP,44,154,28,10
-  CONTROL "",1712,"SpinnerControl",0x0,72,154,7,10
+  CONTROL "",1712,"CustEdit",WS_TABSTOP,44,154,28,10
+  CONTROL "",1713,"SpinnerControl",0x0,72,154,7,10
   LTEXT "Blade Rot. °",-1,4,168,40,9
-  CONTROL "",1713,"CustEdit",WS_TABSTOP,44,167,28,10
-  CONTROL "",1714,"SpinnerControl",0x0,72,167,7,10
-  CONTROL "",1715,"CustButton",WS_TABSTOP,4,180,100,14
+  CONTROL "",1714,"CustEdit",WS_TABSTOP,44,167,28,10
+  CONTROL "",1715,"SpinnerControl",0x0,72,167,7,10
+  CONTROL "",1716,"CustButton",WS_TABSTOP,4,180,100,14
 END
 2055 DIALOGEX 0,0,108,70
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Exposure",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Use these values",1716,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Use these values",1717,4,3,100,10,WS_TABSTOP
   LTEXT "ISO",-1,4,17,40,9
-  CONTROL "",1717,"CustEdit",WS_TABSTOP,44,16,28,10
-  CONTROL "",1718,"SpinnerControl",0x0,72,16,7,10
+  CONTROL "",1718,"CustEdit",WS_TABSTOP,44,16,28,10
+  CONTROL "",1719,"SpinnerControl",0x0,72,16,7,10
   LTEXT "f-stop",-1,4,30,40,9
-  CONTROL "",1719,"CustEdit",WS_TABSTOP,44,29,28,10
-  CONTROL "",1720,"SpinnerControl",0x0,72,29,7,10
+  CONTROL "",1720,"CustEdit",WS_TABSTOP,44,29,28,10
+  CONTROL "",1721,"SpinnerControl",0x0,72,29,7,10
   LTEXT "Shutter 1/s",-1,4,43,40,9
-  CONTROL "",1721,"CustEdit",WS_TABSTOP,44,42,28,10
-  CONTROL "",1722,"SpinnerControl",0x0,72,42,7,10
+  CONTROL "",1722,"CustEdit",WS_TABSTOP,44,42,28,10
+  CONTROL "",1723,"SpinnerControl",0x0,72,42,7,10
   LTEXT "EV Offset",-1,4,56,40,9
-  CONTROL "",1723,"CustEdit",WS_TABSTOP,44,55,28,10
-  CONTROL "",1724,"SpinnerControl",0x0,72,55,7,10
+  CONTROL "",1724,"CustEdit",WS_TABSTOP,44,55,28,10
+  CONTROL "",1725,"SpinnerControl",0x0,72,55,7,10
 END
 2056 DIALOGEX 0,0,108,44
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Clipping",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Cut near and far",1725,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Cut near and far",1726,4,3,100,10,WS_TABSTOP
   LTEXT "Near",-1,4,17,40,9
-  CONTROL "",1726,"CustEdit",WS_TABSTOP,44,16,34,10
-  CONTROL "",1727,"SpinnerControl",0x0,78,16,7,10
+  CONTROL "",1727,"CustEdit",WS_TABSTOP,44,16,34,10
+  CONTROL "",1728,"SpinnerControl",0x0,78,16,7,10
   LTEXT "Far",-1,4,30,40,9
-  CONTROL "",1728,"CustEdit",WS_TABSTOP,44,29,42,10
-  CONTROL "",1729,"SpinnerControl",0x0,86,29,7,10
+  CONTROL "",1729,"CustEdit",WS_TABSTOP,44,29,42,10
+  CONTROL "",1730,"SpinnerControl",0x0,86,29,7,10
 END
 2057 DIALOGEX 0,0,108,371
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "BlackBoxScatter",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "On",1730,4,3,100,10,WS_TABSTOP
-  CONTROL "",1731,"CustButton",WS_TABSTOP,4,16,100,14
+  AUTOCHECKBOX "On",1731,4,3,100,10,WS_TABSTOP
+  CONTROL "",1732,"CustButton",WS_TABSTOP,4,16,100,14
   LTEXT "1. Surfaces to cover",-1,4,33,100,9
-  LISTBOX 1732,4,44,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-  CONTROL "Pick",1733,"CustButton",WS_TABSTOP,4,104,49,13
-  CONTROL "Remove",1734,"CustButton",WS_TABSTOP,55,104,49,13
-  CONTROL "Choose from List...",1735,"CustButton",WS_TABSTOP,4,120,100,14
+  LISTBOX 1733,4,44,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1734,"CustButton",WS_TABSTOP,4,104,49,13
+  CONTROL "Remove",1735,"CustButton",WS_TABSTOP,55,104,49,13
+  CONTROL "Choose from List...",1736,"CustButton",WS_TABSTOP,4,120,100,14
   LTEXT "2. Objects to scatter",-1,4,137,100,9
-  LISTBOX 1736,4,148,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-  CONTROL "Pick",1737,"CustButton",WS_TABSTOP,4,208,49,13
-  CONTROL "Remove",1738,"CustButton",WS_TABSTOP,55,208,49,13
-  CONTROL "Choose from List...",1739,"CustButton",WS_TABSTOP,4,224,100,14
+  LISTBOX 1737,4,148,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1738,"CustButton",WS_TABSTOP,4,208,49,13
+  CONTROL "Remove",1739,"CustButton",WS_TABSTOP,55,208,49,13
+  CONTROL "Choose from List...",1740,"CustButton",WS_TABSTOP,4,224,100,14
   LTEXT "Selected Amount",-1,4,242,56,9
-  CONTROL "",1740,"CustEdit",WS_TABSTOP,60,241,28,10
-  CONTROL "",1741,"SpinnerControl",0x0,88,241,7,10
+  CONTROL "",1741,"CustEdit",WS_TABSTOP,60,241,28,10
+  CONTROL "",1742,"SpinnerControl",0x0,88,241,7,10
   LTEXT "Pick a line in the list, then set its amount. The list shows the shares in %.",-1,4,254,100,26
   LTEXT "Mix",-1,4,283,40,9
-  CONTROL "",1742,"CustEdit",WS_TABSTOP,44,282,60,10
+  CONTROL "",1743,"CustEdit",WS_TABSTOP,44,282,60,10
   LTEXT "Amounts in list order, for example 5, 2, 1. Blank: equal.",-1,4,295,100,18
-  AUTOCHECKBOX "Add an empty slot",1743,4,315,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Add an empty slot",1744,4,315,100,10,WS_TABSTOP
   LTEXT "Empty Amount",-1,4,329,48,9
-  CONTROL "",1744,"CustEdit",WS_TABSTOP,52,328,28,10
-  CONTROL "",1745,"SpinnerControl",0x0,80,328,7,10
+  CONTROL "",1745,"CustEdit",WS_TABSTOP,52,328,28,10
+  CONTROL "",1746,"SpinnerControl",0x0,80,328,7,10
   LTEXT "Leaves places empty. With Groups on they gather into bare patches.",-1,4,341,100,26
 END
 2058 DIALOGEX 0,0,108,309
@@ -1452,47 +1454,47 @@ STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Fur and Grass",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Make strands here",1746,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Make strands here",1747,4,3,100,10,WS_TABSTOP
   LTEXT "Works while the list of objects to scatter is empty. A few strand shapes are made and scattered like objects.",-1,4,16,100,35
   LTEXT "Length",-1,4,54,40,9
-  CONTROL "",1747,"CustEdit",WS_TABSTOP,44,53,34,10
-  CONTROL "",1748,"SpinnerControl",0x0,78,53,7,10
+  CONTROL "",1748,"CustEdit",WS_TABSTOP,44,53,34,10
+  CONTROL "",1749,"SpinnerControl",0x0,78,53,7,10
   LTEXT "Thickness",-1,4,67,40,9
-  CONTROL "",1749,"CustEdit",WS_TABSTOP,44,66,34,10
-  CONTROL "",1750,"SpinnerControl",0x0,78,66,7,10
+  CONTROL "",1750,"CustEdit",WS_TABSTOP,44,66,34,10
+  CONTROL "",1751,"SpinnerControl",0x0,78,66,7,10
   LTEXT "Taper",-1,4,80,40,9
-  CONTROL "",1751,"CustEdit",WS_TABSTOP,44,79,28,10
-  CONTROL "",1752,"SpinnerControl",0x0,72,79,7,10
+  CONTROL "",1752,"CustEdit",WS_TABSTOP,44,79,28,10
+  CONTROL "",1753,"SpinnerControl",0x0,72,79,7,10
   LTEXT "Gravity",-1,4,93,40,9
-  CONTROL "",1753,"CustEdit",WS_TABSTOP,44,92,28,10
-  CONTROL "",1754,"SpinnerControl",0x0,72,92,7,10
+  CONTROL "",1754,"CustEdit",WS_TABSTOP,44,92,28,10
+  CONTROL "",1755,"SpinnerControl",0x0,72,92,7,10
   LTEXT "Lean",-1,4,106,40,9
-  CONTROL "",1755,"CustEdit",WS_TABSTOP,44,105,28,10
-  CONTROL "",1756,"SpinnerControl",0x0,72,105,7,10
+  CONTROL "",1756,"CustEdit",WS_TABSTOP,44,105,28,10
+  CONTROL "",1757,"SpinnerControl",0x0,72,105,7,10
   LTEXT "Curl °",-1,4,119,40,9
-  CONTROL "",1757,"CustEdit",WS_TABSTOP,44,118,28,10
-  CONTROL "",1758,"SpinnerControl",0x0,72,118,7,10
+  CONTROL "",1758,"CustEdit",WS_TABSTOP,44,118,28,10
+  CONTROL "",1759,"SpinnerControl",0x0,72,118,7,10
   LTEXT "Length Var %",-1,4,132,45,9
-  CONTROL "",1759,"CustEdit",WS_TABSTOP,49,131,28,10
-  CONTROL "",1760,"SpinnerControl",0x0,77,131,7,10
+  CONTROL "",1760,"CustEdit",WS_TABSTOP,49,131,28,10
+  CONTROL "",1761,"SpinnerControl",0x0,77,131,7,10
   LTEXT "Thick Var %",-1,4,145,41,9
-  CONTROL "",1761,"CustEdit",WS_TABSTOP,45,144,28,10
-  CONTROL "",1762,"SpinnerControl",0x0,73,144,7,10
+  CONTROL "",1762,"CustEdit",WS_TABSTOP,45,144,28,10
+  CONTROL "",1763,"SpinnerControl",0x0,73,144,7,10
   LTEXT "Gravity Var %",-1,4,158,46,9
-  CONTROL "",1763,"CustEdit",WS_TABSTOP,50,157,28,10
-  CONTROL "",1764,"SpinnerControl",0x0,78,157,7,10
+  CONTROL "",1764,"CustEdit",WS_TABSTOP,50,157,28,10
+  CONTROL "",1765,"SpinnerControl",0x0,78,157,7,10
   LTEXT "Segments",-1,4,171,40,9
-  CONTROL "",1765,"CustEdit",WS_TABSTOP,44,170,28,10
-  CONTROL "",1766,"SpinnerControl",0x0,72,170,7,10
+  CONTROL "",1766,"CustEdit",WS_TABSTOP,44,170,28,10
+  CONTROL "",1767,"SpinnerControl",0x0,72,170,7,10
   LTEXT "Strand",-1,4,184,35,9
-  COMBOBOX 1767,39,183,65,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1768,39,183,65,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Shapes",-1,4,199,40,9
-  CONTROL "",1768,"CustEdit",WS_TABSTOP,44,198,28,10
-  CONTROL "",1769,"SpinnerControl",0x0,72,198,7,10
+  CONTROL "",1769,"CustEdit",WS_TABSTOP,44,198,28,10
+  CONTROL "",1770,"SpinnerControl",0x0,72,198,7,10
   LTEXT "Shapes: how many different strands are made.",-1,4,211,100,18
   LTEXT "Material",-1,4,232,40,9
-  CONTROL "None",1770,"CustButton",WS_TABSTOP,44,231,60,11
-  CONTROL "Show in Material Editor",1771,"CustButton",WS_TABSTOP,4,244,100,14
+  CONTROL "None",1771,"CustButton",WS_TABSTOP,44,231,60,11
+  CONTROL "Show in Material Editor",1772,"CustButton",WS_TABSTOP,4,244,100,14
   LTEXT "No material: the color of this object. Set Follow Slope to 1 and Slope Max to 180 for fur all around an object.",-1,4,261,100,44
 END
 2059 DIALOGEX 0,0,108,395
@@ -1500,53 +1502,53 @@ STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Amount and Pattern",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  CONTROL "",1772,"Static",SS_OWNERDRAW | SS_NOTIFY,4,3,100,50
+  CONTROL "",1773,"Static",SS_OWNERDRAW | SS_NOTIFY,4,3,100,50
   LTEXT "Pattern",-1,4,57,37,9
-  COMBOBOX 1773,41,56,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-  CONTROL "Choose by Picture...",1774,"CustButton",WS_TABSTOP,4,71,100,14
+  COMBOBOX 1774,41,56,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  CONTROL "Choose by Picture...",1775,"CustButton",WS_TABSTOP,4,71,100,14
   LTEXT "Placed: the saved places of a converted Forest Pack or Chaos Scatter object.",-1,4,88,100,26
   LTEXT "Amount By",-1,4,117,100,9
-  COMBOBOX 1775,4,127,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1776,4,127,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Number",-1,4,143,40,9
-  CONTROL "",1776,"CustEdit",WS_TABSTOP,44,142,34,10
-  CONTROL "",1777,"SpinnerControl",0x0,78,142,7,10
+  CONTROL "",1777,"CustEdit",WS_TABSTOP,44,142,34,10
+  CONTROL "",1778,"SpinnerControl",0x0,78,142,7,10
   LTEXT "Per m²",-1,4,156,40,9
-  CONTROL "",1778,"CustEdit",WS_TABSTOP,44,155,28,10
-  CONTROL "",1779,"SpinnerControl",0x0,72,155,7,10
+  CONTROL "",1779,"CustEdit",WS_TABSTOP,44,155,28,10
+  CONTROL "",1780,"SpinnerControl",0x0,72,155,7,10
   LTEXT "Gap X",-1,4,169,40,9
-  CONTROL "",1780,"CustEdit",WS_TABSTOP,44,168,34,10
-  CONTROL "",1781,"SpinnerControl",0x0,78,168,7,10
+  CONTROL "",1781,"CustEdit",WS_TABSTOP,44,168,34,10
+  CONTROL "",1782,"SpinnerControl",0x0,78,168,7,10
   LTEXT "Gap Y",-1,4,182,40,9
-  CONTROL "",1782,"CustEdit",WS_TABSTOP,44,181,34,10
-  CONTROL "",1783,"SpinnerControl",0x0,78,181,7,10
+  CONTROL "",1783,"CustEdit",WS_TABSTOP,44,181,34,10
+  CONTROL "",1784,"SpinnerControl",0x0,78,181,7,10
   LTEXT "Angle °",-1,4,195,40,9
-  CONTROL "",1784,"CustEdit",WS_TABSTOP,44,194,28,10
-  CONTROL "",1785,"SpinnerControl",0x0,72,194,7,10
+  CONTROL "",1785,"CustEdit",WS_TABSTOP,44,194,28,10
+  CONTROL "",1786,"SpinnerControl",0x0,72,194,7,10
   LTEXT "Row Shift",-1,4,208,40,9
-  CONTROL "",1786,"CustEdit",WS_TABSTOP,44,207,28,10
-  CONTROL "",1787,"SpinnerControl",0x0,72,207,7,10
+  CONTROL "",1787,"CustEdit",WS_TABSTOP,44,207,28,10
+  CONTROL "",1788,"SpinnerControl",0x0,72,207,7,10
   LTEXT "Scatter %",-1,4,221,40,9
-  CONTROL "",1788,"CustEdit",WS_TABSTOP,44,220,28,10
-  CONTROL "",1789,"SpinnerControl",0x0,72,220,7,10
+  CONTROL "",1789,"CustEdit",WS_TABSTOP,44,220,28,10
+  CONTROL "",1790,"SpinnerControl",0x0,72,220,7,10
   LTEXT "Pattern Shape",-1,4,234,46,9
-  CONTROL "",1790,"CustEdit",WS_TABSTOP,50,233,28,10
-  CONTROL "",1791,"SpinnerControl",0x0,78,233,7,10
+  CONTROL "",1791,"CustEdit",WS_TABSTOP,50,233,28,10
+  CONTROL "",1792,"SpinnerControl",0x0,78,233,7,10
   LTEXT "Shape: the height of zigzags and waves, how uneven Irregular is, the size of clumps.",-1,4,246,100,35
-  AUTOCHECKBOX "No overlapping",1792,4,283,100,10,WS_TABSTOP
+  AUTOCHECKBOX "No overlapping",1793,4,283,100,10,WS_TABSTOP
   LTEXT "Spacing x",-1,4,297,40,9
-  CONTROL "",1793,"CustEdit",WS_TABSTOP,44,296,28,10
-  CONTROL "",1794,"SpinnerControl",0x0,72,296,7,10
+  CONTROL "",1794,"CustEdit",WS_TABSTOP,44,296,28,10
+  CONTROL "",1795,"SpinnerControl",0x0,72,296,7,10
   LTEXT "Overlap %",-1,4,310,41,9
-  CONTROL "",1795,"CustEdit",WS_TABSTOP,45,309,28,10
-  CONTROL "",1796,"SpinnerControl",0x0,73,309,7,10
+  CONTROL "",1796,"CustEdit",WS_TABSTOP,45,309,28,10
+  CONTROL "",1797,"SpinnerControl",0x0,73,309,7,10
   LTEXT "How far two objects may reach into each other. 0: they never touch.",-1,4,322,100,26
   LTEXT "Limit",-1,4,351,40,9
-  CONTROL "",1797,"CustEdit",WS_TABSTOP,44,350,38,10
-  CONTROL "",1798,"SpinnerControl",0x0,82,350,7,10
+  CONTROL "",1798,"CustEdit",WS_TABSTOP,44,350,38,10
+  CONTROL "",1799,"SpinnerControl",0x0,82,350,7,10
   LTEXT "Seed",-1,4,364,40,9
-  CONTROL "",1799,"CustEdit",WS_TABSTOP,44,363,28,10
-  CONTROL "",1800,"SpinnerControl",0x0,72,363,7,10
-  CONTROL "New Arrangement",1801,"CustButton",WS_TABSTOP,4,376,100,14
+  CONTROL "",1800,"CustEdit",WS_TABSTOP,44,363,28,10
+  CONTROL "",1801,"SpinnerControl",0x0,72,363,7,10
+  CONTROL "New Arrangement",1802,"CustButton",WS_TABSTOP,4,376,100,14
 END
 2060 DIALOGEX 0,0,108,204
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
@@ -1554,64 +1556,64 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Along Splines",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "For the pattern Along splines: objects in a line on these splines.",-1,4,3,100,26
-  LISTBOX 1802,4,31,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-  CONTROL "Pick",1803,"CustButton",WS_TABSTOP,4,91,49,13
-  CONTROL "Remove",1804,"CustButton",WS_TABSTOP,55,91,49,13
-  CONTROL "Choose from List...",1805,"CustButton",WS_TABSTOP,4,107,100,14
+  LISTBOX 1803,4,31,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1804,"CustButton",WS_TABSTOP,4,91,49,13
+  CONTROL "Remove",1805,"CustButton",WS_TABSTOP,55,91,49,13
+  CONTROL "Choose from List...",1806,"CustButton",WS_TABSTOP,4,107,100,14
   LTEXT "Spacing",-1,4,125,40,9
-  CONTROL "",1806,"CustEdit",WS_TABSTOP,44,124,34,10
-  CONTROL "",1807,"SpinnerControl",0x0,78,124,7,10
+  CONTROL "",1807,"CustEdit",WS_TABSTOP,44,124,34,10
+  CONTROL "",1808,"SpinnerControl",0x0,78,124,7,10
   LTEXT "Side Offset",-1,4,138,46,9
-  CONTROL "",1808,"CustEdit",WS_TABSTOP,50,137,34,10
-  CONTROL "",1809,"SpinnerControl",0x0,84,137,7,10
+  CONTROL "",1809,"CustEdit",WS_TABSTOP,50,137,34,10
+  CONTROL "",1810,"SpinnerControl",0x0,84,137,7,10
   LTEXT "Side Spread",-1,4,151,40,9
-  CONTROL "",1810,"CustEdit",WS_TABSTOP,44,150,34,10
-  CONTROL "",1811,"SpinnerControl",0x0,78,150,7,10
+  CONTROL "",1811,"CustEdit",WS_TABSTOP,44,150,34,10
+  CONTROL "",1812,"SpinnerControl",0x0,78,150,7,10
   LTEXT "Direction",-1,4,164,100,9
-  COMBOBOX 1812,4,174,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-  AUTOCHECKBOX "Drop onto the surfaces",1813,4,189,100,10,WS_TABSTOP
+  COMBOBOX 1813,4,174,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  AUTOCHECKBOX "Drop onto the surfaces",1814,4,189,100,10,WS_TABSTOP
 END
 2061 DIALOGEX 0,0,108,192
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Groups",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Group by object",1814,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Group by object",1815,4,3,100,10,WS_TABSTOP
   LTEXT "Each object gathers in irregular patches.",-1,4,16,100,18
   LTEXT "Group Size",-1,4,37,40,9
-  CONTROL "",1815,"CustEdit",WS_TABSTOP,44,36,34,10
-  CONTROL "",1816,"SpinnerControl",0x0,78,36,7,10
+  CONTROL "",1816,"CustEdit",WS_TABSTOP,44,36,34,10
+  CONTROL "",1817,"SpinnerControl",0x0,78,36,7,10
   LTEXT "Uneven Edge",-1,4,50,42,9
-  CONTROL "",1817,"CustEdit",WS_TABSTOP,46,49,28,10
-  CONTROL "",1818,"SpinnerControl",0x0,74,49,7,10
+  CONTROL "",1818,"CustEdit",WS_TABSTOP,46,49,28,10
+  CONTROL "",1819,"SpinnerControl",0x0,74,49,7,10
   LTEXT "Blend",-1,4,63,40,9
-  CONTROL "",1819,"CustEdit",WS_TABSTOP,44,62,28,10
-  CONTROL "",1820,"SpinnerControl",0x0,72,62,7,10
+  CONTROL "",1820,"CustEdit",WS_TABSTOP,44,62,28,10
+  CONTROL "",1821,"SpinnerControl",0x0,72,62,7,10
   LTEXT "Empty %",-1,4,76,40,9
-  CONTROL "",1821,"CustEdit",WS_TABSTOP,44,75,28,10
-  CONTROL "",1822,"SpinnerControl",0x0,72,75,7,10
+  CONTROL "",1822,"CustEdit",WS_TABSTOP,44,75,28,10
+  CONTROL "",1823,"SpinnerControl",0x0,72,75,7,10
   LTEXT "Group Shape",-1,4,89,42,9
-  COMBOBOX 1823,46,88,58,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1824,46,88,58,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Noise Size",-1,4,104,40,9
-  CONTROL "",1824,"CustEdit",WS_TABSTOP,44,103,34,10
-  CONTROL "",1825,"SpinnerControl",0x0,78,103,7,10
+  CONTROL "",1825,"CustEdit",WS_TABSTOP,44,103,34,10
+  CONTROL "",1826,"SpinnerControl",0x0,78,103,7,10
   LTEXT "Size of the bumps on the border. 0: same as Group Size.",-1,4,116,100,26
   LTEXT "Soft Border",-1,4,145,46,9
-  CONTROL "",1826,"CustEdit",WS_TABSTOP,50,144,34,10
-  CONTROL "",1827,"SpinnerControl",0x0,84,144,7,10
+  CONTROL "",1827,"CustEdit",WS_TABSTOP,50,144,34,10
+  CONTROL "",1828,"SpinnerControl",0x0,84,144,7,10
   LTEXT "Neighbors mix inside this distance from the border.",-1,4,157,100,18
   LTEXT "Stripe °",-1,4,178,44,9
-  CONTROL "",1828,"CustEdit",WS_TABSTOP,48,177,28,10
-  CONTROL "",1829,"SpinnerControl",0x0,76,177,7,10
+  CONTROL "",1829,"CustEdit",WS_TABSTOP,48,177,28,10
+  CONTROL "",1830,"SpinnerControl",0x0,76,177,7,10
 END
 2062 DIALOGEX 0,0,108,79
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Cutting",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Cut at the surface edge",1830,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Cut at the surface edge",1831,4,3,100,10,WS_TABSTOP
   LTEXT "Cuts off the parts that stick out past the border of the surface or spline.",-1,4,16,100,26
-  AUTOCHECKBOX "Cut at the areas in Where",1831,4,44,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Cut at the areas in Where",1832,4,44,100,10,WS_TABSTOP
   LTEXT "Cuts at the closed splines and objects of Where too.",-1,4,57,100,18
 END
 2063 DIALOGEX 0,0,108,237
@@ -1620,41 +1622,41 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Variation",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Size Min",-1,4,4,40,9
-  CONTROL "",1832,"CustEdit",WS_TABSTOP,44,3,28,10
-  CONTROL "",1833,"SpinnerControl",0x0,72,3,7,10
+  CONTROL "",1833,"CustEdit",WS_TABSTOP,44,3,28,10
+  CONTROL "",1834,"SpinnerControl",0x0,72,3,7,10
   LTEXT "Size Max",-1,4,17,40,9
-  CONTROL "",1834,"CustEdit",WS_TABSTOP,44,16,28,10
-  CONTROL "",1835,"SpinnerControl",0x0,72,16,7,10
+  CONTROL "",1835,"CustEdit",WS_TABSTOP,44,16,28,10
+  CONTROL "",1836,"SpinnerControl",0x0,72,16,7,10
   LTEXT "Turn ° ±",-1,4,30,40,9
-  CONTROL "",1836,"CustEdit",WS_TABSTOP,44,29,28,10
-  CONTROL "",1837,"SpinnerControl",0x0,72,29,7,10
+  CONTROL "",1837,"CustEdit",WS_TABSTOP,44,29,28,10
+  CONTROL "",1838,"SpinnerControl",0x0,72,29,7,10
   LTEXT "Turn By",-1,4,43,100,9
-  COMBOBOX 1838,4,53,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1839,4,53,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Step °",-1,4,69,40,9
-  CONTROL "",1839,"CustEdit",WS_TABSTOP,44,68,28,10
-  CONTROL "",1840,"SpinnerControl",0x0,72,68,7,10
+  CONTROL "",1840,"CustEdit",WS_TABSTOP,44,68,28,10
+  CONTROL "",1841,"SpinnerControl",0x0,72,68,7,10
   LTEXT "Angles °",-1,4,82,40,9
-  CONTROL "",1841,"CustEdit",WS_TABSTOP,44,81,60,10
+  CONTROL "",1842,"CustEdit",WS_TABSTOP,44,81,60,10
   LTEXT "Tilt ° ±",-1,4,95,40,9
-  CONTROL "",1842,"CustEdit",WS_TABSTOP,44,94,28,10
-  CONTROL "",1843,"SpinnerControl",0x0,72,94,7,10
+  CONTROL "",1843,"CustEdit",WS_TABSTOP,44,94,28,10
+  CONTROL "",1844,"SpinnerControl",0x0,72,94,7,10
   LTEXT "Follow Slope",-1,4,108,42,9
-  CONTROL "",1844,"CustEdit",WS_TABSTOP,46,107,28,10
-  CONTROL "",1845,"SpinnerControl",0x0,74,107,7,10
+  CONTROL "",1845,"CustEdit",WS_TABSTOP,46,107,28,10
+  CONTROL "",1846,"SpinnerControl",0x0,74,107,7,10
   LTEXT "Base",-1,4,121,37,9
-  COMBOBOX 1846,41,120,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1847,41,120,63,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Raise",-1,4,136,40,9
-  CONTROL "",1847,"CustEdit",WS_TABSTOP,44,135,34,10
-  CONTROL "",1848,"SpinnerControl",0x0,78,135,7,10
+  CONTROL "",1848,"CustEdit",WS_TABSTOP,44,135,34,10
+  CONTROL "",1849,"SpinnerControl",0x0,78,135,7,10
   LTEXT "Stretch Min",-1,4,149,41,9
-  CONTROL "",1849,"CustEdit",WS_TABSTOP,45,148,28,10
-  CONTROL "",1850,"SpinnerControl",0x0,73,148,7,10
+  CONTROL "",1850,"CustEdit",WS_TABSTOP,45,148,28,10
+  CONTROL "",1851,"SpinnerControl",0x0,73,148,7,10
   LTEXT "Stretch Max",-1,4,162,41,9
-  CONTROL "",1851,"CustEdit",WS_TABSTOP,45,161,28,10
-  CONTROL "",1852,"SpinnerControl",0x0,73,161,7,10
+  CONTROL "",1852,"CustEdit",WS_TABSTOP,45,161,28,10
+  CONTROL "",1853,"SpinnerControl",0x0,73,161,7,10
   LTEXT "Stretch changes the height only.",-1,4,174,100,18
   LTEXT "Sizes",-1,4,195,40,9
-  CONTROL "",1853,"CustEdit",WS_TABSTOP,44,194,60,10
+  CONTROL "",1854,"CustEdit",WS_TABSTOP,44,194,60,10
   LTEXT "A size for each object in list order, for example 1, 2, 0.5. Empty: 1.",-1,4,207,100,26
 END
 2064 DIALOGEX 0,0,108,308
@@ -1663,50 +1665,50 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Where",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Slope Max °",-1,4,4,40,9
-  CONTROL "",1854,"CustEdit",WS_TABSTOP,44,3,28,10
-  CONTROL "",1855,"SpinnerControl",0x0,72,3,7,10
+  CONTROL "",1855,"CustEdit",WS_TABSTOP,44,3,28,10
+  CONTROL "",1856,"SpinnerControl",0x0,72,3,7,10
   LTEXT "Slope Min °",-1,4,17,40,9
-  CONTROL "",1856,"CustEdit",WS_TABSTOP,44,16,28,10
-  CONTROL "",1857,"SpinnerControl",0x0,72,16,7,10
-  AUTOCHECKBOX "Limit the height",1858,4,29,100,10,WS_TABSTOP
+  CONTROL "",1857,"CustEdit",WS_TABSTOP,44,16,28,10
+  CONTROL "",1858,"SpinnerControl",0x0,72,16,7,10
+  AUTOCHECKBOX "Limit the height",1859,4,29,100,10,WS_TABSTOP
   LTEXT "Lowest",-1,4,43,41,9
-  CONTROL "",1859,"CustEdit",WS_TABSTOP,45,42,34,10
-  CONTROL "",1860,"SpinnerControl",0x0,79,42,7,10
+  CONTROL "",1860,"CustEdit",WS_TABSTOP,45,42,34,10
+  CONTROL "",1861,"SpinnerControl",0x0,79,42,7,10
   LTEXT "Highest",-1,4,56,41,9
-  CONTROL "",1861,"CustEdit",WS_TABSTOP,45,55,34,10
-  CONTROL "",1862,"SpinnerControl",0x0,79,55,7,10
+  CONTROL "",1862,"CustEdit",WS_TABSTOP,45,55,34,10
+  CONTROL "",1863,"SpinnerControl",0x0,79,55,7,10
   LTEXT "Density Map",-1,4,69,40,9
-  CONTROL "None",1863,"CustButton",WS_TABSTOP,46,68,58,11
+  CONTROL "None",1864,"CustButton",WS_TABSTOP,46,68,58,11
   LTEXT "White: many, black: none. Map channel 1.",-1,4,81,100,18
   LTEXT "Only inside these splines or objects",-1,4,101,100,18
-  LISTBOX 1864,4,121,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-  CONTROL "Pick",1865,"CustButton",WS_TABSTOP,4,181,49,13
-  CONTROL "Remove",1866,"CustButton",WS_TABSTOP,55,181,49,13
+  LISTBOX 1865,4,121,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1866,"CustButton",WS_TABSTOP,4,181,49,13
+  CONTROL "Remove",1867,"CustButton",WS_TABSTOP,55,181,49,13
   LTEXT "Keep away from these splines or objects",-1,4,197,100,18
-  LISTBOX 1867,4,217,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
-  CONTROL "Pick",1868,"CustButton",WS_TABSTOP,4,277,49,13
-  CONTROL "Remove",1869,"CustButton",WS_TABSTOP,55,277,49,13
+  LISTBOX 1868,4,217,100,58,LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_BORDER | WS_TABSTOP
+  CONTROL "Pick",1869,"CustButton",WS_TABSTOP,4,277,49,13
+  CONTROL "Remove",1870,"CustButton",WS_TABSTOP,55,277,49,13
   LTEXT "Margin",-1,4,294,40,9
-  CONTROL "",1870,"CustEdit",WS_TABSTOP,44,293,34,10
-  CONTROL "",1871,"SpinnerControl",0x0,78,293,7,10
+  CONTROL "",1871,"CustEdit",WS_TABSTOP,44,293,34,10
+  CONTROL "",1872,"SpinnerControl",0x0,78,293,7,10
 END
 2065 DIALOGEX 0,0,108,111
 STYLE DS_SETFONT | WS_CHILD | WS_VISIBLE
 FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Near the Edges",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
-  AUTOCHECKBOX "Change near the edges",1872,4,3,100,10,WS_TABSTOP
+  AUTOCHECKBOX "Change near the edges",1873,4,3,100,10,WS_TABSTOP
   LTEXT "Edges Of",-1,4,17,100,9
-  COMBOBOX 1873,4,27,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1874,4,27,100,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Distance",-1,4,43,40,9
-  CONTROL "",1874,"CustEdit",WS_TABSTOP,44,42,34,10
-  CONTROL "",1875,"SpinnerControl",0x0,78,42,7,10
+  CONTROL "",1875,"CustEdit",WS_TABSTOP,44,42,34,10
+  CONTROL "",1876,"SpinnerControl",0x0,78,42,7,10
   LTEXT "Size x",-1,4,56,40,9
-  CONTROL "",1876,"CustEdit",WS_TABSTOP,44,55,28,10
-  CONTROL "",1877,"SpinnerControl",0x0,72,55,7,10
+  CONTROL "",1877,"CustEdit",WS_TABSTOP,44,55,28,10
+  CONTROL "",1878,"SpinnerControl",0x0,72,55,7,10
   LTEXT "Amount %",-1,4,69,40,9
-  CONTROL "",1878,"CustEdit",WS_TABSTOP,44,68,28,10
-  CONTROL "",1879,"SpinnerControl",0x0,72,68,7,10
+  CONTROL "",1879,"CustEdit",WS_TABSTOP,44,68,28,10
+  CONTROL "",1880,"SpinnerControl",0x0,72,68,7,10
   LTEXT "Size and amount right at the edge. Both return to normal at the distance.",-1,4,81,100,26
 END
 2066 DIALOGEX 0,0,108,78
@@ -1715,12 +1717,12 @@ FONT 8,"MS Sans Serif",0,0,1
 BEGIN
   CONTROL "Viewport and Objects",65000,"Static",SS_LEFT | NOT WS_VISIBLE,0,0,1,1
   LTEXT "Show As",-1,4,4,40,9
-  COMBOBOX 1880,44,3,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+  COMBOBOX 1881,44,3,60,200,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
   LTEXT "Show Max",-1,4,19,40,9
-  CONTROL "",1881,"CustEdit",WS_TABSTOP,44,18,28,10
-  CONTROL "",1882,"SpinnerControl",0x0,72,18,7,10
+  CONTROL "",1882,"CustEdit",WS_TABSTOP,44,18,28,10
+  CONTROL "",1883,"SpinnerControl",0x0,72,18,7,10
   LTEXT "Full: the real shapes. Lower Show Max if the view gets slow.",-1,4,31,100,26
-  CONTROL "Make Real Objects",1883,"CustButton",WS_TABSTOP,4,59,100,14
+  CONTROL "Make Real Objects",1884,"CustButton",WS_TABSTOP,4,59,100,14
 END
 STRINGTABLE
 BEGIN
@@ -2071,207 +2073,208 @@ BEGIN
   444 "GI Desaturate %"
   445 "Allow caustics"
   446 "Open the render window"
-  447 "Caustics (materials that have it on)"
-  448 "Photons (million)"
-  449 "Render Button"
-  450 "Starts real-time (GPU)"
-  451 "Starts the final render"
-  452 "BLACK BOX RENDER Quality"
-  453 "Exposure"
-  454 "Auto (fits scene brightness)"
-  455 "Manual (EV)"
-  456 "From camera: ISO, f-stop, shutter (default)"
-  457 "ISO, f-stop, shutter set below"
-  458 "EV Offset"
-  459 "ISO / f-stop"
-  460 "Shutter 1/s"
-  461 "Env. Map"
-  462 "Env. Rot. °"
-  463 "Show environment in background"
-  464 "Light Mix"
-  465 "Each light separately (instances together)"
-  466 "By the Light Group numbers (1 to 8)"
-  467 "Override Mtl"
-  468 "AO Distance"
-  469 "Exposure and Environment"
-  470 "Diffuse (direct, GI)"
-  471 "Specular"
-  472 "Diffuse Color"
-  473 "Raw Light and GI"
-  474 "Each light"
-  475 "Albedo"
-  476 "Normal"
-  477 "Ambient Occlusion"
-  478 "Object ID"
-  479 "Material ID"
-  480 "Render Channels"
-  481 "Save automatically after render"
-  482 "Folder"
-  483 "File Name"
-  484 "Separate PNGs"
-  485 "One PSD (all layers)"
-  486 "EXR"
-  487 "Save as 16-bit"
-  488 "Channels and Saving"
-  489 "V-Ray and Corona Scenes"
-  490 "From Frame"
-  491 "To Frame"
-  492 "Every Nth Frame"
-  493 "Calculate GI first (no flicker)"
-  494 "GI Every N Frames"
-  495 "Format"
-  496 "Also make a video (AVI, not compressed)"
-  497 "Animation"
-  498 "File"
-  499 "Choose a BLACK BOX RENDER proxy file"
-  500 "BLACK BOX RENDER Proxy (*.bbproxy; *.skyproxy)|*.bbproxy;*.skyproxy|All files (*.*)|*.*|"
-  501 "Display"
-  502 "Preview"
-  503 "Box"
-  504 "Full mesh"
-  505 "BlackBoxProxy"
-  506 "Type"
-  507 "Perspective"
-  508 "Orthographic"
-  509 "Lens mm"
-  510 "Film mm"
-  511 "Ortho Width"
-  512 "BlackBoxCamera View"
-  513 "Keep verticals straight"
-  514 "Shift Up %"
-  515 "Shift Right %"
-  516 "Straight Verticals"
-  517 "Depth of field"
-  518 "Focus On"
-  519 "Target"
-  520 "Blur By"
-  521 "f-stop (real lens)"
-  522 "Blur size"
-  523 "Blur Size %"
-  524 "Blur x"
-  525 "Blades"
-  526 "Blade Rot. °"
-  527 "Focus and Blur (DOF)"
-  528 "Use these values"
-  529 "ISO"
-  530 "f-stop"
-  531 "Cut near and far"
-  532 "Near"
-  533 "Far"
-  534 "Clipping"
-  535 "BlackBoxScatter"
-  536 "Mix"
-  537 "Add an empty slot"
-  538 "Empty Amount"
-  539 "Make strands here"
-  540 "Taper"
-  541 "Gravity"
-  542 "Lean"
-  543 "Curl °"
-  544 "Length Var %"
-  545 "Thick Var %"
-  546 "Gravity Var %"
-  547 "Segments"
-  548 "Strand"
-  549 "Flat blade"
-  550 "Round, 3 sides"
-  551 "Round, 4 sides"
-  552 "Round, 6 sides"
-  553 "Shapes"
-  554 "Fur and Grass"
-  555 "Pattern"
-  556 "Rows"
-  557 "Placed"
-  558 "Grid"
-  559 "Staggered"
-  560 "Zigzag"
-  561 "Hexagons"
-  562 "Honeycomb"
-  563 "Irregular"
-  564 "Clumps"
-  565 "Rings"
-  566 "Spiral"
-  567 "Waves"
-  568 "Along splines"
-  569 "Amount By"
-  570 "Total number"
-  571 "Per square meter"
-  572 "Number"
-  573 "Per m²"
-  574 "Gap X"
-  575 "Gap Y"
-  576 "Angle °"
-  577 "Scatter %"
-  578 "Pattern Shape"
-  579 "No overlapping"
-  580 "Spacing x"
-  581 "Overlap %"
-  582 "Limit"
-  583 "Amount and Pattern"
-  584 "Along Splines"
-  585 "Path Step"
-  586 "Side Offset"
-  587 "Side Spread"
-  588 "Direction"
-  589 "Follow the spline"
-  590 "Keep as it is"
-  591 "Turn as in Variation"
-  592 "Drop onto the surfaces"
-  593 "Group by object"
-  594 "Group Size"
-  595 "Uneven Edge"
-  596 "Blend"
-  597 "Empty %"
-  598 "Group Shape"
-  599 "Patches"
-  600 "Clouds"
-  601 "Stripes"
-  602 "Noise Size"
-  603 "Soft Border"
-  604 "Stripe °"
-  605 "Groups"
-  606 "Cut at the surface edge"
-  607 "Cut at the areas in Where"
-  608 "Cutting"
-  609 "Size Min"
-  610 "Size Max"
-  611 "Turn ° ±"
-  612 "Turn By"
-  613 "Any angle"
-  614 "Steps"
-  615 "Listed angles"
-  616 "Step °"
-  617 "Angles °"
-  618 "Tilt ° ±"
-  619 "Follow Slope"
-  620 "Base"
-  621 "Bottom center"
-  622 "Pivot"
-  623 "Raise"
-  624 "Stretch Min"
-  625 "Stretch Max"
-  626 "Sizes"
-  627 "Variation"
-  628 "Slope Max °"
-  629 "Slope Min °"
-  630 "Limit the height"
-  631 "Lowest"
-  632 "Highest"
-  633 "Density Map"
-  634 "Margin"
-  635 "Change near the edges"
-  636 "Edges Of"
-  637 "Surface and areas"
-  638 "Surface only"
-  639 "Areas only"
-  640 "Size x"
-  641 "Amount %"
-  642 "Near the Edges"
-  643 "Show As"
-  644 "Nothing"
-  645 "Boxes"
-  646 "Crosses"
-  647 "Full"
-  648 "Show Max"
-  649 "Viewport and Objects"
+  447 "GI Cache (faster interiors)"
+  448 "Caustics (materials that have it on)"
+  449 "Photons (million)"
+  450 "Render Button"
+  451 "Starts real-time (GPU)"
+  452 "Starts the final render"
+  453 "BLACK BOX RENDER Quality"
+  454 "Exposure"
+  455 "Auto (fits scene brightness)"
+  456 "Manual (EV)"
+  457 "From camera: ISO, f-stop, shutter (default)"
+  458 "ISO, f-stop, shutter set below"
+  459 "EV Offset"
+  460 "ISO / f-stop"
+  461 "Shutter 1/s"
+  462 "Env. Map"
+  463 "Env. Rot. °"
+  464 "Show environment in background"
+  465 "Light Mix"
+  466 "Each light separately (instances together)"
+  467 "By the Light Group numbers (1 to 8)"
+  468 "Override Mtl"
+  469 "AO Distance"
+  470 "Exposure and Environment"
+  471 "Diffuse (direct, GI)"
+  472 "Specular"
+  473 "Diffuse Color"
+  474 "Raw Light and GI"
+  475 "Each light"
+  476 "Albedo"
+  477 "Normal"
+  478 "Ambient Occlusion"
+  479 "Object ID"
+  480 "Material ID"
+  481 "Render Channels"
+  482 "Save automatically after render"
+  483 "Folder"
+  484 "File Name"
+  485 "Separate PNGs"
+  486 "One PSD (all layers)"
+  487 "EXR"
+  488 "Save as 16-bit"
+  489 "Channels and Saving"
+  490 "V-Ray and Corona Scenes"
+  491 "From Frame"
+  492 "To Frame"
+  493 "Every Nth Frame"
+  494 "Calculate GI first (no flicker)"
+  495 "GI Every N Frames"
+  496 "Format"
+  497 "Also make a video (AVI, not compressed)"
+  498 "Animation"
+  499 "File"
+  500 "Choose a BLACK BOX RENDER proxy file"
+  501 "BLACK BOX RENDER Proxy (*.bbproxy; *.skyproxy)|*.bbproxy;*.skyproxy|All files (*.*)|*.*|"
+  502 "Display"
+  503 "Preview"
+  504 "Box"
+  505 "Full mesh"
+  506 "BlackBoxProxy"
+  507 "Type"
+  508 "Perspective"
+  509 "Orthographic"
+  510 "Lens mm"
+  511 "Film mm"
+  512 "Ortho Width"
+  513 "BlackBoxCamera View"
+  514 "Keep verticals straight"
+  515 "Shift Up %"
+  516 "Shift Right %"
+  517 "Straight Verticals"
+  518 "Depth of field"
+  519 "Focus On"
+  520 "Target"
+  521 "Blur By"
+  522 "f-stop (real lens)"
+  523 "Blur size"
+  524 "Blur Size %"
+  525 "Blur x"
+  526 "Blades"
+  527 "Blade Rot. °"
+  528 "Focus and Blur (DOF)"
+  529 "Use these values"
+  530 "ISO"
+  531 "f-stop"
+  532 "Cut near and far"
+  533 "Near"
+  534 "Far"
+  535 "Clipping"
+  536 "BlackBoxScatter"
+  537 "Mix"
+  538 "Add an empty slot"
+  539 "Empty Amount"
+  540 "Make strands here"
+  541 "Taper"
+  542 "Gravity"
+  543 "Lean"
+  544 "Curl °"
+  545 "Length Var %"
+  546 "Thick Var %"
+  547 "Gravity Var %"
+  548 "Segments"
+  549 "Strand"
+  550 "Flat blade"
+  551 "Round, 3 sides"
+  552 "Round, 4 sides"
+  553 "Round, 6 sides"
+  554 "Shapes"
+  555 "Fur and Grass"
+  556 "Pattern"
+  557 "Rows"
+  558 "Placed"
+  559 "Grid"
+  560 "Staggered"
+  561 "Zigzag"
+  562 "Hexagons"
+  563 "Honeycomb"
+  564 "Irregular"
+  565 "Clumps"
+  566 "Rings"
+  567 "Spiral"
+  568 "Waves"
+  569 "Along splines"
+  570 "Amount By"
+  571 "Total number"
+  572 "Per square meter"
+  573 "Number"
+  574 "Per m²"
+  575 "Gap X"
+  576 "Gap Y"
+  577 "Angle °"
+  578 "Scatter %"
+  579 "Pattern Shape"
+  580 "No overlapping"
+  581 "Spacing x"
+  582 "Overlap %"
+  583 "Limit"
+  584 "Amount and Pattern"
+  585 "Along Splines"
+  586 "Path Step"
+  587 "Side Offset"
+  588 "Side Spread"
+  589 "Direction"
+  590 "Follow the spline"
+  591 "Keep as it is"
+  592 "Turn as in Variation"
+  593 "Drop onto the surfaces"
+  594 "Group by object"
+  595 "Group Size"
+  596 "Uneven Edge"
+  597 "Blend"
+  598 "Empty %"
+  599 "Group Shape"
+  600 "Patches"
+  601 "Clouds"
+  602 "Stripes"
+  603 "Noise Size"
+  604 "Soft Border"
+  605 "Stripe °"
+  606 "Groups"
+  607 "Cut at the surface edge"
+  608 "Cut at the areas in Where"
+  609 "Cutting"
+  610 "Size Min"
+  611 "Size Max"
+  612 "Turn ° ±"
+  613 "Turn By"
+  614 "Any angle"
+  615 "Steps"
+  616 "Listed angles"
+  617 "Step °"
+  618 "Angles °"
+  619 "Tilt ° ±"
+  620 "Follow Slope"
+  621 "Base"
+  622 "Bottom center"
+  623 "Pivot"
+  624 "Raise"
+  625 "Stretch Min"
+  626 "Stretch Max"
+  627 "Sizes"
+  628 "Variation"
+  629 "Slope Max °"
+  630 "Slope Min °"
+  631 "Limit the height"
+  632 "Lowest"
+  633 "Highest"
+  634 "Density Map"
+  635 "Margin"
+  636 "Change near the edges"
+  637 "Edges Of"
+  638 "Surface and areas"
+  639 "Surface only"
+  640 "Areas only"
+  641 "Size x"
+  642 "Amount %"
+  643 "Near the Edges"
+  644 "Show As"
+  645 "Nothing"
+  646 "Boxes"
+  647 "Crosses"
+  648 "Full"
+  649 "Show Max"
+  650 "Viewport and Objects"
 END

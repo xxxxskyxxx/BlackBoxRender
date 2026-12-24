@@ -6,7 +6,7 @@ h2{font-size:22px;margin-top:48px}h3{font-size:17px;margin:28px 0 6px}code{backg
 table{border-collapse:collapse;width:100%;margin:8px 0 16px}td,th{border-bottom:1px solid #dde1e7;padding:8px 10px 8px 0;text-align:left;vertical-align:top}td:first-child{width:34%;font-weight:600}li{margin:4px 0}
 figure{margin:14px 0 24px}figure img{display:block;max-width:100%;height:auto;border:1px solid #dde1e7;border-radius:6px}figcaption{font-size:14px;color:#5b6270;margin-top:6px}
 nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-width:600px){nav{columns:1}}</style></head><body>
-<header><img src="guide.jpg" alt=""><div><h1>BLACK BOX RENDER User Guide</h1><p>Version 0.3 for 3ds Max 2023 - 2027</p></div></header>
+<header><img src="guide.jpg" alt=""><div><h1>BLACK BOX RENDER User Guide</h1><p>Version 0.4 for 3ds Max 2023 - 2027</p></div></header>
 <nav><a href="#s1">Rendering</a>
 <a href="#s2">Render size</a>
 <a href="#s3">Camera exposure</a>
@@ -29,24 +29,25 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <a href="#s20">BlackBoxRaySwitch: a different material for each kind of ray</a>
 <a href="#s21">BlackBoxMatte: shadows on a transparent floor</a>
 <a href="#s22">Less color bleeding</a>
-<a href="#s23">More or less bounced light from one material</a>
-<a href="#s24">Animation without flicker</a>
-<a href="#s25">Caustics</a>
-<a href="#s26">Rounded edges</a>
-<a href="#s27">V-Ray and Corona scenes</a>
-<a href="#s28">BlackBoxProxy: V-Ray proxies without V-Ray</a>
-<a href="#s29">Using objects as lights</a>
-<a href="#s30">Spline lights</a>
-<a href="#s31">Post and saving</a>
-<a href="#s32">Render channels</a>
-<a href="#s33">Mask layers</a>
-<a href="#s34">Hiding lights</a>
-<a href="#s35">What is installed</a>
-<a href="#s36">Not supported yet</a>
-<a href="#s37">3ds Max versions</a>
-<a href="#s38">Installing and updating</a>
-<a href="#s39">Uninstalling</a>
-<a href="#s40">About</a></nav>
+<a href="#s23">Faster interiors: GI Cache</a>
+<a href="#s24">More or less bounced light from one material</a>
+<a href="#s25">Animation without flicker</a>
+<a href="#s26">Caustics</a>
+<a href="#s27">Rounded edges</a>
+<a href="#s28">V-Ray and Corona scenes</a>
+<a href="#s29">BlackBoxProxy: V-Ray proxies without V-Ray</a>
+<a href="#s30">Using objects as lights</a>
+<a href="#s31">Spline lights</a>
+<a href="#s32">Post and saving</a>
+<a href="#s33">Render channels</a>
+<a href="#s34">Mask layers</a>
+<a href="#s35">Hiding lights</a>
+<a href="#s36">What is installed</a>
+<a href="#s37">Not supported yet</a>
+<a href="#s38">3ds Max versions</a>
+<a href="#s39">Installing and updating</a>
+<a href="#s40">Uninstalling</a>
+<a href="#s41">About</a></nav>
 <p>BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.</p>
 <h2 id="s1">Rendering</h2>
 <figure><a href="guide_img/w_main.jpg"><img src="guide_img/w_main.jpg" alt="" loading="lazy"></a><figcaption>The render window: the render buttons and the view choice on top, the image in the middle, and the Post, Lights, Channels, Masks, Save and Settings tabs on the right.</figcaption></figure>
@@ -153,22 +154,24 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <table><tr><td>Shadow</td><td>How dark the shadows are. 0 hides them.</td></tr><tr><td>Color</td><td>The color used for the light it bounces onto other objects and for its look in reflections.</td></tr></table>
 <h2 id="s22">Less color bleeding</h2>
 <p>Strongly colored materials tint the walls and floor next to them. <b>GI Desaturate %</b> in Render Setup (BLACK BOX RENDER Quality) takes saturation out of the light that bounces off them; what the camera sees keeps its full color. The default is 70%. Set 0 for physically exact light. A V-Ray or Corona scene converted with Convert Scene gets the value of its old renderer (0 in most scenes), so the colors match. To keep one strong material from tinting the room, lower <b>Color Bleed</b> in that BlackBoxMtl instead.</p>
-<h2 id="s23">More or less bounced light from one material</h2>
+<h2 id="s23">Faster interiors: GI Cache</h2>
+<p><b>GI Cache</b> in Render Setup (BLACK BOX RENDER Quality) is on by default. Before the render it calculates the light that bounces between surfaces once and stores it; the render then reuses it for the second and later bounces. Interiors lit through windows reach the same noise level about three times sooner, and the brightness stays the same. Turn it off for an exact reference render. It is not used in real-time, and not when several frames are rendered without Animation GI.</p>
+<h2 id="s24">More or less bounced light from one material</h2>
 <p>Open <b>Global Illumination (GI)</b> in BlackBoxMtl. 1 is physically correct for both values. Light that comes straight from a light, and Emission, do not change.</p>
 <table><tr><td>Give GI</td><td>How much light this material bounces or passes onto other objects. Raise it when a lit sign or lampshade should brighten the wall around it. The material itself keeps about the same brightness.</td></tr><tr><td>Receive GI</td><td>How much bounced light lights this material. Raise it to brighten a dark wall, lower it to keep bounced light off.</td></tr><tr><td>Color Bleed</td><td>How much of this material's color goes into the light it bounces onto other objects. 1 follows GI Desaturate in Render Setup, 0 bounces gray light only, so a red sofa or a green wall no longer tints the room. The material itself looks the same.</td></tr></table>
 <p>Dark surfaces reflect very little, so a black wall may need 10 to 30. High values also make noise easier to see.</p>
-<h2 id="s24">Animation without flicker</h2>
+<h2 id="s25">Animation without flicker</h2>
 <p>Open <b>Animation</b> in Render Setup. The first line shows the frame range and frame rate set in 3ds Max; click it to copy the range into From Frame and To Frame, or type your own frames. Choose a folder, a file name and a format (png, jpg, tif, exr and so on), then press <b>Render Animation</b>. Frames are saved as name0000, name0001 and so on.</p>
 <p>With <b>Calculate GI first</b> on, the bounced light is calculated before any frame is rendered: the camera is moved along its path in steps of <b>GI Every N Frames</b> (2 or 3 is a good value), up to the last frame, and only the GI is calculated, without making pictures. Frames where the camera does not move are calculated once. Every frame then uses this same GI, so the light does not flicker or sparkle from frame to frame, and each frame also renders faster and cleaner. Rendering a frame range with the 3ds Max Render button does the same.</p>
 <table><tr><td>Also make a video (AVI, not compressed)</td><td>When all frames are rendered they are also put together into one AVI file with no compression, at the 3ds Max frame rate. The file is large: about 6 MB per frame at 1920 x 1080.</td></tr><tr><td>Scenes this is for</td><td>Scenes where only the camera moves. If objects or lights move, turn Calculate GI first off; every frame then calculates its own GI.</td></tr></table>
-<h2 id="s25">Caustics</h2>
+<h2 id="s26">Caustics</h2>
 <p>Caustics are the bright patterns that glass, water, mirrors and polished metal throw onto nearby objects. In BlackBoxMtl open <b>Caustics and Rounded Edges</b> and turn on <b>Caustics from reflection and refraction</b>. Nothing else is needed. Light is sent from the lights through these materials once before the render, so caustics are fast and clean, and close to the real thing. Objects with this option cast a real shadow with the bright pattern in it.</p>
 <table><tr><td>Caustics (materials that have it on)</td><td>In Render Setup, BLACK BOX RENDER Quality. On by default. Turn it off to render the scene without any caustics.</td></tr><tr><td>Photons (million)</td><td>How many light particles are sent. More gives finer and smoother patterns and takes a little longer. 16 is enough for most scenes.</td></tr></table>
 <p>Caustics are shown in the final render, not in the real-time render.</p>
-<h2 id="s26">Rounded edges</h2>
+<h2 id="s27">Rounded edges</h2>
 <p>Real objects never have perfectly sharp edges. In BlackBoxMtl open <b>Caustics and Rounded Edges</b> and set <b>Edge Radius</b>. Edges then look rounded by that radius in the render and catch the light. The model is not changed. 0 turns it off.</p>
 <table><tr><td>Edges of each object</td><td>Only the edges of each object are rounded.</td></tr><tr><td>Also between objects of this material</td><td>Where two objects with this material touch or overlap, the corner between them is smoothed too, as if they were one piece.</td></tr></table>
-<h2 id="s27">V-Ray and Corona scenes</h2>
+<h2 id="s28">V-Ray and Corona scenes</h2>
 <ol><li>Save the scene first. Proxy files and converted images go into folders next to it.</li><li>Right-click an empty spot in the viewport and choose <b>BLACK BOX RENDER</b> &gt; <b>Convert V-Ray / Corona Scene...</b>. To convert only a part, select it and choose <b>Convert Selected Objects...</b>. The same command is in Render Setup under V-Ray and Corona Scenes.</li><li>Check the counts and press OK. Materials and their maps, lights, the sun and sky, dome HDRIs, cameras and V-Ray proxies become BLACK BOX RENDER objects, and the renderer changes with them.</li><li>Read the result window. It lists everything that could not be matched exactly, and whether the scene still needs V-Ray or Corona.</li></ol>
 <p>In a Corona scene, the HDRI set under Scene Environment in the Corona render settings becomes a BlackBoxLight dome with that HDRI as its Texture. If the scene already has a dome light, that light is kept and the result window says so. Convert before you save: if you only switch the renderer, the Corona environment is lost once the scene is saved and reopened. Instanced lights stay instances, so changing one changes them all.</p>
 <p>A Multi/Sub-Object material keeps every slot, so a frame and its glass that share one material each keep their own material. Ctrl+Z undoes the conversion. Save the result under a new name to keep the original. Plugin maps without a match are turned into images in the <b>BlackBox_Maps</b> folder. Corona objects and materials can be read without Corona, except for a few types named in the result window. V-Ray and Corona decals become <b>BlackBoxDecal</b> with their size, depth, bend, order, mask and list of objects; the fade by angle and the exclusion by layer or object ID are not brought over, and Corona decals are read only in a 3ds Max that has Corona. A decal that is not converted is still rendered. Clipper objects are not converted.</p>
@@ -184,51 +187,51 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <p>The objects and their amounts, the surfaces or splines, the include and exclude areas, and the count, size, turn, alignment, slope, height, collision and density map settings are copied too, so you can scatter again by changing Pattern from Placed to Random. A scatter limited to the camera view keeps every place, also outside the view. Edge trimming becomes Cut at the surface edge. A scatter on an animated surface keeps the places of the current frame. Convert in a 3ds Max that has Chaos Scatter installed, because the places can only be read there. <b>BlackBoxRender.convertChaosScatter false</b> converts only the Chaos Scatter objects from a script (true: only the selected ones).</p>
 <p>A <b>V-Ray Clipper</b> becomes a <b>BlackBoxClip</b> when you convert the scene or the selected objects. A clipper plane becomes a box large enough to cover the scene, standing on the same plane and cutting the same side. A clipper that cuts with a mesh keeps that mesh as its shape, with the same choice of cutting inside or outside. The include or exclude list, the cut-face material and Use object material are copied. An object with a <b>Corona Slicer</b> material gets a new BlackBoxClip that uses it as the shape; only closed shapes cut. <b>BlackBoxRender.convertClippers false</b> converts only the clippers from a script (true: only the selected ones).</p>
 <table><tr><td>Corona proxy (.cgeo)</td><td>Read without Corona installed.</td></tr><tr><td>V-Ray proxy (.vrmesh)</td><td>V-Ray must be installed. To use the scene without V-Ray, convert the proxies as described below.</td></tr></table>
-<h2 id="s28">BlackBoxProxy: V-Ray proxies without V-Ray</h2>
+<h2 id="s29">BlackBoxProxy: V-Ray proxies without V-Ray</h2>
 <figure><a href="guide_img/p_proxy.png"><img src="guide_img/p_proxy.png" alt="" loading="lazy"></a><figcaption>The BlackBoxProxy panel.</figcaption></figure>
 <ol><li>On a computer with V-Ray, open the scene and save it.</li><li>In Render Setup, press <b>Convert V-Ray Proxies to BlackBoxProxy...</b>. Each proxy is saved as a .bbproxy file in the <b>BlackBox_Proxies</b> folder next to the scene, and a BlackBoxProxy takes its place.</li><li>Also run <b>Convert All Materials</b> and <b>Convert All Lights</b> if the scene uses V-Ray materials and lights. Save the scene, and copy it together with the BlackBox_Proxies folder.</li></ol>
 <p>Position, instances, modifiers, material IDs and UVs are kept. The .vrmesh files are not changed, and Ctrl+Z brings the V-Ray proxies back. Animated proxies, hair, particles and proxies with a visibility list are not converted; the result window lists them.</p>
 <p>When materials and lights are converted, V-Ray bitmaps become standard 3ds Max Bitmaps with the same tiling, cropping, gamma and brightness. The result window then tells you whether anything in the scene <b>still needs V-Ray</b>.</p>
 <p>CoronaShadowCatcherMtl, a VRayMtlWrapper with Matte surface on and the 3ds Max Matte/Shadow material become <b>BlackBoxMatte</b>. CoronaRaySwitchMtl and VRayOverrideMtl become <b>BlackBoxRaySwitch</b>. V-Ray glass stays glass when Fresnel reflections are off, and its fog depth is read in centimeters when Fog Units Scale is on.</p>
 <p>BlackBoxProxy stays light in the viewport. Set Display to <b>Preview</b>, <b>Box</b> or <b>Full mesh</b>; the full mesh is always rendered.</p>
-<h2 id="s29">Using objects as lights</h2>
+<h2 id="s30">Using objects as lights</h2>
 <ol><li>Select one or more objects and run <b>Objects to Light</b> (Customize User Interface, category BLACK BOX RENDER). You can also create a BlackBoxLight and set Shape to <b>Objects</b>.</li><li>In the <b>Light Objects</b> rollout, use Pick Object or Choose from List to add objects, and Remove to take one out.</li><li>Set intensity, color, texture and light group on the light. With Lumens, the value is the total for all objects in the list.</li></ol>
 <p>Turn on <b>Keep object material</b> to add the light on top of the object's own material. When the light is off, the objects render with their normal materials.</p>
-<h2 id="s30">Spline lights</h2>
+<h2 id="s31">Spline lights</h2>
 <figure><a href="guide_img/p_light_spline.png"><img src="guide_img/p_light_spline.png" alt="" loading="lazy"></a><figcaption>BlackBoxLight with Shape set to Spline.</figcaption></figure>
 <ol><li>Create a BlackBoxLight and set Shape to <b>Spline</b>.</li><li>In the <b>Spline Light</b> rollout, use Pick Spline or Choose from List to add lines, circles or any other spline.</li><li>Set <b>Thickness</b>, intensity and color. The splines glow as round tubes of that thickness, like neon or LED strips.</li></ol>
 <p><b>Light the ends of open splines</b> closes the two ends of an open spline with glowing caps. Turn it off to leave the ends open. Closed splines such as circles have no ends. With Lumens, the value is for all splines together.</p>
-<h2 id="s31">Post and saving</h2>
+<h2 id="s32">Post and saving</h2>
 <figure><a href="guide_img/w_post.png"><img src="guide_img/w_post.png" alt="" loading="lazy"></a><figcaption>The Post tab, laid out in three columns here.</figcaption></figure>
 <figure><a href="guide_img/w_save.png"><img src="guide_img/w_save.png" alt="" loading="lazy"></a><figcaption>The Save tab.</figcaption></figure>
 <ul><li>After rendering, you can change exposure, tone mapping, color, curves, LUT (.cube, .3dl) and the brightness and color of each light without rendering again.</li><li>Right-click a slider or its number to set it back to the default. Clicking the green dot in front of a changed value does the same.</li><li><b>Curves</b> start as a straight line with only the two end points. Click the curve to add a point there (up to 4) and drag it. Right-click a point to remove it, or an empty spot to make the curve straight again.</li><li>Five <b>LUTs</b> come with the renderer and are at the top of the LUT list: <b>Cinema Teal Orange</b>, <b>Film Warm</b> and <b>Bleach Bypass</b> for a film look, <b>Commercial Clean</b> for a bright, clean look, and <b>Vlog Soft</b> for a soft, warm look. LUT Amount sets how strongly the look shows. Files you add with Load LUT File... are listed below them.</li><li>Denoise can be Off, Remove Fireflies Only, or AI Denoise with an adjustable amount.</li><li><b>Lens Effects</b>: Bloom spreads a soft glow around bright areas and Glare (0 to 1) adds streaks of light. Threshold keeps both to the brightest parts. Vignette and Chromatic Aberr. are in the same group.</li><li>Save All writes the final image, channels and masks as separate PNG files, and one PSD with every image as a layer.</li><li>Make mask layers on the <b>Masks</b> tab, or set them up in the scene with the <b>BlackBoxMask</b> helper. Mask layers are enough for most work and can be added after the render. Use BlackBoxMask when you want to merge masks into other scenes or make them by script. <b>Pick in View</b> adds objects by clicking them in the viewport.</li></ul>
-<h2 id="s32">Render channels</h2>
+<h2 id="s33">Render channels</h2>
 <figure><a href="guide_img/w_channels.png"><img src="guide_img/w_channels.png" alt="" loading="lazy"></a><figcaption>The Channels tab.</figcaption></figure>
 <p>Choose the channels in Render Setup under <b>Render Channels</b>. They are saved with the final image, and the Channels tab of the render window shows each one. <b>Denoise channels too</b> also removes the noise from them.</p>
 <table><tr><td>Diffuse Direct, Diffuse Indirect</td><td>Light on the surfaces, coming from lights and bounced from other surfaces.</td></tr><tr><td>Specular, Reflection</td><td>Highlights from lights, and everything else seen in shiny surfaces.</td></tr><tr><td>Refraction, Translucency, Subsurface Scattering</td><td>Light through glass, through thin sheets, and below the surface.</td></tr><tr><td>Emission, Background</td><td>Glowing surfaces and visible lights, and the sky or backdrop.</td></tr><tr><td>Shadow</td><td>White is fully lit, black is fully in shadow. Use it as a Multiply layer.</td></tr><tr><td>Diffuse Color</td><td>The surface color without light.</td></tr><tr><td>Raw Direct Light, Raw Indirect Light</td><td>Light without the surface color. Multiplied by Diffuse Color it gives the diffuse light again.</td></tr><tr><td>Albedo, Normal, Depth, Ambient Occlusion, Object ID, Material ID</td><td>Helper images for selecting and adjusting areas.</td></tr></table>
 <p>For compositing, turn on <b>EXR</b>. Add the nine light channels from Diffuse Direct to Background in linear color and you get the final image before post. PNG and PSD channels use the exposure and tone of the screen, so their sum is only approximate.</p>
-<h2 id="s33">Mask layers</h2>
+<h2 id="s34">Mask layers</h2>
 <figure><a href="guide_img/w_masks.png"><img src="guide_img/w_masks.png" alt="" loading="lazy"></a><figcaption>The Masks tab.</figcaption></figure>
 <figure><a href="guide_img/p_mask.png"><img src="guide_img/p_mask.png" alt="" loading="lazy"></a><figcaption>The BlackBoxMask panel.</figcaption></figure>
 <ol><li>Select objects in 3ds Max and press <b>Add Selected Objects</b> on the Masks tab of the render window. <b>Add Their Material</b> makes a layer from every object that uses the same material. You can also turn on <b>Pick by Click</b> and click objects in the image.</li><li>Choose what the layer shows in white: <b>Object</b>, <b>Shadow</b> (where it blocks light), <b>Reflection</b> (seen in mirrors and glossy surfaces) and <b>Refraction</b> (seen through glass). Everything else is black.</li><li>Start a final render. The masks are calculated right after it. If you change a layer later, press <b>Render Masks</b>; the image itself is not rendered again.</li><li>Press <b>Save All</b> with <b>One PSD file</b> on. The PSD holds the final image with the mask layers in a hidden <b>Masks</b> folder above it.</li></ol>
 <p>Layers are saved with the 3ds Max scene. Turn off the dot in front of a layer to leave it out of the file.</p>
-<h2 id="s34">Hiding lights</h2>
+<h2 id="s35">Hiding lights</h2>
 <p>A light can stay out of the picture and still light the scene. On the light, turn off <b>Visible to camera</b>, <b>Visible in reflections</b> or <b>Visible in refractions</b>, one by one or together.</p>
-<h2 id="s35">What is installed</h2>
+<h2 id="s36">What is installed</h2>
 <table><tr><td>BlackBoxMtl</td><td>One material for color, roughness, metal, glass, coat, SSS, emission and layers</td></tr><tr><td>BlackBoxLight</td><td>Area, dome, IES and object lights</td></tr><tr><td>BlackBoxSun</td><td>Sun and sky, also by date and place</td></tr><tr><td>BlackBoxClip</td><td>Cuts objects open with a box or other objects and closes the cut faces</td></tr><tr><td>BlackBoxDecal</td><td>Puts labels, stains and signs on surfaces</td></tr><tr><td>BlackBoxMask</td><td>Makes a mask image of the chosen objects</td></tr><tr><td>BlackBoxProxy</td><td>Large meshes kept in .bbproxy files outside the scene</td></tr><tr><td>BlackBoxCamera</td><td>Perspective and orthographic camera with straight verticals and depth of field</td></tr><tr><td>BlackBoxScatter</td><td>Spreads objects over surfaces</td></tr></table>
-<h2 id="s36">Not supported yet</h2>
+<h2 id="s37">Not supported yet</h2>
 <p>Motion blur, volumetric fog, displacement in V-Ray and Corona materials (bump is used instead) and some scatter plugins. Items that could not be read are listed in the Log of the render window.</p>
-<h2 id="s37">3ds Max versions</h2>
+<h2 id="s38">3ds Max versions</h2>
 <p>Setup finds every 3ds Max from 2023 to 2027 on the computer and installs BLACK BOX RENDER for all of them at once. If you add another of these versions later, BLACK BOX RENDER is already available in it.</p>
 <p>In 3ds Max 2025 and later the default color management (OCIO) uses different color transforms for the frame window and for saved files. Files saved by a render, and files saved from the BLACK BOX RENDER window, match the BLACK BOX RENDER window. If Save File is on, the 3ds Max frame window itself can look different; use the BLACK BOX RENDER window to judge colors.</p>
-<h2 id="s38">Installing and updating</h2>
+<h2 id="s39">Installing and updating</h2>
 <figure><a href="guide_img/w_settings.png"><img src="guide_img/w_settings.png" alt="" loading="lazy"></a><figcaption>The Settings tab: updates, user guide and about.</figcaption></figure>
 <p>Run <code>BlackBoxRender_Setup.exe</code> with 3ds Max closed. The setup window opens in Korean; the <b>English</b> button in the middle of the window switches it to English. Installing over an older version keeps your settings and presets.</p>
 <p>When a newer version has been released, a line appears at the top of the render window. <b>Update Now</b> downloads the new setup file, checks that it is the released file and opens it. Save your work, close 3ds Max and the render window, then press Install. <b>What's New</b> opens the release notes and <b>Later</b> hides the line until the window opens again.</p>
 <p>The Settings tab has an <b>Updates</b> group: it shows the installed version, <b>Check for Updates Now</b>, and a checkbox to turn the automatic check off. The check only asks the download page for the latest version number. Nothing about you or your scenes is sent.</p>
-<h2 id="s39">Uninstalling</h2>
+<h2 id="s40">Uninstalling</h2>
 <p>Remove BLACK BOX RENDER from the Windows list of installed apps, or run <code>Uninstall.exe</code> in the install folder.</p>
-<h2 id="s40">About</h2>
+<h2 id="s41">About</h2>
 <ul><li>Creator: <b>xxxsky</b></li><li>YouTube: <a href="https://youtube.com/joycg">youtube.com/joycg</a></li><li>Community: <a href="https://cafe.naver.com/xxxsky">cafe.naver.com/xxxsky</a></li></ul>
 <p>© 2026 xxxsky. All rights reserved.</p>
 <p>3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk. V-Ray and Corona are trademarks of their owners.</p>
