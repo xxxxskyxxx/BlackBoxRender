@@ -452,7 +452,7 @@ HD float lightPdfDir(const SgLight& l, float selPdf, v3 from, v3 wi, float dist,
 }
 HD bool sampleLight(const KScene& S, v3 P, v3 N, bool two, float us, float2 u, LSample& o) { o.flags = 0; o.env = false;
   if (us < S.pLocal) {
-    us /= S.pLocal; int i = -1; float sp = 0, tp = -1; if (S.lnodes && us >= S.lMix) { i = ltSample(S, P, N, two, (us - S.lMix) / (1 - S.lMix), tp); if (i < 0) return false; } else { if (S.lnodes) us /= S.lMix; float x = us * S.nLights; i = imin2((int)x, S.nLights - 1); if (x - i >= S.lightAlias[i].q) i = S.lightAlias[i].alias; }
+    us /= S.pLocal; int i = -1; float sp = 0, tp = -1; if (S.lnodes && us >= S.lMix) { i = ltSample(S, P, N, two, (us - S.lMix) / (1 - S.lMix), tp); if (i < 0) return false; } else { if (S.lnodes) us /= S.lMix; float x = us * S.nLights; i = imin2((int)x, S.nLights - 1); float fr = S.nLights > 4096 ? u2f((hash32(f2u(us) ^ 0x9e3779b9u) >> 9) | 0x3f800000u) - 1.f : x - i; /* 조명이 아주 많으면(삼각형이 많은 발광 물체) 난수 하나의 자릿수로는 번호를 정하고 남는 소수가 몇 단계뿐이라 표의 확률과 다르게 뽑힌다. 그때는 소수를 따로 만든다 */ if (fr >= S.lightAlias[i].q) i = S.lightAlias[i].alias; }
     sp = S.lightAlias[i].pdf; if (S.lnodes) sp = S.lMix * sp + (1 - S.lMix) * (tp >= 0 ? tp : ltPdf(S, P, N, two, i));
     const SgLight& l = S.lights[i]; float sel = S.pLocal * sp; o.group = l.group; o.flags = l.flags;
     if (l.type == SGL_SPHERE) { v3 d = V(l.p) - P; float d2 = dot(d, d), r2 = l.radius * l.radius; if (d2 <= r2 * 1.0001f) return false; float di = sqrtf(d2), s2 = r2 / d2, omc = s2 < 1e-3f ? .5f * s2 : 1 - sqrtf(1 - s2), ct = 1 - u.x * omc, st = sqrtf(fmax2(0, 1 - ct * ct)), ph = 2 * SG_PI * u.y;
@@ -466,8 +466,8 @@ HD bool sampleLight(const KScene& S, v3 P, v3 N, bool two, float us, float2 u, L
   }
   us -= S.pLocal;
   if (us < S.pSun) { float ct = 1 - u.x * (1 - S.sunCos), st = sqrtf(fmax2(0, 1 - ct * ct)), ph = 2 * SG_PI * u.y; v3 a, b; basis(S.sunDir, a, b); o.wi = norm(a * (st * cosf(ph)) + b * (st * sinf(ph)) + S.sunDir * ct); o.L = S.sunL; o.dist = 1e30f; o.pdf = S.pSun / (2 * SG_PI * (1 - S.sunCos)); o.group = S.sunGroup; return true; }
-  if (S.pEnv <= 0) return false; us = sat((us - S.pSun) / S.pEnv); int n = S.envW * S.envH; float x = us * n; int i = imin2((int)x, n - 1); float fr = x - i; if (fr >= S.envAlias[i].q) i = S.envAlias[i].alias;
-  float uu = ((i % S.envW) + u.x) / S.envW, vv = ((i / S.envW) + u.y) / S.envH; o.wi = envDir(S, uu, vv); o.pdf = envPdf(S, o.wi); o.L = envL(S, o.wi); o.dist = 1e30f; o.group = S.envGroup; o.flags = S.envVisible; o.env = true; return o.pdf > 0 && maxc(o.L) > 0;
+  if (S.pEnv <= 0) return false; us = sat((us - S.pSun) / S.pEnv); float xr = us * S.envH, xc = u.x * S.envW; int r = imin2((int)xr, S.envH - 1), c = imin2((int)xc, S.envW - 1), i = r * S.envW + c; if (xc - c >= S.envAlias[i].q) i = S.envAlias[i].alias;   /* 줄은 us로, 칸은 u.x로 고른다. 난수 하나(24비트)로 840만 칸의 번호와 칸 안의 선택을 함께 정하면 자릿수가 모자라, 다섯 칸에 하나는 뽑히지 않고 표의 확률과 다르게 뽑혀 창으로 드는 빛이 어두워졌다 */
+  float uu = ((i % S.envW) + fmin2(fmax2(xr - r, 0.f), .999999f)) / S.envW, vv = ((i / S.envW) + u.y) / S.envH; o.wi = envDir(S, uu, vv); o.pdf = envPdf(S, o.wi); o.L = envL(S, o.wi); o.dist = 1e30f; o.group = S.envGroup; o.flags = S.envVisible; o.env = true; return o.pdf > 0 && maxc(o.L) > 0;
 }
 
 // ---------------------------------------------------------------- 광선 보조

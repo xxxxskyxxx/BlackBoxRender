@@ -267,7 +267,21 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
     s.k.gcMode = gm; s.k.gcMask = (uint32_t)gi.tab.size() - 1; s.k.gcInv = 1 / gi.cell; s.k.gcMinD = gi.cell * 1.5f; s.k.gcMinN = 12; s.k.gcG = nG;
     int f0 = s.k.frame; if (gm == 1) s.k.frame = f0 + 7919 * (gi.frames + 1); b->gcSet(0, &gi.tab); b->updateCamera(s); s.k.frame = f0;
     if (gm == 1) {
-      int n = s.set.giSpp > 0 ? s.set.giSpp : 16, done = 0; while (done < n) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } int c = std::min(n - done, b->isGpu() ? 4 : 1); b->pass(nullptr, c); done += c; st((float)done / n, done, 0, "Calculating GI"); }
+      int n = s.set.giSpp > 0 ? s.set.giSpp : 16, done = 0;
+      /* 조명 표본 나누기: 발광 물체·조명과 하늘·해가 함께 있으면 조명 고르는 난수를 둘 사이에 6:4로 나눠 쓴다. 창으로 드는 하늘빛이 거의 전부인 방에서는 60%를 버리고, 조명만 밝은 방에서는 40%를 버린다. 모으는 그림은 어차피 버리니 여기서 세 가지 몫을 4표본씩 그려 보고 노이즈가 가장 적은 것을 쓴다 */
+      { const float pl0 = s.k.pLocal, ps0 = s.k.pSun, pe0 = s.k.pEnv, tryA[3] = {.15f, pl0, .85f}; double tryE[3] = {}, tryT[3] = {}; int pick = 1; const bool on = still && n >= 16 && pl0 > 0 && ps0 + pe0 > 0 && !getenv("SKYGI_PLOCAL");
+        auto share = [&](float a, int k) { float q = (1 - a) / (ps0 + pe0); s.k.pLocal = a; s.k.pSun = ps0 * q; s.k.pEnv = pe0 * q; s.k.frame = f0 + 7919 * (gi.frames + 1) + 104729 * k; b->updateCamera(s); s.k.frame = f0; };
+        /* 노이즈는 2표본 그림 둘을 8x8 칸의 평균으로 견줘서 잰다. 화소마다 재는 tileError는 4표본에서는 어느 쪽이든 95%쯤으로 차 버려 차이가 보이지 않는다 */
+        const int ss = std::max(1, s.set.superSample), pw = s.k.W / ss, ph = s.k.H / ss; std::vector<float4> pv; std::vector<float> h1;
+        for (int k = 0; on && k < 3; k++) { share(tryA[k], k + 1); b->resetFilm(); auto tk = Clock::now();
+          for (int half = 0; half < 2; half++) { for (int i = 0; i < 2; i += b->isGpu() ? 2 : 1) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } b->pass(nullptr, b->isGpu() ? 2 : 1); }
+            b->preview(pv, nullptr, nullptr); if (pv.size() != (size_t)pw * ph) break; if (!half) { h1.resize(pv.size()); for (size_t i = 0; i < pv.size(); i++) h1[i] = lum(V(pv[i].x, pv[i].y, pv[i].z)); continue; }
+            double all = 0; for (auto& q : pv) { float l = lum(V(q.x, q.y, q.z)); if (std::isfinite(l)) all += l; } const double eps = .02 * all / std::max<size_t>(1, pv.size()) + 1e-12; double e = 0; int nb = 0;
+            for (int by = 0; by + 8 <= ph; by += 8) for (int bx = 0; bx + 8 <= pw; bx += 8) { double a = 0, t = 0; for (int y = by; y < by + 8; y++) for (int x = bx; x < bx + 8; x++) { size_t p = (size_t)y * pw + x; a += h1[p]; t += lum(V(pv[p].x, pv[p].y, pv[p].z)); } a /= 64; t /= 64; if (!std::isfinite(a) || !std::isfinite(t)) continue; double d = 2 * (a - t), r = d * d / ((t + eps) * (t + eps)); e += std::min(4., r); nb++; }
+            tryE[k] = nb ? sqrt(e / nb) : 0; tryT[k] = secs(tk); }
+          done += 4; st((float)done / n, done, 0, "Calculating GI"); }
+        if (on && tryE[0] > 0 && tryE[1] > 0 && tryE[2] > 0) { auto cost = [&](int k) { return tryE[k] * tryE[k] * std::max(tryT[k], 1e-4); };   /* 같은 노이즈에 닿는 시간에 비례한다. 하늘 쪽 표본은 유리를 지나느라 더 느려서 노이즈만 견주면 손해인 쪽을 고를 수 있다 */ if (cost(0) < cost(1) * .92) pick = 0; if (cost(2) < cost(pick) * (pick == 1 ? .92 : 1.)) pick = 2; share(tryA[pick], 4); sgLog("Light samples: %.0f%% to lights and glowing objects (noise and time for 4 samples: %.1f%% %.2f s at 15%%, %.1f%% %.2f s at %.0f%%, %.1f%% %.2f s at 85%%)", tryA[pick] * 100, tryE[0] * 100, tryT[0], tryE[1] * 100, tryT[1], pl0 * 100, tryE[2] * 100, tryT[2]); } else if (on) share(pl0, 4); }
+      while (done < n) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } int c = std::min(n - done, b->isGpu() ? 4 : 1); b->pass(nullptr, c); done += c; st((float)done / n, done, 0, "Calculating GI"); }
       b->gcGet(0, gi.tab); b->gcSet(0, nullptr); b->gcSet(1, nullptr); gi.frames++; size_t used = 0; for (auto& e : gi.tab) used += e.key != 0;
       if (used > gi.tab.size() * 7 / 10) sgLog("The GI storage is almost full. Parts of the scene are calculated without it");
       if (still) { sgLog("GI cache: %.0f thousand cells, %.1f s", used / 1000., secs(t0)); gi.id = -1; gm = 2; b->resetFilm(); s.k.gcMode = 2; b->gcSet(0, &gi.tab); if (s.wantCp) b->gcSet(1, &cs.cp); b->updateCamera(s); }   /* 모은 것을 바로 쓴다 */
