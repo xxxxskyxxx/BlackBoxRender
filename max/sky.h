@@ -73,7 +73,7 @@ struct XMtl {
   float ior = 1.5f, coatIor = 1.5f; XP base{.5f}, metal{0}, rough{.5f}, spec{1}, trans{0}, transColor{1}; Color absorb{1, 1, 1}; float absorbDist = 0;
   XP transl{0}, translColor{.5f}, coat{0}, coatRough{.05f}, sheen{0}; float sheenRough = .5f; Color edge{1, 1, 1}; XP aniso{0}, anisoRot{0}, emission{0}; float emissionMul = 1; XP opacity{1};
   Texmap *bump = nullptr, *normal = nullptr, *disp = nullptr; float bumpAmt = 1, normalAmt = 1, dispAmt = 5, dispMid = .5f; bool dispOn = true; bool bumpRel = false; /* 높이가 mm가 아니라 텍스처 한 장 크기의 몇 배인지 */ bool flipG = false, flipR = false, thin = false, caustics = false; int group = 0; float roundR = 0; int roundMode = 0; /* 둥근 모서리: 반지름(장면 단위), 0 같은 물체만 1 같은 재질끼리도 */
-  float giGen = 1, giRecv = 1; XP sss{0}; float sssR = 0; Color sssC{1.f, .35f, .2f}; // 표면 아래 산란, 반경 mm
+  float giGen = 1, giRecv = 1, giBleed = 1; XP sss{0}; float sssR = 0; Color sssC{1.f, .35f, .2f}; // 표면 아래 산란, 반경 mm
   struct Vary { int by = -1; float u = 0, v = 0, rot = 0, size = 0, blend = .2f, hue = 0, sat = 0, bri = 0, gam = 0; bool r90 = false, tri = false; int seed = 1; float triSize = 100; } vary;
   struct Lay { Mtl* m; XP w; }; std::vector<Lay> lay; Mtl* under = nullptr;   // under 가 있으면 이 재질 대신 그 재질을 쓴다(감싸는 재질)
   int kind = 0; Mtl* sw[4] = {}; float shadow = 1; // kind 1 광선별 재질(sw: 카메라, GI·그림자, 반사, 굴절), 2 Matte(base 색, shadow 그림자 세기)
@@ -121,7 +121,7 @@ bool loadCgeo(const wstr& path, MeshData& out, wstr& err);
 // ---- 조명을 같은 모양으로 담는 그릇. L은 W/(sr·m²)이고 밝기(루멘 등)는 683으로 나눠 맞춘다
 enum XShape { XS_RECT, XS_DISK, XS_SPHERE, XS_DOME, XS_SUN, XS_CYL, XS_SPLINE };
 struct SplLine { std::vector<Point3> p; bool closed = false; }; void splineLines(INode* n, TimeValue t, std::vector<SplLine>& out); // 스플라인을 월드 좌표의 꺾은선으로(convert.cpp)
-struct XLight {
+struct XLight { float texTurn = 1; /* 돔의 맵이 조명을 따라 도는 방향. V-Ray 돔(Lock texture to icon)은 반대로 돈다 */
   bool on = true, twoSided = false, visible = true, visRefl = true, visRefr = true, hideSpec = false /* 반사·굴절에서 숨기면 하이라이트도 없앤다 */, portal = false, raySun = false; int shape = XS_RECT, group = 0; float w = 100, h = 100; Color L{1, 1, 1}; float directional = 0, cone = 180, penumbra = 0; Texmap* tex = nullptr; wstr ies; float iesMul = 1; INode* mesh = nullptr; Object* meshObj = nullptr; std::vector<INode*> nodes, splines; bool keepMtl = false, caps = true; /* caps: 열린 스플라인 조명의 양끝도 빛난다 */ float meshA = 0;
   Point3 sunDir{0, 0, 1}; Color sunTint{1, 1, 1}, haze{0, 0, 0}, ground{.25f, .25f, .25f}; float sunMul = 1, sunSize = 1, skyMul = 1, turbidity = 2.5f; bool skyOn = false, sunVisible = true, skyVisible = true; int sunGroup = 0, skyGroup = 1; wstr hdri; Texmap *hdriMap = nullptr, *bgMap = nullptr; float hdriRot = 0; int hdriSun = 0; float hdEv = 0, hdGamma = 1, hdHue = 0, hdSat = 1, hdBlur = 0; Color hdTint{1, 1, 1}; int skyModel = -1; float srcMul = -1; /* V-Ray 해의 원래 값 */ int bgMode = 0; Color bgCol{0, 0, 0}; wstr bgHdri; float bgRot = 0, bgEv = 0; };
 struct HdriInfo { bool ok = false, sun = false; wstr path; Point3 dir{0, 0, 1}; float cut = 1.5f; }; // dir: 회전하기 전 해의 방향, cut: 해와 눈부심의 반지름(도)

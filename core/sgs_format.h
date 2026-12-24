@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #define SGS_MAGIC 0x31534753u  // "SGS1"
-#define SGS_VERSION 13u
+#define SGS_VERSION 14u
 #define SG_MAXG 64           // 조명 그룹 최대 수
 
 struct SgFileHeader { uint32_t magic, version; uint64_t totalSize; };
@@ -58,6 +58,7 @@ struct SgMaterial {
   int32_t blendN; int32_t blendMat[4]; SgParam blendMask[4];
   SgParam sss; float sssRadius; float sssColor[3]; int32_t aoTex[4]; int32_t dispTex; float dispAmt, dispMid;  // 표면 아래 산란(반경은 장면 단위). aoTex는 엔진이 채운다
   float giGen, giRecv;                   // 주변에 주는 GI, 주변에서 받는 GI의 배수(1 = 실제와 같다)
+  float giBleed;                         // 색 번짐: 이 재질에서 튄 빛에 남길 색의 양(1 = 장면 설정 그대로, 0 = 회색 빛만 튄다)
   float roundR; int32_t roundMode;       // 둥근 모서리: 반지름(장면 단위, 0 = 끔). roundMode 0 = 같은 물체의 모서리만, 1 = 같은 재질을 쓰는 다른 물체와 만나는 자리도
 };
 
@@ -200,7 +201,7 @@ inline void sgDefault(SgMaterial& m) {
   m.base = sgp1(.5f); m.metal = sgp1(0); m.rough = sgp1(.5f); m.spec = sgp1(1);
   m.trans = sgp1(0); m.transColor = sgp1(1); m.absorbColor[0] = m.absorbColor[1] = m.absorbColor[2] = 1; m.absorbDist = 0;
   m.transl = sgp1(0); m.translColor = sgp1(.5f); m.coat = sgp1(0); m.coatRough = sgp1(0.05f);
-  m.giGen = m.giRecv = 1; m.sheen = sgp1(0); m.sheenRough = .5f; m.edge[0] = m.edge[1] = m.edge[2] = 1;
+  m.giGen = m.giRecv = m.giBleed = 1; m.sheen = sgp1(0); m.sheenRough = .5f; m.edge[0] = m.edge[1] = m.edge[2] = 1;
   m.aniso = sgp1(0); m.anisoRot = sgp1(0); m.emission = sgp1(0); m.emissionMul = 1; m.opacity = sgp1(1);
   m.dispTex = -1; m.dispAmt = 0; m.dispMid = .5f; m.bumpTex = -1; m.bumpAmt = 1; m.normalTex = -1; m.normalAmt = 1;
   for (int i = 0; i < 4; i++) { m.blendMat[i] = -1; m.blendMask[i] = sgp1(0); m.aoTex[i] = -1; }

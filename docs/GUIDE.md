@@ -377,7 +377,7 @@ Put it on a floor or wall that stands in for a photo or a background plate. The 
 
 ## Less color bleeding
 
-Strongly colored materials tint the walls and floor next to them. <b>GI Desaturate %</b> in Render Setup (BLACK BOX RENDER Quality) takes saturation out of the light that bounces off them; what the camera sees keeps its full color. The default is 70%. Set 0 for physically exact light.
+Strongly colored materials tint the walls and floor next to them. <b>GI Desaturate %</b> in Render Setup (BLACK BOX RENDER Quality) takes saturation out of the light that bounces off them; what the camera sees keeps its full color. The default is 70%. Set 0 for physically exact light. A V-Ray or Corona scene converted with Convert Scene gets the value of its old renderer (0 in most scenes), so the colors match. To keep one strong material from tinting the room, lower <b>Color Bleed</b> in that BlackBoxMtl instead.
 
 
 ## More or less bounced light from one material
@@ -388,6 +388,7 @@ Open <b>Global Illumination (GI)</b> in BlackBoxMtl. 1 is physically correct for
 |---|---|
 | **Give GI** | How much light this material bounces or passes onto other objects. Raise it when a lit sign or lampshade should brighten the wall around it. The material itself keeps about the same brightness. |
 | **Receive GI** | How much bounced light lights this material. Raise it to brighten a dark wall, lower it to keep bounced light off. |
+| **Color Bleed** | How much of this material's color goes into the light it bounces onto other objects. 1 follows GI Desaturate in Render Setup, 0 bounces gray light only, so a red sofa or a green wall no longer tints the room. The material itself looks the same. |
 
 Dark surfaces reflect very little, so a black wall may need 10 to 30. High values also make noise easier to see.
 

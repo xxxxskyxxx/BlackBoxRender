@@ -479,11 +479,12 @@ HD bool clipped(const KScene& S, v3 o, v3 d, float t, int inst, float& skip) {
 }
 // 투명하거나 구멍 난 면을 그림자 광선이 지날 때 남는 빛
 // born: 유리 속에서 출발한 그림자 광선이다(유리 면에서 안쪽으로 낸 직접광). 유리 밖으로 나가는 면에서 막는다. 직선으로는 굴절과 전반사를 맞출 수 없어 간유리가 몇 배 밝아지기 때문이다. 그 빛은 나가는 면에서 굴절로 정확히 계산한다
+#define GLASS_F .55f   /* 곧게 지나는 유리의 반사 손실 비율. V-Ray 7로 잰 값: 굴절률 1.2, 1.517, 2.0, 3.0인 유리판을 지난 하늘빛이 0.982, 0.954, 0.914, 0.840배이고 반사색이 검으면 1.0배. 프레넬 반사를 그대로 빼면 0.966, 0.916, 0.846, 0.722배로 어둡다 */
 HD v3 shadowPass(const KScene& S, const SgMaterial& M, const Geo& g, v3 d, float t, float& enterT, bool& inside, bool born = false) {
   float op = sat(par1(S, M.opacity, g.tc)); v3 th = V(0); float tr0 = sat(par1(S, M.trans, g.tc)) * (1 - sat(par1(S, M.metal, g.tc)));
   if (tr0 > 0 && !(S.caustics && (M.flags & SGMF_CAUSTICS))) {
-    bool thin = (M.flags & SGMF_THIN) != 0; bool fromIn = born && !thin && !g.front; float F = fromIn ? 1.f : ior2F(fabsf(dot(g.ns, d)), fmax2(M.ior, 1.0001f)); th = V(tr0 * (1 - F)); if (thin || g.front) th *= vsat(par3(S, M.transColor, g.tc));
-    if (!thin && M.absorbDist > 0) { if (g.front) { enterT = t; inside = true; } else { v3 a = V(clampf(M.absorbColor[0], .001f, 1), clampf(M.absorbColor[1], .001f, 1), clampf(M.absorbColor[2], .001f, 1)); th *= vexp(vlog(a) * ((t - (inside ? enterT : 0)) / M.absorbDist)); inside = false; } }
+    bool thin = (M.flags & SGMF_THIN) != 0; bool fromIn = born && !thin && !g.front; float F = fromIn ? 1.f : (!thin && !g.front) ? 0.f : GLASS_F * sat(par1(S, M.spec, g.tc)) * ior2F(fabsf(dot(g.ns, d)), fmax2(M.ior, 1.0001f)); /* 두께 있는 유리는 들어가는 면에서만 반사 손실을 뺀다. V-Ray 7로 잰 값: 8mm 유리판을 지난 하늘빛이 굴절률 1.517에서 91%, 2.0에서 88% 남는다. 나오는 면에서 한 번 더 빼면 80%, 68%가 되어 창 안쪽이 어두워졌다 */ th = V(tr0 * (1 - F)); if (thin || g.front) th *= vsat(par3(S, M.transColor, g.tc));
+    if (!thin && M.absorbDist > 0) { if (g.front) { enterT = t; inside = true; } else { v3 a = V(clampf(M.absorbColor[0], .001f, 1), clampf(M.absorbColor[1], .001f, 1), clampf(M.absorbColor[2], .001f, 1)); th *= vexp(vlog(a) * ((t - (inside ? enterT : 0)) / M.absorbDist)); /* 흡수는 꺾이지 않은 곧은 길이로 센다. V-Ray 7로 잰 값: 절반을 흡수하는 깊이 10mm인 8mm 유리판이 하늘빛을 0.415배로 줄인다(곧은 길이 0.42, 꺾인 길이 0.51) */ inside = false; } }
   }
   return V(1 - op) + th * op;
 }
@@ -725,13 +726,13 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
       float op = sat(par1(S, M.opacity, g.tc)); float uo = rng.next(); if (uo >= op) { tr.stat(4); tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue; }
       // 확산 반사 뒤의 유리는 직선 통과로 처리해 노이즈가 큰 화선(caustics)을 없앤다
       if (seenDiff && !(S.caustics && (M.flags & SGMF_CAUSTICS))) { float t0 = sat(par1(S, M.trans, g.tc)) * (1 - sat(par1(S, M.metal, g.tc)));
-        if (t0 > 0) noT = true; /* 아래에서 통과하지 않으면 투과 없는 면으로 계산한다 */ if (t0 > 0 && rng.next() < t0) { bool thin = (M.flags & SGMF_THIN) != 0; thr *= 1 - ior2F(g.tc.cosV, fmax2(M.ior, 1.0001f)); if (thin || g.front) thr *= vsat(par3(S, M.transColor, g.tc));
+        if (t0 > 0) noT = true; /* 아래에서 통과하지 않으면 투과 없는 면으로 계산한다 */ if (t0 > 0 && rng.next() < t0) { bool thin = (M.flags & SGMF_THIN) != 0; float io = fmax2(M.ior, 1.0001f); if (thin || g.front) thr *= vsat(par3(S, M.transColor, g.tc)) * (1 - GLASS_F * sat(par1(S, M.spec, g.tc)) * ior2F(g.tc.cosV, io)); /* 반사 손실은 그림자(shadowPass)와 같이 들어가는 면에서 한 번만 뺀다. 나오는 면에서 또 빼면 같은 빛을 두 방법이 다르게 세어, 겹유리 창이 있는 방이 V-Ray보다 30%쯤 어두웠다 */
           if (!thin && M.absorbDist > 0) { if (g.front) R.ch[AX_SIGMA] = -vlog(V(clampf(M.absorbColor[0], .001f, 1), clampf(M.absorbColor[1], .001f, 1), clampf(M.absorbColor[2], .001f, 1))) / M.absorbDist; else { thr *= vexp(-R.ch[AX_SIGMA] * (h.t - tmin)); R.ch[AX_SIGMA] = V(0); } }
           tie = tieOpaque(S, tr, o, d, h.t, tmin, vmask, hTie); tmin = h.t * 1.000001f + 1e-5f; if (++pass > 64) break; continue; } }
     }
     if (maxc(R.ch[AX_SIGMA]) > 0) thr *= vexp(-R.ch[AX_SIGMA] * (h.t - tmin));
     tr.stat(3); Surf s; surfAt(S, h, g, mat, wo, seenDiff && S.caustics != 1 ? .35f : minR, s); if (noT) s.trans = 0; /* 투과하는 몫(확률 t0)은 위에서 직선으로 지나갔다. 남은 몫은 투과 없이 계산해야 투과를 두 번 세지 않는다 */ if (seenDiff) s.sss = 0;   // 확산 반사 뒤에는 보통 확산으로 계산해도 차이가 보이지 않는다
-    if (seenDiff && S.giKeep < 1) { s.base = mix(V(lum(s.base)), s.base, S.giKeep); s.translCol = mix(V(lum(s.translCol)), s.translCol, S.giKeep); s.sheen = mix(V(lum(s.sheen)), s.sheen, S.giKeep); } // 색 번짐 줄이기: 옆 면에 튀는 빛만 채도를 뺀다(밝기는 그대로)
+    float gk = S.giKeep * sat(M.giBleed); /* 장면의 색 번짐 줄이기에 재질의 색 번짐 값을 곱한다 */ if (seenDiff && gk < 1) { s.base = mix(V(lum(s.base)), s.base, gk); s.translCol = mix(V(lum(s.translCol)), s.translCol, gk); s.sheen = mix(V(lum(s.sheen)), s.sheen, gk); } // 색 번짐 줄이기: 옆 면에 튀는 빛만 채도를 뺀다(밝기는 그대로)
     // ---- Matte: 카메라에는 뒤의 배경에 그림자만 얹어 보이고, 알파는 그림자만 남는다. 뒤의 물체는 가린다
     if ((M.flags & SGMF_MATTE) && channel < 0) {
       float k = 1 - sat(M.sheenRough) * (1 - matteVis(S, tr, s, rng, wr)); bool bgv = S.bgOverride && thru; v3 L = bgv ? bgL(S, d) : (S.envVisible & 1) ? envL(S, d) : V(0);
