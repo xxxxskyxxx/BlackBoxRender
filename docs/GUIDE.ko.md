@@ -349,7 +349,7 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 |---|---|
 | **감마 (Gamma)** | Auto는 슬롯에 따라 정합니다. 직접 sRGB나 선형으로 고를 수도 있습니다. |
 | **흑백 (Gray)** | Auto는 값 슬롯에서 흑백으로 바꿉니다. Always gray는 늘 흑백 |
-| **쓸 채널 (Use Channel)** | 한 채널만 씁니다. |
+| **쓸 채널 (Use Channel)** | 한 채널만 씁니다. RGB로 두면 Opacity 칸에서는 투명한 곳이 있는 그림(PNG, TGA)의 알파를 읽어 저절로 오려집니다. 그런 그림의 색을 마스크로 쓰려면 Luminance를 고릅니다. |
 | **노출 EV (Exposure EV)** | 그림의 밝기를 스톱 단위로 바꿉니다. +1은 두 배, -1은 절반. BlackBoxSun, 돔 조명, 환경의 HDRI 밝기를 맞출 때 씁니다. |
 | **사용 방식 (Use As)** | Surface (UV)는 물체 표면에 입힐 때, Environment (360°)는 돔 조명이나 하늘의 HDRI로 쓸 때 |
 | **Crop Start U/V, Crop Size U/V** | 그림의 일부만 쓸 때 시작 위치와 크기 |
@@ -972,7 +972,7 @@ GI 먼저 계산은 카메라만 움직이는 장면에 맞습니다. 물체나 
 
 ### V-Ray와 Corona 장면 (V-Ray and Corona Scenes)
 
-<b>장면 전체를 바꾸기</b>: 장면을 먼저 저장합니다. 뷰포트의 빈 곳을 오른쪽 클릭하고 <b>BLACK BOX RENDER</b> &gt; <b>V-Ray / Corona 장면 바꾸기...</b>를 누릅니다. 일부만 바꾸려면 물체를 선택하고 <b>선택된 물체만 바꾸기...</b>를 누릅니다. 재질과 맵, 조명, 태양과 하늘, 돔 HDRI, 카메라, V-Ray 프록시가 BLACK BOX RENDER 것으로 바뀌고 렌더러도 함께 바뀝니다.
+<b>장면 전체를 바꾸기</b>: 장면을 먼저 저장합니다. 뷰포트의 빈 곳을 오른쪽 클릭하고 <b>BLACK BOX RENDER</b> &gt; <b>V-Ray / Corona 장면 바꾸기...</b>를 누릅니다. 일부만 바꾸려면 물체를 선택하고 <b>선택된 물체만 바꾸기...</b>를 누릅니다. 재질과 맵, 조명, 태양과 하늘, 돔 HDRI, 카메라, V-Ray 프록시가 BLACK BOX RENDER 것으로 바뀌고 렌더러도 함께 바뀝니다. 바꾸는 동안 마우스 옆의 작은 막대가 지금 바꾸는 것과 진행률을 보여 줍니다.
 
 Corona 장면에서는 Corona 렌더 설정의 Scene Environment에 넣은 HDRI가 돔 모양 BlackBoxLight가 되고, 그 HDRI가 Texture에 연결됩니다. 장면에 이미 돔 조명이 있으면 그 조명을 그대로 쓰고 결과 창에 알립니다. 저장하기 전에 변환하세요. 렌더러만 바꾸고 저장하면 Corona 환경은 장면을 다시 열 때 사라집니다. 인스턴스 조명은 바꾼 뒤에도 인스턴스이므로 하나를 고치면 모두 바뀝니다.
 

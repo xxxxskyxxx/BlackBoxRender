@@ -1,6 +1,13 @@
 # Changes / 바뀐 점
 
-## 0.4.0 (work in progress / 만드는 중)
+## 0.4.1
+
+- A cut-out image (PNG, TGA with transparency) in an Opacity slot now cuts out by itself. BlackBoxBitmap with Use Channel left at RGB reads the image's alpha when it sits in Opacity and the image really has transparent areas; before, it read the color, so the whole card stayed solid until you switched Use Channel to Alpha by hand. Black-and-white mask images work as before, and Luminance still forces the color to be used. Converting a scene also carries over a VRayBitmap whose Mono output or RGB output is set to Alpha.
+  오려 낸 그림(투명한 곳이 있는 PNG, TGA)을 Opacity 칸에 넣으면 저절로 오려집니다. Use Channel을 RGB로 둔 BlackBoxBitmap이 Opacity에 꽂혀 있고 그림에 실제로 투명한 곳이 있으면 알파를 읽습니다. 전에는 색을 읽어서, Use Channel을 직접 Alpha로 바꾸기 전에는 판 전체가 막혀 보였습니다. 흑백 마스크 그림은 전과 같고, Luminance를 고르면 색을 쓰게 할 수 있습니다. 장면을 변환할 때 Mono output이나 RGB output을 Alpha로 둔 VRayBitmap도 그대로 옮깁니다.
+- Convert Scene and Convert Selected Objects show a small progress bar next to the mouse pointer: what is being converted now (lights, materials, proxies...), how many are done, and the overall percentage.
+  장면 변환과 선택된 물체 변환을 하는 동안 마우스 옆에 작은 진행 막대가 나옵니다. 지금 바꾸는 것(조명, 재질, 프록시...)과 끝난 개수, 전체 진행률을 보여 줍니다.
+
+## 0.4.0
 
 - GI Cache (Render Setup, on by default): the light that bounces between surfaces is calculated once before the render and reused, so interiors reach the same noise level about three times sooner at the same brightness. Not used in real-time or when several frames are rendered without Animation GI.
   GI 캐시(렌더 설정, 기본 켜짐): 면 사이에서 튀는 빛을 렌더 전에 한 번 계산해 두고 다시 써서, 실내 장면이 같은 노이즈에 닿는 시간이 약 3분의 1로 줄고 밝기는 그대로입니다. 실시간과, 애니메이션 GI 없이 여러 프레임을 렌더할 때는 쓰지 않습니다.

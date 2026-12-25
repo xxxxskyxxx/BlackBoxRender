@@ -255,7 +255,7 @@ multi = build('SX', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxMultiTex Maps an
 bmp = build('SB', {'PB': 0, 'T': 1, 'M': 90}, 217, [
  ('BlackBoxBitmap Image', 'IMG', '0', [R('Image', FN('file', 'Choose an image', 'Images|*.jpg;*.jpeg;*.png;*.tif;*.tiff;*.tga;*.bmp;*.exr;*.hdr;*.webp;*.psd;*.dds|All files (*.*)|*.*|', True)), BTN('VIEW', 'View Image'),
   R('Gamma', L('gamma', 0, 'Auto (by slot)', 'sRGB (color image)', 'Linear (data, normal)')), R('Gray', L('mono', 0, 'Auto (by slot)', 'Keep color', 'Always gray')),
-  R('Use Channel', L('channel', 0, 'RGB', 'Red', 'Green', 'Blue', 'Alpha', 'Luminance')), AT(40), R('Exposure EV', FS('exposure', 0, -20, 20, .1)), AT(None), BTN('SLOT', ''),
+  R('Use Channel', L('channel', 0, 'RGB (Alpha in Opacity)', 'Red', 'Green', 'Blue', 'Alpha', 'Luminance')), AT(40), R('Exposure EV', FS('exposure', 0, -20, 20, .1)), AT(None), BTN('SLOT', ''),
   TXT('Auto: in Color slots the image is read as sRGB color. In Normal it is read linear, and in Roughness, Bump, Displacement and other value slots linear and gray.', 34)], '&bmpProc'),
  ('Color Correction', 'CC', '0', [
   R('Hue °', F('hue', 0, -180, 180)), R('Saturation', F('saturation', 0, -1, 1)), R('Brightness', F('brightness', 0, -1, 1)), R('Contrast', F('contrast', 0, -1, 1)), R('Gamma', FS('ccGamma', 1, .05, 10, .05)),

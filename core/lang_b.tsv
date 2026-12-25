@@ -270,6 +270,16 @@ Samples	샘플
 Only the same object	같은 물체만
 Color / Map	색상 / 맵
 Use Channel	쓸 채널
+Converting lights	조명 바꾸는 중
+Converting decals	데칼 바꾸는 중
+Converting clippers	클리퍼 바꾸는 중
+Converting materials	재질 바꾸는 중
+Converting cameras	카메라 바꾸는 중
+Converting Forest Pack	Forest Pack 바꾸는 중
+Converting Chaos Scatter	Chaos Scatter 바꾸는 중
+Converting V-Ray Fur	V-Ray Fur 바꾸는 중
+Converting proxies	프록시 바꾸는 중
+RGB (Alpha in Opacity)	RGB(Opacity에서는 알파)
 Red	빨강
 Green	초록
 Blue	파랑

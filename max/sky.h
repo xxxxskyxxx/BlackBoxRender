@@ -129,7 +129,7 @@ const HdriInfo& hdriInfo(const wstr& file); wstr hdriFile(Texmap* m, TimeValue t
 enum LightKind { LK_NONE, LK_SKY, LK_SKYSUN, LK_CORONA, LK_VRAY, LK_STD };
 LightKind readLight(INode* n, TimeValue t, XLight& x); float vraySky(Texmap* m, const XLight* sun, TimeValue t, Color& haze);
 struct IesData { int w = 0, h = 0; std::vector<float> px; float peak = 0, lumens = 1, lamp = 1; /* 파일의 총 광속과 등의 광속 */ }; bool loadIes(const wstr& path, IesData& d);  // px: 1로 맞춘 세기, peak: cd
-wstr stockDir(const wchar_t* name); /* 함께 설치된 기본 자료 폴더 */ float mmPerUnit(); wstr findFile(const wstr& p); bool grayFile(const wstr& full); /* 한 채널(흑백) 그림인지 */
+wstr stockDir(const wchar_t* name); /* 함께 설치된 기본 자료 폴더 */ float mmPerUnit(); wstr findFile(const wstr& p); bool grayFile(const wstr& full); /* 한 채널(흑백) 그림인지 */ namespace prog { void begin(int total); void stage(const wchar_t* name, int count); void tick(int k = 1); void end(); } /* 변환 진행 표시(마우스 옆의 작은 창) */ bool alphaFile(const wstr& full); /* 투명한 곳이 실제로 있는 그림인지 */
 
 // ---- 장면 내보내기
 #include "../core/split.h"

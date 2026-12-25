@@ -32,6 +32,18 @@ bool grayFile(const wstr& f) {
     if (g == GUID_WICPixelFormat8bppIndexed) { IWICPalette* pa = nullptr; BOOL y = FALSE; if (SUCCEEDED(fa->CreatePalette(&pa))) { if (SUCCEEDED(fr->CopyPalette(pa))) pa->IsGrayscale(&y); pa->Release(); } r = y != FALSE; } }
   if (fr) fr->Release(); if (d) d->Release(); fa->Release(); return seen[f] = r; }
 // 자리 이름으로 종류를 어림한다(다른 재질과 맵)
+// 그림에 투명한 곳이 실제로 있는지(알파 채널만 있고 전부 불투명한 그림은 아니다). Opacity 칸에서 RGB 대신 알파를 쓸지 정할 때 본다
+bool alphaFile(const wstr& f) {
+  if (f.empty()) return false; static std::map<wstr, bool> seen; auto it = seen.find(f); if (it != seen.end()) return it->second; bool r = false; const wchar_t* e = PathFindExtensionW(f.c_str());
+  if (!_wcsicmp(e, L".tga")) { FILE* q = _wfopen(f.c_str(), L"rb"); if (q) { BYTE h[18] = {}; if (fread(h, 1, 18, q) == 18) r = h[16] == 32 && (h[17] & 15) != 0; fclose(q); } return seen[f] = r; }
+  IWICImagingFactory* fa = nullptr; if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&fa)))) return false; IWICBitmapDecoder* d = nullptr; IWICBitmapFrameDecode* fr = nullptr; IWICFormatConverter* cv = nullptr; WICPixelFormatGUID g; UINT w = 0, h = 0;
+  if (SUCCEEDED(fa->CreateDecoderFromFilename(f.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &d)) && SUCCEEDED(d->GetFrame(0, &fr)) && SUCCEEDED(fr->GetPixelFormat(&g)) && SUCCEEDED(fr->GetSize(&w, &h)) && w && h) {
+    bool none = g == GUID_WICPixelFormat24bppBGR || g == GUID_WICPixelFormat24bppRGB || g == GUID_WICPixelFormat48bppRGB || g == GUID_WICPixelFormat8bppGray || g == GUID_WICPixelFormat16bppGray || g == GUID_WICPixelFormat32bppBGR || g == GUID_WICPixelFormat32bppCMYK || g == GUID_WICPixelFormatBlackWhite;
+    if (!none && SUCCEEDED(fa->CreateFormatConverter(&cv)) && SUCCEEDED(cv->Initialize(fr, GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) {
+      const UINT rows = std::max<UINT>(1, std::min<UINT>(h, (4u << 20) / w)); std::vector<BYTE> b((size_t)w * rows * 4); size_t cut = 0; const size_t need = std::max<size_t>(16, (size_t)w * h / 10000);   /* 몇 점만 투명한 그림은 알파 그림으로 보지 않는다 */
+      for (UINT y = 0; y < h && cut < need; y += rows) { WICRect rc{0, (INT)y, (INT)w, (INT)std::min(rows, h - y)}; if (FAILED(cv->CopyPixels(&rc, w * 4, (UINT)b.size(), b.data()))) break; const size_t n = (size_t)w * rc.Height; for (size_t i = 0; i < n; i++) cut += b[i * 4 + 3] < 250; }
+      r = cut >= need; } }
+  if (cv) cv->Release(); if (fr) fr->Release(); if (d) d->Release(); fa->Release(); return seen[f] = r; }
 static int slotOfName(const MCHAR* n) { wstr s = n ? n : L""; for (auto& c : s) c = towlower(c); if (s.find(L"normal") != wstr::npos) return BS_NORMAL;
   for (auto k : {L"bump", L"rough", L"gloss", L"metal", L"displac", L"height", L"opac", L"cutout", L"mask", L"weight", L"aniso", L"ior", L"amount", L"level", L"cavity", L"occlu"}) if (s.find(k) != wstr::npos) return BS_DATA; return BS_COLOR; }
 static int skySlot(ParamID id) { switch (id) { case SM_normalMap: return BS_NORMAL; case SM_baseMap: case SM_specMap: case SM_transColorMap: case SM_translColorMap: case SM_emissionMap: return BS_COLOR; default: return BS_DATA; } }

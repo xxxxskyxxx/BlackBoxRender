@@ -335,6 +335,7 @@ AO, randomization and SSS appear in renders and in the material preview. The vie
 An image map that knows where it is plugged in. Find it in the Material/Map Browser under Maps &gt; BLACK BOX RENDER.
 
 - In a color slot the image is read as sRGB color. In <b>Normal</b> it is read linear. In roughness, bump, displacement and other value slots it is read linear and gray, so you do not need to set the gamma yourself. The line under <b>View Image</b> shows how it was read; Gamma and Gray can override it.
+- A cut-out image (a PNG or TGA with transparent areas) in an <b>Opacity</b> slot is read by its alpha, so leaves and people cards cut out without any setting. To use the color of such an image as the mask instead, set <b>Use Channel</b> to Luminance.
 - <b>Image</b> opens a file window with a <b>Bookmarks</b> menu next to Open. Add the folder you are in, jump to a bookmarked folder, or remove it. The HDRI, IES and PBR map file windows have the same menu and share the bookmarks.
 - <b>Tiling and Rotation</b>: repeat, offset, W rotation, map channel and mirror. The repeat and angle of BlackBoxMtl set these for every BlackBoxBitmap in the material.
 - <b>Random Placement and Color</b>: with Vary By set to an object, element or polygon, each piece gets its own shift, rotation within ± the angle you enter, size and flip. Vary Hue, Vary Sat and Vary Bright change the color of each piece.
@@ -436,7 +437,7 @@ Real objects never have perfectly sharp edges. In BlackBoxMtl open <b>Caustics a
 
 1. Save the scene first. Proxy files and converted images go into folders next to it.
 2. Right-click an empty spot in the viewport and choose <b>BLACK BOX RENDER</b> &gt; <b>Convert V-Ray / Corona Scene...</b>. To convert only a part, select it and choose <b>Convert Selected Objects...</b>. The same command is in Render Setup under V-Ray and Corona Scenes.
-3. Check the counts and press OK. Materials and their maps, lights, the sun and sky, dome HDRIs, cameras and V-Ray proxies become BLACK BOX RENDER objects, and the renderer changes with them.
+3. Check the counts and press OK. Materials and their maps, lights, the sun and sky, dome HDRIs, cameras and V-Ray proxies become BLACK BOX RENDER objects, and the renderer changes with them. While it works, a small bar next to the mouse pointer shows what is being converted and how far it is.
 4. Read the result window. It lists everything that could not be matched exactly, and whether the scene still needs V-Ray or Corona.
 
 In a Corona scene, the HDRI set under Scene Environment in the Corona render settings becomes a BlackBoxLight dome with that HDRI as its Texture. If the scene already has a dome light, that light is kept and the result window says so. Convert before you save: if you only switch the renderer, the Corona environment is lost once the scene is saved and reopened. Instanced lights stay instances, so changing one changes them all.

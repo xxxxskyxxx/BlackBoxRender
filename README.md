@@ -8,9 +8,9 @@ A GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics car
 
 ![BLACK BOX RENDER](installer/art/banner.jpg)
 
-The current version is **0.4**, still a work in progress.
+The current version is **0.4.1**, still a work in progress.
 
-지금 버전은 **0.4**이며 아직 만드는 중입니다.
+지금 버전은 **0.4.1**이며 아직 만드는 중입니다.
 
 ![The render window / 렌더 창](installer/guide_img/w_main_ko.jpg)
 
