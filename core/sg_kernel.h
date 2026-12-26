@@ -72,7 +72,7 @@ static inline float4 texelAt(const KImage& I, int x, int y) {
   r.w = p[3] / 255.f; return r;
 }
 template <class F> static inline float4 bilin(int w, int h, float u, float v, F f) {
-  u -= floorf(u); v -= floorf(v); float x = u * w - .5f, y = v * h - .5f; int x0 = (int)floorf(x), y0 = (int)floorf(y); float fx = x - x0, fy = y - y0;
+  u -= floorf(u); v -= floorf(v); if (!(u >= 0 && u <= 1)) u = 0; if (!(v >= 0 && v <= 1)) v = 0; float x = u * w - .5f, y = v * h - .5f; int x0 = (int)floorf(x), y0 = (int)floorf(y); float fx = x - x0, fy = y - y0;
   int x1 = (x0 + 1) % w, y1 = (y0 + 1) % h; x0 = (x0 + w) % w; y0 = (y0 + h) % h;
   float4 a = f(x0, y0), b = f(x1, y0), c = f(x0, y1), d = f(x1, y1), r; float wa = (1 - fx) * (1 - fy), wb = fx * (1 - fy), wc = (1 - fx) * fy, wd = fx * fy;
   r.x = a.x * wa + b.x * wb + c.x * wc + d.x * wd; r.y = a.y * wa + b.y * wb + c.y * wc + d.y * wd; r.z = a.z * wa + b.z * wb + c.z * wc + d.z * wd; r.w = a.w * wa + b.w * wb + c.w * wc + d.w * wd; return r;
