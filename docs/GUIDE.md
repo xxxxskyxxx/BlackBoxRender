@@ -146,6 +146,16 @@ Assign a material to the BlackBoxClip in the Material Editor, or choose one unde
 
 Put a map in <b>Height Map</b> of the Displacement rollout in BlackBoxMtl; Load PBR Maps does this for you. <b>Show / Hide in Viewport</b> adds a Displace modifier that is used only in the viewport, so you can see the shape while you work. It is coarser than the render. Turn off Edged Faces (F4) to see it clearly. Press the button again to remove it.
 
+<b>Detail</b>. The map is used as it is until you change these values; they work on any height map.
+
+- <b>Detail Size</b> is the smallest shape that is built, in mm. Lines and edges get it first, flat areas stay coarse. 0 is automatic. Set it to about a third of the thinnest line you want to see; smaller values take more memory. If it is too small for a large object, the Log says so.
+- <b>Line Width</b> (mm) widens (above 0) or narrows (below 0) the dark lines of the map, such as tile joints and grooves. The pattern on the tiles stays the same.
+- <b>Line Sharpness</b> makes the walls of lines and edges steeper.
+- <b>Fine Pattern x</b> is the strength of the small pattern: 0 leaves only lines and large shapes, 1 is the map as it is.
+- <b>Pattern Size</b> (mm) decides what counts as small pattern. If Fine Pattern has little effect, raise it. Line Sharpness works over the same distance.
+- <b>Low / High</b> uses only this gray range of the map: below Low is fully down, above High is fully up.
+- The viewport display shows only the height, not these values.
+
 
 ## HDRI and sky in BlackBoxSun
 

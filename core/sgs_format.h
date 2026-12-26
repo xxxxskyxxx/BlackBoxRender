@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #define SGS_MAGIC 0x31534753u  // "SGS1"
-#define SGS_VERSION 14u
+#define SGS_VERSION 15u
 #define SG_MAXG 64           // 조명 그룹 최대 수
 
 struct SgFileHeader { uint32_t magic, version; uint64_t totalSize; };
@@ -60,6 +60,9 @@ struct SgMaterial {
   float giGen, giRecv;                   // 주변에 주는 GI, 주변에서 받는 GI의 배수(1 = 실제와 같다)
   float giBleed;                         // 색 번짐: 이 재질에서 튄 빛에 남길 색의 양(1 = 장면 설정 그대로, 0 = 회색 빛만 튄다)
   float roundR; int32_t roundMode;       // 둥근 모서리: 반지름(장면 단위, 0 = 끔). roundMode 0 = 같은 물체의 모서리만, 1 = 같은 재질을 쓰는 다른 물체와 만나는 자리도
+  float dispSize, dispShape;             // 변위: 가장 작은 삼각형 변의 길이(mm, 0 = 자동), 잔무늬와 선 선명도가 둘레를 보는 거리(mm)
+  float dispFine, dispLine, dispSharp;   // 잔무늬의 배수(1 = 그대로), 어두운 선을 넓히는 폭(mm, 음수 = 좁힘), 선 경계를 세우는 정도(0~1)
+  float dispLow, dispHigh;               // 맵의 이 밝기 구간만 0~1로 펴서 쓴다(0, 1 = 그대로)
 };
 
 // ---------- 지오메트리 ----------
@@ -79,7 +82,7 @@ struct SgInstance {
 };
 
 // ---------- 이미지 ----------
-enum SgImgFmt : uint32_t { SGI_RGBA8_SRGB = 0, SGI_RGBA8_LINEAR = 1, SGI_RGBA16F = 2 };
+enum SgImgFmt : uint32_t { SGI_RGBA8_SRGB = 0, SGI_RGBA8_LINEAR = 1, SGI_RGBA16F = 2, SGI_R32F = 3 };  // R32F는 변위를 계산할 때 엔진 안에서만 쓴다
 struct SgImageHeader { uint64_t hash; uint32_t w, h, fmt, dataFollows; };
 
 // ---------- 조명 ----------
@@ -203,7 +206,7 @@ inline void sgDefault(SgMaterial& m) {
   m.transl = sgp1(0); m.translColor = sgp1(.5f); m.coat = sgp1(0); m.coatRough = sgp1(0.05f);
   m.giGen = m.giRecv = m.giBleed = 1; m.sheen = sgp1(0); m.sheenRough = .5f; m.edge[0] = m.edge[1] = m.edge[2] = 1;
   m.aniso = sgp1(0); m.anisoRot = sgp1(0); m.emission = sgp1(0); m.emissionMul = 1; m.opacity = sgp1(1);
-  m.dispTex = -1; m.dispAmt = 0; m.dispMid = .5f; m.bumpTex = -1; m.bumpAmt = 1; m.normalTex = -1; m.normalAmt = 1;
+  m.dispTex = -1; m.dispAmt = 0; m.dispMid = .5f; m.dispSize = 0; m.dispShape = 5; m.dispFine = 1; m.dispLine = m.dispSharp = m.dispLow = 0; m.dispHigh = 1; m.bumpTex = -1; m.bumpAmt = 1; m.normalTex = -1; m.normalAmt = 1;
   for (int i = 0; i < 4; i++) { m.blendMat[i] = -1; m.blendMask[i] = sgp1(0); m.aoTex[i] = -1; }
   m.sss = sgp1(0); m.sssRadius = 0; m.sssColor[0] = 1; m.sssColor[1] = .35f; m.sssColor[2] = .2f;
 }

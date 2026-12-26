@@ -1138,4 +1138,16 @@ Color 13	색 13
 Color 14	색 14
 Color 15	색 15
 Color 16	색 16
-Image list file was skipped: %s	그림 목록 파일은 건너뛰었습니다: %s
+This file was skipped because of its type or name: %s	종류나 이름 때문에 꺼내지 않은 파일: %s
+This file type is not put into the scene file: %s	장면 파일에 넣지 않는 종류의 파일입니다(경로만 저장): %s
+# ---- 변위 디테일
+Detail Size	디테일 크기
+The smallest shape that is built, in mm. Lines and edges get it first. 0 = automatic.	만들어지는 가장 작은 모양의 크기(mm). 선과 모서리에 먼저 씁니다. 0 = 자동.
+Line Width	선 너비
+In mm. Above 0 widens dark lines (joints, grooves), below 0 narrows them.	단위 mm. 0보다 크면 어두운 선(줄눈, 홈)이 넓어지고, 작으면 좁아집니다.
+Line Sharpness	선 선명도
+Fine Pattern x	잔무늬 배수
+0 = only lines and large shapes, 1 = as in the map, above 1 = stronger small pattern.	0 = 선과 큰 모양만, 1 = 맵 그대로, 1보다 크면 잔무늬가 강해집니다.
+Pattern Size	잔무늬 크기
+Shapes smaller than this (mm) count as small pattern. Line Sharpness works over the same distance.	이 크기(mm)보다 작은 모양을 잔무늬로 봅니다. 선 선명도도 이 거리 안을 봅니다.
+Only this gray range of the map is used.	맵에서 이 밝기 구간만 씁니다.

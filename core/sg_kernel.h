@@ -64,6 +64,7 @@ static inline float halfToF(uint16_t h) {
 extern float g_srgbLut[256];
 static inline float4 texelAt(const KImage& I, int x, int y) {
   float4 r; size_t k = (size_t)y * I.w + x;
+  if (I.fmt == SGI_R32F) { r.x = r.y = r.z = ((const float*)I.px)[k]; r.w = 1; return r; }
   if (I.fmt == SGI_RGBA16F) { const uint16_t* p = (const uint16_t*)I.px + k * 4; r.x = halfToF(p[0]); r.y = halfToF(p[1]); r.z = halfToF(p[2]); r.w = halfToF(p[3]); return r; }
   const uint8_t* p = (const uint8_t*)I.px + k * 4;
   if (I.fmt == SGI_RGBA8_SRGB) { r.x = g_srgbLut[p[0]]; r.y = g_srgbLut[p[1]]; r.z = g_srgbLut[p[2]]; }
@@ -164,6 +165,11 @@ HD float ior2F(float c, float eta) {       // 유전체 프레넬(eta = 투과/�
   c = sat(c); float s2 = (1 - c * c) / (eta * eta); if (s2 >= 1) return 1; float ct = sqrtf(1 - s2);
   float a = (c - eta * ct) / (c + eta * ct), b = (ct - eta * c) / (ct + eta * c); return .5f * (a * a + b * b);
 }
+// 이 노이즈를 쓰는 장면은 FT_TREE를 켠다. 안 쓰는 장면의 커널에 들어가면 렌더가 40%쯤 느려진다
+SG_NOINLINE v3 mxLeaf(const KScene& S, const SgTexNode& t, const TexCtx& c) {
+  v3 sh = V(0); if (ft(S, FT_UVR) && t.texM >= 0) { const SgTexNode& R = S.texs[t.texM]; if (R.mode != SGR_TILE) { uint32_t h = rndKey(R.mode, R.scale, c, 0, 0); sh = V(rnd01(h, 1), rnd01(h, 2), rnd01(h, 3)) * 200.f; } }
+  int k = (int)t.m[4]; float2 uv = (t.flags & SGTF_UV1) ? c.uv1 : c.uv0; return mix(V(t.colA), V(t.colB), mxNoise(t, S.texs[t.texA], k == 0 ? c.P : k == 1 ? c.Pw : V(uv.x, uv.y, 0), sh));
+}
 HD float4 texLeaf(const KScene& S, int id, const TexCtx& c) {
   const SgTexNode& t = S.texs[id]; float4 r;
   if (t.type == SGT_IMAGE) {
@@ -172,9 +178,7 @@ HD float4 texLeaf(const KScene& S, int id, const TexCtx& c) {
       float4 a, b, d; a.x = a.y = a.z = a.w = 0; b = d = a; if (w.x > .001f) a = imgNode(S, t, c.N.x >= 0 ? p.y : -p.y, p.z, c); if (w.y > .001f) b = imgNode(S, t, c.N.y >= 0 ? -p.x : p.x, p.z, c); if (w.z > .001f) d = imgNode(S, t, p.x, p.y, c);
       r.x = a.x * w.x + b.x * w.y + d.x * w.z; r.y = a.y * w.x + b.y * w.y + d.y * w.z; r.z = a.z * w.x + b.z * w.y + d.z * w.z; r.w = a.w * w.x + b.w * w.y + d.w * w.z;
     } else { float2 uv = (t.flags & SGTF_UV1) ? c.uv1 : c.uv0; r = imgNode(S, t, uv.x, uv.y, c); }
-  } else if (t.type == SGT_NOISE && t.mode > 0) {
-    v3 sh = V(0); if (ft(S, FT_UVR) && t.texM >= 0) { const SgTexNode& R = S.texs[t.texM]; if (R.mode != SGR_TILE) { uint32_t h = rndKey(R.mode, R.scale, c, 0, 0); sh = V(rnd01(h, 1), rnd01(h, 2), rnd01(h, 3)) * 200.f; } }
-    int k = (int)t.m[4]; float2 uv = (t.flags & SGTF_UV1) ? c.uv1 : c.uv0; float f = mxNoise(t, S.texs[t.texA], k == 0 ? c.P : k == 1 ? c.Pw : V(uv.x, uv.y, 0), sh); v3 q = mix(V(t.colA), V(t.colB), f); r.x = q.x; r.y = q.y; r.z = q.z; r.w = 1;
+  } else if (ft(S, FT_TREE) && t.type == SGT_NOISE && t.mode > 0) { v3 q = mxLeaf(S, t, c); r.x = q.x; r.y = q.y; r.z = q.z; r.w = 1;
   } else if (t.type == SGT_NOISE) {
     v3 p = c.P * (1.f / fmax2(t.scale, 1e-6f)); if (ft(S, FT_UVR) && t.texM >= 0) { const SgTexNode& R = S.texs[t.texM]; if (R.mode != SGR_TILE) { uint32_t h = rndKey(R.mode, R.scale, c, 0, 0); p += V(rnd01(h, 1), rnd01(h, 2), rnd01(h, 3)) * 200.f; } } float f = 0, a = .5f; for (int i = 0; i < 4; i++) { f += a * noise3(p); p = p * 2.03f; a *= .5f; }
     f = sat((f / .9375f - .5f) * t.power + .5f); v3 q = mix(V(t.colA), V(t.colB), f); r.x = q.x; r.y = q.y; r.z = q.z; r.w = 1;

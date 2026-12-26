@@ -54,7 +54,7 @@ struct JP {
     if (*p == '[') { p++; j.t = J::ARR; ws(); if (p < e && *p == ']') { p++; return j; } while (p < e && !bad) { j.a.push_back(val(depth + 1)); ws(); if (p < e && *p == ',') { p++; continue; } if (p < e && *p == ']') { p++; break; } bad = true; } return j; }
     if (*p == '"') { j.t = J::STR; j.s = str(); return j; }
     if (e - p >= 4 && !strncmp(p, "true", 4)) { p += 4; return jb(true); } if (e - p >= 5 && !strncmp(p, "false", 5)) { p += 5; return jb(false); } if (e - p >= 4 && !strncmp(p, "null", 4)) { p += 4; return j; }
-    char* q = nullptr; double v = strtod(p, &q); if (q == p) { bad = true; return j; } p = q; return jn(v); } };
+    char* q = nullptr; double v = strtod(p, &q); if (q == p) { bad = true; return j; } p = q; return jn(std::isfinite(v) ? v : 0); } };
 
 // ---------------------------------------------------------------- 파일 덩어리
 const char kMagic[8] = {'B', 'B', 'S', 'C', 'E', 'N', 'E', 0}; const uint32_t kVersion = 1;
@@ -81,6 +81,12 @@ struct Buf {
   void put(const void* p, size_t n) { if (n) { size_t k = b.size(); b.resize(k + n); memcpy(&b[k], p, n); } } void u(uint32_t v) { put(&v, 4); } void fl(float v) { put(&v, 4); }
   bool get(void* p, size_t n) { if (bad || n > b.size() - at) { bad = true; memset(p, 0, n); return false; } memcpy(p, &b[at], n); at += n; return true; } uint32_t u() { uint32_t v = 0; get(&v, 4); return v; } };
 
+// 담고 꺼내는 파일의 종류. 목록 파일(.ifl)이나 실행되는 파일은 넣지 않는다. 이름에 숨은 흐름(:)이나 장치 이름이 있으면 받지 않는다
+bool packable(const wstr& n) {
+  if (n.empty() || n.size() > 200 || n.back() == L'.' || n.back() == L' ') return false; for (wchar_t c : n) if (c < 32 || wcschr(L":*?\"<>|/\\", c)) return false;
+  const wstr st = n.substr(0, n.find(L'.')); for (const wchar_t* q : {L"con", L"prn", L"aux", L"nul"}) if (!_wcsicmp(st.c_str(), q)) return false; if (st.size() == 4 && (!_wcsnicmp(st.c_str(), L"com", 3) || !_wcsnicmp(st.c_str(), L"lpt", 3)) && !iswalpha(st[3])) return false;
+  static const wchar_t* k[] = {L".png", L".jpg", L".jpeg", L".jpe", L".jfif", L".bmp", L".dib", L".tga", L".vda", L".icb", L".vst", L".tif", L".tiff", L".exr", L".fxr", L".hdr", L".hdri", L".pic", L".psd", L".psb", L".webp", L".dds", L".gif", L".jp2", L".j2k", L".jxr", L".avif", L".heic", L".rgb", L".rgba", L".sgi", L".bw", L".cin", L".dpx", L".rla", L".rpf", L".iff", L".vrimg", L".cxr", L".tx", L".tex", L".ies", L".bbproxy", L".skyproxy", L".vrmesh", L".cgeo", L".avi", L".mov", L".mp4"};
+  const wchar_t* ex = PathFindExtensionW(n.c_str()); for (const wchar_t* q : k) if (!_wcsicmp(ex, q)) return true; return false; }
 bool ours(Class_ID c) { return (c.PartA() & 0xffffff00u) == 0x53674d00u; }
 bool pathLike(const wstr& s) { return s.size() > 3 && ((s[1] == L':' && (s[2] == L'\\' || s[2] == L'/')) || (s[0] == L'\\' && s[1] == L'\\')) && PathFileExistsW(s.c_str()) && !PathIsDirectoryW(s.c_str()); }
 wstr lower(wstr s) { for (auto& c : s) c = (wchar_t)towlower(c); return s; }
@@ -102,6 +108,7 @@ struct Saver {
 
   J fileRef(const wstr& p) {
     if (p.empty()) return js(L""); wstr full = PathFileExistsW(p.c_str()) && !PathIsDirectoryW(p.c_str()) ? p : findFile(p); if (full.empty() || !PathFileExistsW(full.c_str()) || PathIsDirectoryW(full.c_str())) { why(L"Image file not found: " + p); J o; o["path"] = js(p); return o; }
+    if (!packable(PathFindFileNameW(full.c_str()))) { why(L"This file type is not put into the scene file: " + p); J o; o["path"] = js(p); return o; }
     wstr key = lower(full); auto it = fileId.find(key); int id; if (it != fileId.end()) id = it->second; else {
       id = (int)fileId.size() + 1; wstr nm = PathFindFileNameW(full.c_str()), stem = nm, ext; size_t d = nm.rfind(L'.'); if (d != wstr::npos) { stem = nm.substr(0, d); ext = nm.substr(d); } for (int k = 2; !fileNames.insert(lower(nm)).second; k++) nm = stem + L"_" + std::to_wstring(k) + ext; /* 폴더가 달라 이름이 겹치는 파일 */
       uint64_t sz = 0; if (!pk.file((uint32_t)id, full, sz)) { why(L"Image file not found: " + p); J o; o["path"] = js(p); return o; } fileId[key] = id; fileBytes += sz; J f; f["id"] = jn(id); f["name"] = js(nm); f["size"] = jn((double)sz); files.push(f); }
@@ -233,6 +240,10 @@ struct Loader {
     if (v.t == J::STR) return localOnly(v);
     if (const J* f = v.get("file")) { auto it = filePath.find((int)f->n); return it != filePath.end() ? it->second : L""; }
     if (const J* p = v.get("path")) return localOnly(*p); return L""; }
+  void cleanPost(std::vector<BYTE>& b) { /* 렌더 창 보정값은 덩어리째 들어온다. LUT 경로도 다른 경로와 같이 검사하고, 숫자는 화면에서 고를 수 있는 범위로 맞춘다 */
+    if (b.size() != sizeof(SgPost)) { b.clear(); return; } SgPost q; memcpy(&q, b.data(), sizeof q); const size_t c = sizeof q.lut; q.lut[c - 1] = 0; J l; l.t = J::STR; l.s = q.lut; const bool had = q.lut[0] != 0; if (had && localOnly(l).empty()) memset(q.lut, 0, c);
+    auto fin = [](float* f, size_t n) { for (size_t k = 0; k < n; k++) if (!std::isfinite(f[k])) f[k] = 0; }; fin(&q.exposure, 19); fin(&q.vignette, 6); fin(q.lift, 14 + 32); fin(&q.dnAmount, 1); fin(q.curveX, 12);
+    q.bloomSize = std::clamp(q.bloomSize, 0.f, 1.f); q.glareRays = std::clamp(q.glareRays, 0, 16); q.toneMap = std::clamp(q.toneMap, 0, 4); q.lutMode = std::clamp(q.lutMode, 0, 1); q.dnMode = std::clamp(q.dnMode, 0, 2); if (q.curveN < 2 || q.curveN > 6) q.curveN = 0; memcpy(b.data(), &q, sizeof q); }
   static int refOf(const J& v, const char* k = "ref") { const J* r = v.get(k); return r ? (int)r->n : 0; }
   void setOne(IParamBlock2* pb, ParamID id, int type, const J& v, int i) {
     auto fa = [&](int k) { return v.t == J::ARR && (int)v.a.size() > k ? (float)v.a[k].n : 0.f; };
@@ -247,21 +258,23 @@ struct Loader {
       case TYPE_BITMAP: if (v.t == J::OBJ) { wstr s = pathOf(v); if (!s.empty()) { BitmapInfo bi; bi.SetName(s.c_str()); PBBitmap bb(bi); pb->SetValue(id, 0, &bb, i); } } break;
       case TYPE_TEXMAP: { ReferenceTarget* r = make(refOf(v)); pb->SetValue(id, 0, r && r->SuperClassID() == TEXMAP_CLASS_ID ? (Texmap*)r : (Texmap*)nullptr, i); break; }
       case TYPE_MTL: { ReferenceTarget* r = make(refOf(v)); pb->SetValue(id, 0, r && r->SuperClassID() == MATERIAL_CLASS_ID ? (Mtl*)r : (Mtl*)nullptr, i); break; }
-      case TYPE_REFTARG: if (int k = refOf(v)) if (ReferenceTarget* r = make(k)) pb->SetValue(id, 0, r, i); break;
+      case TYPE_REFTARG: if (int k = refOf(v)) if (ReferenceTarget* r = make(k)) { const ParamDef& d = pb->GetParamDef(id); const SClass_ID rs = r->SuperClassID(); if ((rs == MATERIAL_CLASS_ID || rs == TEXMAP_CLASS_ID) && (!d.sclass_ID || d.sclass_ID == rs)) pb->SetValue(id, 0, r, i); } break;
       case TYPE_INODE: if (int k = refOf(v, "node")) late.push_back({pb, id, i, k}); break; } }
   const J* thingJ(int id) { return things && id > 0 && id <= (int)things->a.size() ? &things->a[id - 1] : nullptr; }
-  ReferenceTarget* make(int id) {
+  int deep = 0; ReferenceTarget* make(int id) { if (deep > 200) return nullptr; deep++; ReferenceTarget* r = make1(id); deep--; return r; }   /* 끝없이 이어지는 맵 사슬을 막는다 */
+  ReferenceTarget* make1(int id) {
     if (!id) return nullptr; auto it = made.find(id); if (it != made.end()) return it->second; const J* o = thingJ(id); const J* c = o ? o->get("class") : nullptr; if (!o || !c || c->a.size() != 2) return made[id] = nullptr;
     SClass_ID sc = (SClass_ID)o->num("super"); Class_ID cid((ULONG)c->a[0].n, (ULONG)c->a[1].n); ReferenceTarget* r = nullptr; const J* cn = o->get("className");
     if (int k = (sc == TEXMAP_CLASS_ID && !ours(cid)) ? o->i("maxLib") : 0) { /* 3ds Max의 맵 묶음으로 넣어 둔 맵. 3ds Max 파일을 여는 것과 같은 일이라 물어본 뒤에만 읽는다 */
       if (libOk < 0) libOk = ask && MessageBoxW(ip->GetMAXHWnd(), L"This file carries 3ds Max map data (for example a Gradient Ramp map).\nLoading it is like opening a 3ds Max file from the same place.\n\nLoad it? Choose No if you do not trust where the file came from.", L"BLACK BOX RENDER", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES ? 1 : 0;
       if (!libOk) libSkipped++; }
     if (int k = libOk == 1 && sc == TEXMAP_CLASS_ID && !ours(cid) ? o->i("maxLib") : 0) { std::vector<BYTE> d; const wstr tp = tempLib(); if (up.read("BLOB", (uint32_t)k, d) && !d.empty()) { FILE* w = _wfopen(tp.c_str(), L"wb"); if (w) { fwrite(d.data(), 1, d.size(), w); fclose(w); MtlBaseLib* lib = new MtlBaseLib; libs.push_back(lib); if (ip->LoadMaterialLib(tp.c_str(), lib) && lib->Count() > 0) { MtlBase* m = (*lib)[0]; if (m && m->SuperClassID() == sc && m->ClassID() == cid) r = m; } DeleteFileW(tp.c_str()); } } }
-    if (!r) r = (ReferenceTarget*)ip->CreateInstance(sc, cid);
+    const bool any = sc == MATERIAL_CLASS_ID || sc == TEXMAP_CLASS_ID || sc == LIGHT_CLASS_ID || sc == CAMERA_CLASS_ID, own = sc == GEOMOBJECT_CLASS_ID || sc == HELPER_CLASS_ID || sc == SHAPE_CLASS_ID || sc == RENDERER_CLASS_ID; if (!any && !(own && ours(cid))) { why(L"This computer has no plugin for: " + (cn ? w16(cn->s) : wstr(L"?"))); return made[id] = nullptr; }   /* 저장할 때 적는 종류만 만든다. 파일에 적힌 종류가 서로 어긋나면 엉뚱한 물체로 다루게 된다 */
+    if (!r) r = (ReferenceTarget*)ip->CreateInstance(sc, cid); if (r && (r->SuperClassID() != sc || r->ClassID() != cid)) { r->MaybeAutoDelete(); r = nullptr; }
     if (!r) { why(L"This computer has no plugin for: " + (cn ? w16(cn->s) : wstr(L"?"))); return made[id] = nullptr; } made[id] = r;
     if (sc == MATERIAL_CLASS_ID) nMtl++;
     const J* bl = o->get("blocks");
-    if (bl && cid == kMulti) for (auto& b : bl->a) if (const J* p = b.get("p")) if (const J* ml = p->get("materialList")) if (ml->t == J::ARR) ((MultiMtl*)r)->SetNumSubMtls((int)ml->a.size());
+    if (bl && sc == MATERIAL_CLASS_ID && cid == kMulti) for (auto& b : bl->a) if (const J* p = b.get("p")) if (const J* ml = p->get("materialList")) if (ml->t == J::ARR) ((MultiMtl*)r)->SetNumSubMtls((int)ml->a.size());
     if (bl) for (auto& b : bl->a) { const J* p = b.get("p"); IParamBlock2* pb = nullptr; for (int k = 0; k < r->NumParamBlocks() && !pb; k++) if (IParamBlock2* q = r->GetParamBlock(k)) if (q->ID() == (BlockID)b.i("id", -1)) pb = q; if (!pb || !p) continue;
       std::map<std::string, ParamID> byName; for (int k = 0; k < pb->NumParams(); k++) { ParamID pid = pb->IndextoID(k); const ParamDef& d = pb->GetParamDef(pid); if (d.int_name) byName[u8(d.int_name)] = pid; }
       for (int pass = 0; pass < 2; pass++) for (auto& kv : p->o) { /* 값을 먼저, 맵과 재질은 나중에 꽂는다. 거꾸로 하면 재질의 반복 수가 맵마다 정해 둔 좌표를 덮는다 */ auto f = byName.find(kv.first); if (f == byName.end()) continue; const ParamDef& d = pb->GetParamDef(f->second); if (d.flags & P_READ_ONLY) continue; const int bt = (int)base_type((ParamType2)d.type); if ((bt == TYPE_TEXMAP || bt == TYPE_MTL) != (pass == 1)) continue; const J& v = kv.second;
@@ -276,17 +289,20 @@ struct Loader {
     if (sc == TEXMAP_CLASS_ID) {
       const J* q = o->get("output"); ReferenceTarget* g0 = subOf(r, TEXOUTPUT_CLASS_ID); if (q && q->a.size() >= 8 && g0 && g0->ClassID() == Class_ID(STDTEXOUT_CLASS_ID, 0)) { StdTexoutGen* g = (StdTexoutGen*)g0; auto Q = [&](int k) { return (float)q->a[k].n; }; g->SetInvert(Q(0) != 0); g->SetClamp(Q(1) != 0); g->SetAlphaFromRGB(Q(2) != 0); g->SetOutputLevel(0, Q(3)); g->SetRGBAmt(Q(4), 0); g->SetRGBOff(Q(5), 0); g->SetOutAmt(Q(6), 0); g->SetBumpAmt(Q(7), 0); }
       q = o->get("xyz"); g0 = subOf(r, XYZGEN_CLASS_ID); if (q && q->a.size() >= 12 && g0 && g0->ClassID() == Class_ID(STDXYZ_CLASS_ID, 0)) { StdXYZGen* g = (StdXYZGen*)g0; auto Q = [&](int k) { return (float)q->a[k].n; }; g->SetCoordSystem((int)Q(0)); g->SetBlur(Q(1), 0); g->SetBlurOffs(Q(2), 0); for (int k = 0; k < 3; k++) { g->SetOffs(k, Q(3 + k), 0); g->SetScl(k, Q(6 + k), 0); g->SetAng(k, Q(9 + k), 0); } } }
-    if (const J* e = o->get("extra")) { std::vector<BYTE> x1, x2; if (int k = e->i("post")) up.read("BLOB", (uint32_t)k, x1); if (int k = e->i("mix")) up.read("BLOB", (uint32_t)k, x2); if (!x1.empty() || !x2.empty()) rendExtra(r, x1, x2, true); if (int k = e->i("placed")) { std::vector<BYTE> b; if (up.read("BLOB", (uint32_t)k, b) && b.size() >= 52) { std::vector<float> pl(b.size() / 4); memcpy(pl.data(), b.data(), pl.size() * 4); scatExtra(r, pl, true); } } }
-    if (cid == SKYBMP_CID) bmps.push_back(r); if (sc == MATERIAL_CLASS_ID || sc == TEXMAP_CLASS_ID) if (const J* nm = o->get("name")) ((MtlBase*)r)->SetName(w16(nm->s).c_str()); /* 이름은 맨 뒤에: 그림을 넣으면 맵 이름이 파일 이름으로 바뀐다 */ return r; }
+    if (const J* e = o->get("extra")) { std::vector<BYTE> x1, x2; if (int k = e->i("post")) up.read("BLOB", (uint32_t)k, x1); if (int k = e->i("mix")) up.read("BLOB", (uint32_t)k, x2); cleanPost(x1); if (!x1.empty() || !x2.empty()) rendExtra(r, x1, x2, true); if (int k = e->i("placed")) { std::vector<BYTE> b; if (up.read("BLOB", (uint32_t)k, b) && b.size() >= 52) { std::vector<float> pl(b.size() / 4); memcpy(pl.data(), b.data(), pl.size() * 4); scatExtra(r, pl, true); } } }
+    if (sc == TEXMAP_CLASS_ID && cid == SKYBMP_CID) bmps.push_back(r); if (sc == MATERIAL_CLASS_ID || sc == TEXMAP_CLASS_ID) if (const J* nm = o->get("name")) ((MtlBase*)r)->SetName(w16(nm->s).c_str()); /* 이름은 맨 뒤에: 그림을 넣으면 맵 이름이 파일 이름으로 바뀐다 */ return r; }
 
+  static bool okDiag(const std::vector<int>& d, int n) { /* 대각선은 면 안에서 서로 엇갈리지 않아야 한다. 어긋나면 다시 나눈다 */
+    std::vector<std::pair<int, int>> v; for (size_t k = 0; k + 1 < d.size(); k += 2) { int a = std::min(d[k], d[k + 1]), b = std::max(d[k], d[k + 1]); if (a < 0 || b >= n || b - a < 2 || (!a && b == n - 1)) return false; v.push_back({a, -b}); }
+    std::sort(v.begin(), v.end()); std::vector<int> st; for (size_t k = 0; k < v.size(); k++) { if (k && v[k] == v[k - 1]) return false; const int a = v[k].first, b = -v[k].second; while (!st.empty() && st.back() <= a) st.pop_back(); if (!st.empty() && st.back() < b) return false; st.push_back(b); } return true; }
   Object* mesh(int id) {
     auto it = meshObj.find(id); if (it != meshObj.end()) return it->second; Buf b; if (!up.read("MESH", (uint32_t)id, b.b)) return meshObj[id] = nullptr;
     PolyObject* po = (PolyObject*)ip->CreateInstance(GEOMOBJECT_CLASS_ID, EPOLYOBJ_CLASS_ID); if (!po) return meshObj[id] = nullptr; MNMesh& mm = po->GetMesh(); mm.Clear();
-    const uint32_t nv = b.u(); if (b.bad || (uint64_t)nv * 12 > b.b.size()) return meshObj[id] = nullptr; mm.setNumVerts((int)nv); for (uint32_t k = 0; k < nv; k++) { float p[3]; b.get(p, 12); mm.v[k].p = Point3(p[0], p[1], p[2]); }
-    const uint32_t nf = b.u(); if (b.bad || (uint64_t)nf * 24 > b.b.size()) return meshObj[id] = nullptr; mm.setNumFaces((int)nf); std::vector<int> degs(nf); std::vector<int> ix, dg2, redo;
-    for (uint32_t k = 0; k < nf && !b.bad; k++) { uint32_t dg = b.u(), mt = b.u(), sg = b.u(); if (dg < 3 || dg > 100000 || (uint64_t)dg * 4 > b.b.size() - b.at) { b.bad = true; break; } ix.resize(dg); b.get(ix.data(), (size_t)dg * 4); for (int& q : ix) if (q < 0 || (uint32_t)q >= nv) q = 0; mm.f[k].MakePoly((int)dg, ix.data()); mm.f[k].material = (MtlID)mt; mm.f[k].smGroup = sg; degs[k] = (int)dg; const int nd = ((int)dg - 3) * 2; if (nd > 0) { if ((uint64_t)nd * 4 > b.b.size() - b.at) { b.bad = true; break; } dg2.resize(nd); b.get(dg2.data(), (size_t)nd * 4); bool ok = mm.f[k].diag != nullptr; for (int q : dg2) if (q < 0 || q >= (int)dg) ok = false; if (ok) for (int c = 0; c < nd; c++) mm.f[k].diag[c] = dg2[c]; else redo.push_back((int)k); } }
+    const uint32_t nv = b.u(); if (b.bad || (uint64_t)nv * 12 > b.b.size()) return meshObj[id] = nullptr; mm.setNumVerts((int)nv); for (uint32_t k = 0; k < nv; k++) { float p[3]; b.get(p, 12); for (float& q : p) if (!std::isfinite(q)) q = 0; mm.v[k].p = Point3(p[0], p[1], p[2]); }
+    const uint32_t nf = b.u(); if (b.bad || (uint64_t)nf * 24 > b.b.size()) return meshObj[id] = nullptr; if (nf && !nv) return meshObj[id] = nullptr; mm.setNumFaces((int)nf); std::vector<int> degs(nf); std::vector<int> ix, dg2, redo;
+    for (uint32_t k = 0; k < nf && !b.bad; k++) { uint32_t dg = b.u(), mt = b.u(), sg = b.u(); if (dg < 3 || dg > 100000 || (uint64_t)dg * 4 > b.b.size() - b.at) { b.bad = true; break; } ix.resize(dg); b.get(ix.data(), (size_t)dg * 4); for (int& q : ix) if (q < 0 || (uint32_t)q >= nv) q = 0; mm.f[k].MakePoly((int)dg, ix.data()); mm.f[k].material = (MtlID)mt; mm.f[k].smGroup = sg; degs[k] = (int)dg; const int nd = ((int)dg - 3) * 2; if (nd > 0) { if ((uint64_t)nd * 4 > b.b.size() - b.at) { b.bad = true; break; } dg2.resize(nd); b.get(dg2.data(), (size_t)nd * 4); bool ok = mm.f[k].diag != nullptr; if (!okDiag(dg2, (int)dg)) ok = false; if (ok) for (int c = 0; c < nd; c++) mm.f[k].diag[c] = dg2[c]; else redo.push_back((int)k); } }
     if (b.bad) return meshObj[id] = nullptr;
-    const uint32_t nm = b.u(); for (uint32_t c = 0; c < nm && !b.bad; c++) { const int ch = (int)b.u(); const uint32_t mv = b.u(); if (b.bad || ch < -NUM_HIDDENMAPS || ch >= MAX_MESHMAPS || (uint64_t)mv * 12 > b.b.size() - b.at) { b.bad = true; break; } if (ch >= mm.MNum()) mm.SetMapNum(ch + 1); MNMap* m = mm.M(ch); m->ClearFlag(MN_DEAD); m->setNumVerts((int)mv); for (uint32_t k = 0; k < mv; k++) { float p[3]; b.get(p, 12); m->v[k] = UVVert(p[0], p[1], p[2]); } m->setNumFaces((int)nf);
+    const uint32_t nm = b.u(); for (uint32_t c = 0; c < nm && !b.bad; c++) { const int ch = (int)b.u(); const uint32_t mv = b.u(); if (b.bad || ch < -NUM_HIDDENMAPS || ch >= MAX_MESHMAPS || (uint64_t)mv * 12 > b.b.size() - b.at || (nf && !mv)) { b.bad = true; break; } if (ch >= mm.MNum()) mm.SetMapNum(ch + 1); MNMap* m = mm.M(ch); m->ClearFlag(MN_DEAD); m->setNumVerts((int)mv); for (uint32_t k = 0; k < mv; k++) { float p[3]; b.get(p, 12); m->v[k] = UVVert(p[0], p[1], p[2]); } m->setNumFaces((int)nf);
       for (uint32_t k = 0; k < nf && !b.bad; k++) { ix.resize(degs[k]); b.get(ix.data(), (size_t)degs[k] * 4); for (int& q : ix) if (q < 0 || (uint32_t)q >= mv) q = 0; m->f[k].MakePoly(degs[k], ix.data()); } }
     const uint32_t nn = b.bad ? 0 : b.u(); std::vector<Point3> nr; std::vector<int> nid; if (nn && !b.bad && (uint64_t)nn * 12 <= b.b.size() - b.at) { nr.resize(nn); b.get(nr.data(), (size_t)nn * 12); size_t tot = 0; for (int d : degs) tot += d; nid.resize(tot); b.get(nid.data(), tot * 4); if (b.bad) nr.clear(); }
     mm.InvalidateGeomCache(); mm.InvalidateTopoCache(); mm.FillInMesh(); for (int k : redo) mm.RetriangulateFace(k);
@@ -298,7 +314,7 @@ struct Loader {
     std::vector<BYTE> jb_; up.read("JSON", 0, jb_); JP jp{(const char*)jb_.data(), (const char*)jb_.data() + jb_.size()}; root = jp.val(); if (jp.bad || root.t != J::OBJ) return L"This is not a BLACK BOX scene file."; things = root.get("things"); const J* nodes = root.get("nodes"); const J* files = root.get("files");
     const int total = (nodes ? (int)nodes->a.size() : 0) + (files ? (int)files->a.size() : 0) + 1; prog::begin(total);
     wstr dir = path; size_t d = dir.rfind(L'.'); size_t sl = dir.find_last_of(L"\\/"); if (d != wstr::npos && (sl == wstr::npos || d > sl)) dir = dir.substr(0, d); dir += L"_files"; /* 그림은 장면 파일 옆 폴더에 꺼내 쓴다. 3ds Max의 맵과 뷰포트는 디스크의 파일만 읽는다 */
-    if (files && !files->a.empty()) { ckF.go(); prog::stage(L"Taking out the image files", (int)files->a.size()); CreateDirectoryW(dir.c_str(), nullptr); for (auto& f : files->a) { const J* nm = f.get("name"); int id = f.i("id"); if (!nm || !id) continue; wstr n = PathFindFileNameW(w16(nm->s).c_str()); if (n.empty() || n == L"." || n == L"..") continue; const wchar_t* ex = PathFindExtensionW(n.c_str()); if (!_wcsicmp(ex, L".ifl") || !_wcsicmp(ex, L".imsq")) { why(L"Image list file was skipped: " + n); continue; } /* 다른 그림의 경로를 적은 목록 파일이라 네트워크 경로가 숨어 있을 수 있다 */ wstr dst = dir + L"\\" + n; if (up.extract((uint32_t)id, dst)) filePath[id] = dst; else why(L"Could not write the file: " + dst); prog::tick(); } ckF.end(); }
+    if (files && !files->a.empty()) { ckF.go(); prog::stage(L"Taking out the image files", (int)files->a.size()); CreateDirectoryW(dir.c_str(), nullptr); for (auto& f : files->a) { const J* nm = f.get("name"); int id = f.i("id"); if (!nm || !id) continue; wstr n = PathFindFileNameW(w16(nm->s).c_str()); if (n.empty() || n == L"." || n == L"..") continue; if (!packable(n)) { why(L"This file was skipped because of its type or name: " + n); continue; } wstr dst = dir + L"\\" + n; if (up.extract((uint32_t)id, dst)) filePath[id] = dst; else why(L"Could not write the file: " + dst); prog::tick(); } ckF.end(); }
     const double um = root.num("unitMm", mmPerUnit()); if (fabs(um - mmPerUnit()) > 1e-4 * um) { wchar_t q[200]; swprintf_s(q, L"The file uses a different unit (1 unit = %g mm). Sizes were not changed.", um); why(q); }
     Hold hold; theHold.Begin(); ip->DisableSceneRedraw(); prog::stage(L"Loading objects", nodes ? (int)nodes->a.size() : 0);
     if (nodes) for (auto& o : nodes->a) { const int id = o.i("id"); const J* kind = o.get("kind"); Object* ob = nullptr; if (kind && kind->s == "mesh") { ckM.go(); ob = mesh(o.i("mesh")); ckM.end(); } else if (kind && kind->s == "object") { ReferenceTarget* r = make(o.i("object")); if (r && (r->SuperClassID() == GEOMOBJECT_CLASS_ID || r->SuperClassID() == LIGHT_CLASS_ID || r->SuperClassID() == CAMERA_CLASS_ID || r->SuperClassID() == HELPER_CLASS_ID || r->SuperClassID() == SHAPE_CLASS_ID)) ob = (Object*)r; }
@@ -309,7 +325,7 @@ struct Loader {
       if (int m = o.i("mtl")) { ckT.go(); ReferenceTarget* r = make(m); ckT.end(); if (r && r->SuperClassID() == MATERIAL_CLASS_ID) n->SetMtl((Mtl*)r); }
       if (o.i("groupHead")) n->SetGroupHead(TRUE); if (o.i("groupMember")) n->SetGroupMember(TRUE);
       prog::tick(); }
-    ckP.go(); if (nodes) for (auto& o : nodes->a) { if (int p = o.i("parent")) { auto a = nodeOf.find(p); auto c = nodeOf.find(o.i("id")); if (a != nodeOf.end() && c != nodeOf.end() && a->second != c->second) a->second->AttachChild(c->second, 1); }
+    ckP.go(); if (nodes) for (auto& o : nodes->a) { if (int p = o.i("parent")) { auto a = nodeOf.find(p); auto c = nodeOf.find(o.i("id")); if (a != nodeOf.end() && c != nodeOf.end() && a->second != c->second) { bool loop = false; for (INode* q = a->second; q && !q->IsRootNode(); q = q->GetParentNode()) if (q == c->second) { loop = true; break; } if (!loop) a->second->AttachChild(c->second, 1); } }
       if (const J* ln = o.get("layer")) { auto c = nodeOf.find(o.i("id")); wstr name = w16(ln->s); if (c != nodeOf.end() && !name.empty() && name != L"0") if (ILayerManager* lm = GetCOREInterface13()->GetLayerManager()) { MSTR ms(name.c_str()); ILayer* l = lm->GetLayer(ms); if (!l) l = lm->CreateLayer(ms); if (l) { l->AddToLayer(c->second); if (o.i("layerHidden")) l->Hide(true); } } } }
     for (auto& l : late) { auto a = nodeOf.find(l.node); if (a != nodeOf.end() && l.tab < std::max(1, l.pb->Count(l.id))) l.pb->SetValue(l.id, 0, a->second, l.tab); }
     ckP.end(); prog::stage(L"Finishing", 1); ckE.go();

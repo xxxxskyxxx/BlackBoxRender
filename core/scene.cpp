@@ -207,7 +207,7 @@ void HScene::finalize() {
   std::vector<float> ew((size_t)envW * envH); double es = 0; for (int y = 0; y < envH; y++) { float st = sinf((y + .5f) / envH * SG_PI); for (int x = 0; x < envW; x++) { auto& f = envPx[(size_t)y * envW + x]; float q = std::max(0.f, lum(V(f.x, f.y, f.z))) * st; ew[(size_t)y * envW + x] = q; es += q; } }
   bool envOn = es > 0; buildAlias(ew, envAlias);
   int feat = sgForceFeat;   // 이 장면이 쓰는 기능
-  for (auto& t : texs) { if (t.type == SGT_UVRAND) feat |= FT_UVR; else if (!isLeafTex(t.type)) feat |= FT_TREE | (t.type == SGT_AO ? FT_AO : 0); }
+  for (auto& t : texs) { if (t.type == SGT_UVRAND) feat |= FT_UVR; else if (t.type == SGT_NOISE && t.mode > 0) feat |= FT_TREE; else if (!isLeafTex(t.type)) feat |= FT_TREE | (t.type == SGT_AO ? FT_AO : 0); }
   for (auto& m : mats) { if (m.sssRadius > 0 && (m.sss.v[0] > 0 || m.sss.tex >= 0)) feat |= FT_SSS; if (m.roundR > 0) feat |= FT_ROUND; }
   // 빠른 caustics: caustics를 켠 재질을 쓰는 면을 넓이에 비례해 고를 수 있게 늘어놓는다(겹친 재질은 안쪽 층 하나라도 켜져 있으면 넣는다)
   ctri.clear(); cpArea = 0; wantCp = false;

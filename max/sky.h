@@ -74,7 +74,7 @@ struct XP { float v[3] = {0, 0, 0}; Texmap* t = nullptr; float amt = 1; bool inv
 struct XMtl {
   float ior = 1.5f, coatIor = 1.5f; XP base{.5f}, metal{0}, rough{.5f}, spec{1}, trans{0}, transColor{1}; Color absorb{1, 1, 1}; float absorbDist = 0;
   XP transl{0}, translColor{.5f}, coat{0}, coatRough{.05f}, sheen{0}; float sheenRough = .5f; Color edge{1, 1, 1}; XP aniso{0}, anisoRot{0}, emission{0}; float emissionMul = 1; XP opacity{1};
-  Texmap *bump = nullptr, *normal = nullptr, *disp = nullptr; float bumpAmt = 1, normalAmt = 1, dispAmt = 5, dispMid = .5f; bool dispOn = true; bool bumpRel = false; /* 높이가 mm가 아니라 텍스처 한 장 크기의 몇 배인지 */ bool flipG = false, flipR = false, thin = false, caustics = false; int group = 0; float roundR = 0; int roundMode = 0; /* 둥근 모서리: 반지름(장면 단위), 0 같은 물체만 1 같은 재질끼리도 */
+  Texmap *bump = nullptr, *normal = nullptr, *disp = nullptr; float bumpAmt = 1, normalAmt = 1, dispAmt = 5, dispMid = .5f; float dispSize = 0, dispShape = 5, dispFine = 1, dispLine = 0, dispSharp = 0, dispLow = 0, dispHigh = 1; bool dispOn = true; bool bumpRel = false; /* 높이가 mm가 아니라 텍스처 한 장 크기의 몇 배인지 */ bool flipG = false, flipR = false, thin = false, caustics = false; int group = 0; float roundR = 0; int roundMode = 0; /* 둥근 모서리: 반지름(장면 단위), 0 같은 물체만 1 같은 재질끼리도 */
   float giGen = 1, giRecv = 1, giBleed = 1; XP sss{0}; float sssR = 0; Color sssC{1.f, .35f, .2f}; // 표면 아래 산란, 반경 mm
   struct Vary { int by = -1; float u = 0, v = 0, rot = 0, size = 0, blend = .2f, hue = 0, sat = 0, bri = 0, gam = 0; bool r90 = false, tri = false; int seed = 1; float triSize = 100; } vary;
   struct Lay { Mtl* m; XP w; }; std::vector<Lay> lay; Mtl* under = nullptr;   // under 가 있으면 이 재질 대신 그 재질을 쓴다(감싸는 재질)
