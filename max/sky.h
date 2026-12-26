@@ -158,12 +158,12 @@ struct Job { // 뒤에서 도는 요청 하나
   IpcMsg last{}; std::vector<float> px; int w = 0, h = 0; bool ok = false, needData = false, cancelled = false; wstr err; volatile bool done = false; HANDLE th = nullptr; CRITICAL_SECTION cs; IpcReq req{}; Job() { InitializeCriticalSection(&cs); } ~Job();
   void start(uint32_t cmd, const SharedScene* sc, uint32_t flags); IpcMsg status(); void wait();
 };
-bool engineStart(wstr& err); bool engineSimple(uint32_t cmd, IpcMsg* out = nullptr, int waitMs = 2000, uint64_t size = 0, const wchar_t* map = nullptr); bool engineAlive(); bool engineNote(const wchar_t* s, float f); bool engineMix(std::string& out); bool engineSetMix(const std::string& t); void rendMix(bool clear); void engineQuit();
+bool engineStart(wstr& err); bool engineSimple(uint32_t cmd, IpcMsg* out = nullptr, int waitMs = 2000, uint64_t size = 0, const wchar_t* map = nullptr); bool engineAlive(); bool engineNote(const wchar_t* s, float f); bool engineMix(std::string& out); bool engineSetMix(const std::string& t); bool engineSetPost(const SgPost& p); void rendMix(bool clear); /* 장면의 조명 믹스와 보정값을 렌더 창에 보낸다. clear면 비운다 */ void engineQuit();
 bool runJobUI(Job& j, const std::function<bool(const IpcMsg&)>& tick);  // 메시지를 돌리며 기다린다. tick이 false면 취소
 void showRenderWindow();
 extern bool g_engineFresh;
 // ---- 실시간 렌더(live.cpp)
-void runScript(const wchar_t* s); wstr renderAnimation(); extern int g_renderWant; bool liveStart(const ExportOpts& o, Renderer* r, const std::function<bool(const wchar_t*, float)>& tell, wstr& err); void liveStop(bool tell); bool liveOn(); bool nodeMarked(ULONG nodeHandle); void markClear(); /* 렌더 창에서 고른 조명 레이어의 조명 */ bool inSkyRender(); void renderFromWindow(bool live); HWND ctlWindow(); void ctlFresh(); void ctlClose();
+void runScript(const wchar_t* s); wstr renderAnimation(); extern int g_renderWant; bool liveStart(const ExportOpts& o, Renderer* r, const std::function<bool(const wchar_t*, float)>& tell, wstr& err); void liveStop(bool tell); bool liveOn(); bool nodeMarked(ULONG nodeHandle); void markClear(); /* 렌더 창에서 고른 조명 레이어의 조명 */ bool inSkyRender(); void selSync(); /* 렌더 창이 부탁했으면 지금 선택을 알려 준다 */ void renderFromWindow(bool live); HWND ctlWindow(); void ctlFresh(); void ctlClose();
 // ---- SkyCamera(camera.cpp), SkyScatter(scatter.cpp)
 struct CamView { Matrix3 M; bool ortho = false; float tanX = .5f, sx = 0, sy = 0, focus = 100, lens = 0, rot = 0, ev = -100, nearC = 0, farC = 0; int blades = 0; }; // M: 위치와 방향(직교 단위 벡터), tanX: 직교면 가로 절반 크기, sx, sy: 가로 절반을 1로 본 이동
 void camStraight(CamView& c, Point3 ex, Point3 ey); // 화면의 가로·세로 축을 ex, ey로 세우고 그만큼 화면을 밀어 보이는 범위를 지킨다

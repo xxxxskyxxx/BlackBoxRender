@@ -1,7 +1,7 @@
 ﻿// 마스크 레이어: 고른 물체의 그림자, 다른 면에 비친 모습, 유리 너머로 보이는 모습을 흰색으로 그린다
 #pragma once
 #include "sg_kernel.h"
-enum { MASK_CH = 8, MK_SHADOW = 0, MK_REFLECT = 1, MK_REFRACT = 2 };
+enum { MASK_CH = 8, MK_SHADOW = 0, MK_REFLECT = 1, MK_REFRACT = 2, MK_OBJECT = 3 }; // OBJECT: 바로 보이는 자리. 선택된 물체만 렌더할 범위를 구할 때 쓴다
 struct KMask {
   const uint32_t *inst, *mtl;        // 인스턴스와 재질이 든 레이어(비트)
   int n, ss, w, h;                   // 채널 수, 슈퍼샘플 배수, 출력 크기
@@ -48,7 +48,7 @@ template <class Tr> HD void maskSample(const KScene& S, const KMask& K, Tr& tr, 
   float fx = uf.x < .5f ? sqrtf(2 * uf.x) - 1 : 1 - sqrtf(2 - 2 * uf.x), fy = uf.y < .5f ? sqrtf(2 * uf.y) - 1 : 1 - sqrtf(2 - 2 * uf.y); v3 o, d;
   camRay(S, (float)(x * K.ss + imin2((int)(ub.x * K.ss), K.ss - 1)) + .5f + fx, (float)(y * K.ss + imin2((int)(ub.y * K.ss), K.ss - 1)) + .5f + fy, ul, o, d);
   Hit h; Geo g; int mat; if (!maskHit(S, tr, o, d, S.cam.farClip > 0 ? S.cam.farClip : 1e30f, VM_CAMERA, rng, h, g, mat)) return;
-  uint32_t b0 = maskBits(K, h, g, mat), want[3] = {0, 0, 0}; for (int j = 0; j < K.n; j++) if (!((b0 >> K.layer[j]) & 1)) want[K.kind[j]] |= 1u << K.layer[j]; if (!(want[0] | want[1] | want[2])) return;
+  uint32_t b0 = maskBits(K, h, g, mat), want[3] = {0, 0, 0}; for (int j = 0; j < K.n; j++) { bool hit = (b0 >> K.layer[j]) & 1; if (K.kind[j] == MK_OBJECT) { if (hit) A[j * 2] += 1; } else if (!hit) want[K.kind[j]] |= 1u << K.layer[j]; } if (!(want[0] | want[1] | want[2])) return;
   v3 wo = -d; Surf s; surfAt(S, h, g, mat, wo, 0, s); const Surf s1 = s; const v3 wo1 = wo;
   if (want[0]) for (int i = 0; i < 8 && s.trans > .3f && s.ax * s.ay < .015f; i++) { // 맑은 유리 너머로 보이는 면의 그림자도 그린다
     v3 wi = d; bool up = false; if (!s.thin) { if (!maskRefract(wo, s.N, s.eta, wi) || dot(wi, s.ng) >= 0) { wi = norm(s.N * (2 * dot(wo, s.N)) - wo); up = true; if (dot(wi, s.ng) <= 0) { want[0] = 0; break; } } }

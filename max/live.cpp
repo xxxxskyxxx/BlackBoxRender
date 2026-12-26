@@ -6,6 +6,7 @@
 #include <algorithm>
 int g_renderWant = 0; // 0 설정대로, 1 실시간, 2 최종. SkyGI 창의 단추로 시작한 렌더만 이 값을 쓴다
 static HWND g_wnd = nullptr; static int g_sw = 0, g_sh = 0; static bool g_busy = false;
+static bool g_selSync = false; static uint64_t g_selSig = 0; // 렌더 창이 선택된 물체만 렌더하는 동안 선택을 계속 알려 준다
 
 struct LiveEvents : INodeEventCallback { // 묻는 때에만 그동안의 변경을 모아서 알려 준다
   bool any = false, cam = false; std::set<INode*> own; LiveCache* mc = nullptr;
@@ -68,7 +69,7 @@ static void tickLive(Interface* ip) {
   if (L.cam) { SgCamera c; if (exportCamera(L.o, L.defLight, c)) sendMem(IC_LIVECAM, &c, sizeof c); L.cam = false; } }
 
 static void sendSize(Interface* ip, bool force) { int w = ip->GetRendWidth(), h = ip->GetRendHeight(); if (!force && w == g_sw && h == g_sh) return; if (engineSimple(IC_SIZE, nullptr, 300, ((uint64_t)(uint32_t)w << 32) | (uint32_t)h)) { g_sw = w; g_sh = h; } }
-void ctlFresh() { g_sw = g_sh = 0; sendSize(GetCOREInterface(), true); rendMix(false); if (g_wnd) SetTimer(g_wnd, 1, 40, nullptr); }
+void ctlFresh() { g_sw = g_sh = 0; g_selSync = false; sendSize(GetCOREInterface(), true); rendMix(false); if (g_wnd) SetTimer(g_wnd, 1, 40, nullptr); }
 static void run(const wchar_t* s) { ExecuteMAXScriptScript(s, MAXScript::ScriptSource::NonEmbedded, TRUE); }
 void runScript(const wchar_t* s) { try { run(s); } catch (...) {} }
 // 실시간 렌더는 3ds Max의 렌더 명령(max quick render)을 거치지 않고 렌더러를 바로 연다. 렌더 명령을 거치면 장면을 읽는 동안 3ds Max의 렌더 창과 "Rendering" 진행 창이 떴다가 사라진다
@@ -91,10 +92,11 @@ static void setSize(int w, int h) { Interface* ip = GetCOREInterface(); if (w < 
 static void selectLight(ULONG id) { // 렌더 창의 조명 목록에서 두 번 누른 조명과 그 인스턴스를 모두 고른다
   Interface* ip = GetCOREInterface(); INode* n = ip->GetINodeByHandle(id); if (!n || !n->GetObjectRef()) return; Object* b = n->GetObjectRef()->FindBaseObject(); std::function<void(INode*)> f = [&](INode* q) { for (int i = 0; i < q->NumberOfChildren(); i++) { INode* c = q->GetChildNode(i); if (c->GetObjectRef() && c->GetObjectRef()->FindBaseObject() == b && !c->IsFrozen() && !c->IsNodeHidden(TRUE)) ip->SelectNode(c, FALSE); f(c); } };
   theHold.Begin(); ip->ClearNodeSelection(FALSE); f(ip->GetRootNode()); theHold.Accept(_M("Select Light")); ip->ForceCompleteRedraw(FALSE); }
-static void sendSel() { // 렌더 창의 마스크 레이어에 넣을 물체: 지금 고른 것(그룹은 안의 물체)
+static void sendSel(uint32_t cmd = IC_MASKSEL) { // 렌더 창의 마스크 레이어에 넣을 물체: 지금 고른 것(그룹은 안의 물체)
   Interface* ip = GetCOREInterface(); std::string s; std::set<INode*> seen; std::function<void(INode*)> f = [&](INode* n) { if (!n || !seen.insert(n).second) return; if (n->IsGroupHead()) { for (int i = 0; i < n->NumberOfChildren(); i++) if (n->GetChildNode(i)->IsGroupMember()) f(n->GetChildNode(i)); return; }
     Object* b = n->EvalWorldState(ip->GetTime()).obj; if (!b) return; SClass_ID c = b->SuperClassID(); if (!geoObj(b) && c != SHAPE_CLASS_ID && b->ClassID() != SKYSCATTER_CID) return; if (n->IsTarget()) return; auto u = [](const wchar_t* w) { char t[1024]; return std::string(WideCharToMultiByte(CP_UTF8, 0, w, -1, t, sizeof t, nullptr, nullptr) > 0 ? t : ""); }; s += std::to_string((uint32_t)n->GetHandle()) + " " + u(n->GetName()); if (Mtl* m = n->GetMtl()) s += "\t" + u(m->GetName().data()); s += "\n"; };
-  for (int i = 0; i < ip->GetSelNodeCount(); i++) f(ip->GetSelNode(i)); s.push_back(0); sendMem(IC_MASKSEL, s.data(), s.size()); }
+  for (int i = 0; i < ip->GetSelNodeCount(); i++) f(ip->GetSelNode(i)); s.push_back(0); sendMem(cmd, s.data(), s.size()); }
+void selSync() { if (!g_selSync) return; Interface* ip = GetCOREInterface(); int n = ip->GetSelNodeCount(); uint64_t h = 1469598103934665603ull ^ (uint64_t)n; for (int i = 0; i < n; i++) h = (h ^ ip->GetSelNode(i)->GetHandle()) * 1099511628211ull; if (h == g_selSig) return; g_selSig = h; if (n) sendSel(IC_SELECTION); }
 // 렌더 창에서 고른 조명 레이어에 든 조명. 뷰에서 다른 색으로 그려 어느 조명인지 바로 보이게 한다. 인스턴스도 함께 넣는다
 static std::set<ULONG> g_mark; bool nodeMarked(ULONG h) { return !g_mark.empty() && g_mark.count(h) != 0; } void markClear() { g_mark.clear(); }
 static void markNode(LPARAM l) {
@@ -102,8 +104,8 @@ static void markNode(LPARAM l) {
   std::function<void(INode*)> f = [&](INode* q) { for (int i = 0; i < q->NumberOfChildren(); i++) { INode* c = q->GetChildNode(i); if (c->GetObjectRef() && c->GetObjectRef()->FindBaseObject() == b) g_mark.insert(c->GetHandle()); f(c); } }; f(ip->GetRootNode()); }
 static void pickNode(LPARAM l) { Interface* ip = GetCOREInterface(); if (l == 0) ip->ClearNodeSelection(FALSE); else if (l == -1) ip->ForceCompleteRedraw(FALSE); else if (INode* n = ip->GetINodeByHandle((ULONG)l)) if (!n->IsFrozen() && !n->IsNodeHidden(TRUE)) ip->SelectNode(n, FALSE); }
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
-  if (m == WM_TIMER) { static bool in = false; if (in || g_busy || inSkyRender()) return 0; in = true; struct U { ~U() { in = false; } } u; try { if (!engineAlive()) { if (L.on) liveStop(false); KillTimer(h, 1); return 0; } Interface* ip = GetCOREInterface(); if (L.on) tickLive(ip); static int n = 0; if (++n % 5 == 0) { sendSize(ip, false); vfbSync(false); } } catch (...) { logMsg(L"Real-time update stopped because of an unexpected error"); liveStop(true); } return 0; }
-  if (m == SGI_WM_CTL) { if (w == CC_LANG) { langSet(l != 0, false); return 0; } if (w == CC_MARK) { markNode(l); return 0; } if (g_busy || inSkyRender()) return 0; switch (w) { case CC_LIVE: renderFromWindow(true); break; case CC_FINAL: renderFromWindow(false); break; case CC_STOP: liveStop(true); break; case CC_SELECT: selectLight((ULONG)l); break; case CC_MASKSEL: sendSel(); break; case CC_PICK: pickNode(l); break; case CC_SIZE: setSize((int)(l >> 16), (int)(l & 0xffff)); break; } return 0; }
+  if (m == WM_TIMER) { static bool in = false; if (in || g_busy || inSkyRender()) return 0; in = true; struct U { ~U() { in = false; } } u; try { if (!engineAlive()) { if (L.on) liveStop(false); KillTimer(h, 1); return 0; } Interface* ip = GetCOREInterface(); if (L.on) tickLive(ip); static int n = 0; if (++n % 5 == 0) { sendSize(ip, false); vfbSync(false); selSync(); } } catch (...) { logMsg(L"Real-time update stopped because of an unexpected error"); liveStop(true); } return 0; }
+  if (m == SGI_WM_CTL) { if (w == CC_LANG) { langSet(l != 0, false); return 0; } if (w == CC_MARK) { markNode(l); return 0; } if (w == CC_SELSYNC) { g_selSync = l != 0; g_selSig = 0; if (!g_busy && !inSkyRender()) selSync(); return 0; } if (g_busy || inSkyRender()) return 0; switch (w) { case CC_LIVE: renderFromWindow(true); break; case CC_FINAL: renderFromWindow(false); break; case CC_STOP: liveStop(true); break; case CC_SELECT: selectLight((ULONG)l); break; case CC_MASKSEL: sendSel(); break; case CC_PICK: pickNode(l); break; case CC_SIZE: setSize((int)(l >> 16), (int)(l & 0xffff)); break; } return 0; }
   return DefWindowProcW(h, m, w, l); }
 HWND ctlWindow() { if (!g_wnd) { WNDCLASSW c{}; c.lpfnWndProc = proc; c.hInstance = hInstance; c.lpszClassName = L"SkyGI_Control"; RegisterClassW(&c); g_wnd = CreateWindowW(c.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr); } return g_wnd; }
 void ctlClose() { liveStop(false); if (g_wnd) { KillTimer(g_wnd, 1); DestroyWindow(g_wnd); g_wnd = nullptr; UnregisterClassW(L"SkyGI_Control", hInstance); } }

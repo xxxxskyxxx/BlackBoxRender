@@ -205,6 +205,8 @@ After the final render, press <b>AI Render</b>. The window changes to nodes, and
 
 The <b>Video</b> tab turns the image into a short video. Creating sends the source, references and text to the service you chose, and the cost is charged to your own account. Cancelling does not always refund a job that has started.
 
+To delete results, right-click an image in the Results list and choose <b>Delete Selected</b> or <b>Delete All Results...</b>. Ctrl or Shift + click selects several, and the Del key works too. The files go to the Recycle Bin. Images you delete in the folder also disappear from the list.
+
 
 ## Reading lights in the viewport
 
@@ -569,6 +571,13 @@ Choose the channels in Render Setup under <b>Render Channels</b>. They are saved
 For compositing, turn on <b>EXR</b>. Add the nine light channels from Diffuse Direct to Background in linear color and you get the final image before post. PNG and PSD channels use the exposure and tone of the screen, so their sum is only approximate.
 
 
+## Render a region or only the selected objects
+
+- Press <b>Region</b> above the image and drag a box: only that part is rendered, and the image you already have stays outside the box.
+- Open the arrow next to Region and choose <b>Selected Objects</b> to render only the objects selected in 3ds Max. Everything else keeps the current image, so shadows and reflections of the objects on other surfaces are not updated. After the final render a mask layer of those objects appears on the Masks tab. Without an earlier image, the objects are rendered alone on a transparent background.
+- <b>Whole Image</b> in the same menu goes back to normal rendering.
+
+
 ## Mask layers
 
 ![](../installer/guide_img/w_masks.png)
@@ -602,7 +611,7 @@ A scene set up for BLACK BOX RENDER can be saved as one <b>.bbscene</b> file tha
 
 | Option | What it does |
 |---|---|
-| **What is saved** | Objects with their place, layer, visibility and object ID, materials and maps, BLACK BOX lights, sun, cameras, clip, decal, scatter and proxy objects, the environment, the active camera or view, the render settings and the adjustments made in the render window. Image, HDRI, IES and proxy files go into the file. |
+| **What is saved** | Objects with their place, layer, visibility and object ID, materials and maps, BLACK BOX lights, sun, cameras, clip, decal, scatter and proxy objects, the environment, the active camera or view, the render settings, and the Post values, light mix and mask layers of the render window. The Post values appear in the render window as soon as the file is opened. Image, HDRI, IES and proxy files go into the file. |
 | **Objects with modifiers** | Saved as the shape the modifiers produce and opened as Editable Poly. Instances stay instances. A spline with a render thickness is saved as that mesh. |
 | **Displace modifier** | A Displace or VRayDisplacementMod modifier that uses a map with the object's own UVs is not baked into the shape. Its map, strength and center are moved to Displacement in the object's BlackBoxMtl, so the detail is made at render time as before. Other objects that share the material are not changed. |
 

@@ -26,9 +26,10 @@ static void maskAsk(int act, int at = -1) { { std::lock_guard<std::mutex> l(g_ma
 using MaskObjs = std::vector<std::pair<uint32_t, std::string>>;
 static std::string maskName(const LightMix& m, const std::string& b0) { std::string b = b0.empty() ? "Mask" : b0, n = b; for (int i = 2;; i++) { bool u = false; for (auto& k : m.masks) u |= k.name == n; if (!u) return n; n = b + " " + std::to_string(i); } }
 static int g_maskCur = -1;
+#include "region.h"
 static void maskGot(const std::string& t) { // 창이 부탁한 목록이 왔다
   int act, at; { std::lock_guard<std::mutex> l(g_maskAsk.m); act = g_maskAsk.act; at = g_maskAsk.at; if (GetTickCount64() - g_maskAsk.t > 8000) act = 0; g_maskAsk.act = 0; } if (!act) return;
-  MaskObjs v; std::string mtl; for (size_t p = 0; p < t.size();) { size_t e = t.find('\n', p); if (e == std::string::npos) break; std::string l = t.substr(p, e - p); p = e + 1; size_t s = l.find(' '); if (s != std::string::npos) { size_t tb = l.find('\t'); if (tb != std::string::npos && mtl.empty()) mtl = l.substr(tb + 1); v.push_back({(uint32_t)strtoul(l.c_str(), nullptr, 10), l.substr(s + 1, tb == std::string::npos ? tb : tb - s - 1)}); } }
+  std::string mtl; MaskObjs v = selList(t, &mtl);
   if (v.empty()) { notice("Select objects in 3ds Max first"); return; }
   { std::lock_guard<std::mutex> l(S.m); auto& ms = S.mix.masks; if (act <= MA_NEWMTL) { MaskLayer k; k.kind = act == MA_NEWMTL; k.name = maskName(S.mix, LightMix::clean(k.kind && !mtl.empty() ? mtl : v[0].second)); k.objs = v; ms.push_back(k); g_maskCur = (int)ms.size() - 1; }
     else if (at >= 0 && at < (int)ms.size()) { auto& k = ms[at]; for (auto& o : v) { auto i = std::find_if(k.objs.begin(), k.objs.end(), [&](auto& q) { return q.first == o.first; }); if (act == MA_ADD) { if (i == k.objs.end()) k.objs.push_back(o); } else if (i != k.objs.end()) k.objs.erase(i); } }

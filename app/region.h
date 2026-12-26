@@ -1,0 +1,51 @@
+﻿// 영역만 렌더, 선택된 물체만 렌더: 무엇을 계산할지 정하고, 나머지 자리는 지금까지의 그림으로 채운다. main.cpp 안에서 한 번만 넣는다
+#pragma once
+static struct { std::mutex m; bool on = false; MaskObjs v; int ver = 0; } g_only; // on: 선택된 물체만 렌더. v: 3ds Max에서 마지막으로 선택한 물체
+static void onlyMode(bool on) { { std::lock_guard<std::mutex> l(g_only.m); if (g_only.on == on) return; g_only.on = on; g_only.ver++; } if (g_ctl) PostMessageW(g_ctl, SGI_WM_CTL, CC_SELSYNC, on); }
+static MaskObjs selList(const std::string& t, std::string* mtl = nullptr) { // "핸들 이름<탭>재질" 줄
+  MaskObjs v; for (size_t p = 0; p < t.size();) { size_t e = t.find('\n', p); if (e == std::string::npos) break; std::string l = t.substr(p, e - p); p = e + 1; size_t s = l.find(' '); if (s == std::string::npos) continue; size_t tb = l.find('\t'); if (tb != std::string::npos && mtl && mtl->empty()) *mtl = l.substr(tb + 1); v.push_back({(uint32_t)strtoul(l.c_str(), nullptr, 10), l.substr(s + 1, tb == std::string::npos ? tb : tb - s - 1)}); } return v; }
+static void onlyGot(const std::string& t) { auto v = selList(t); if (v.empty()) return; /* 선택을 풀어도 마지막 선택을 지킨다 */ { std::lock_guard<std::mutex> l(g_only.m); if (g_only.v == v) return; g_only.v = v; g_only.ver++; } wake(); }
+static std::string onlyName(const MaskObjs& v) { if (v.empty()) return ""; std::string s = v[0].second; if (v.size() > 1) s += " +" + std::to_string(v.size() - 1); return s; }
+// 창에서 정한 제한을 장면에 적는다. 돌려주는 값: 선택된 물체만 렌더하는데 물체가 없다
+static bool limitSet(HScene& s, int w, int h) {
+  memcpy(s.set.region, s.region0, 16); s.onlyOn = false; s.only.clear(); if (!g_regionOn) return false; { std::lock_guard<std::mutex> l(g_only.m); if (g_only.on) { if (g_only.v.empty()) return true; MaskLayer k; k.objs = g_only.v; s.only = resolveMask(s, k).ids; s.onlyOn = true; return false; } }
+  if (g_region[2] > g_region[0] && g_region[3] > g_region[1]) { int q[4] = {(int)(g_region[0] * w), (int)(g_region[1] * h), (int)ceilf(g_region[2] * w), (int)ceilf(g_region[3] * h)}; memcpy(s.set.region, q, 16); } return false; }
+static bool limited(const HScene& s) { return s.onlyOn || (s.set.region[2] > s.set.region[0] && s.set.region[3] > s.set.region[1]); }
+
+// ---- 앞 그림
+static bool sameShape(int w0, int h0, int w, int h) { return w0 > 0 && h0 > 0 && fabs((double)w0 * h / ((double)h0 * w) - 1) < .02; }
+static void fitPix(const float* a, int c, int w0, int h0, float* o, int w, int h) { // 크기 바꾸기. 줄일 때는 넓게 평균한다
+  struct K { int a; std::vector<float> w; }; auto mk = [](int n0, int n) { std::vector<K> k(n); float s = n0 / (float)n, r = std::max(1.f, s); for (int i = 0; i < n; i++) { float m = (i + .5f) * s - .5f; int lo = std::max(0, (int)ceilf(m - r)), hi = std::min(n0 - 1, (int)floorf(m + r)); float t = 0; k[i].a = lo; for (int j = lo; j <= hi; j++) { float q = std::max(1e-6f, 1 - fabsf(j - m) / r); k[i].w.push_back(q); t += q; } for (auto& q : k[i].w) q /= t; } return k; };
+  auto kx = mk(w0, w), ky = mk(h0, h); std::vector<float> t((size_t)w * h0 * c); parallelFor(h0, 16, [&](int y) { for (int x = 0; x < w; x++) for (int q = 0; q < c; q++) { float s = 0; auto& k = kx[x]; for (size_t j = 0; j < k.w.size(); j++) s += k.w[j] * a[((size_t)y * w0 + k.a + j) * c + q]; t[((size_t)y * w + x) * c + q] = s; } });
+  parallelFor(h, 16, [&](int y) { for (int x = 0; x < w * c; x++) { float s = 0; auto& k = ky[y]; for (size_t j = 0; j < k.w.size(); j++) s += k.w[j] * t[(size_t)(k.a + j) * w * c + x]; o[(size_t)y * w * c + x] = s; } }); }
+static std::shared_ptr<const Image3> fitTo(std::shared_ptr<const Image3> a, int w, int h) { if (!a || a->d.empty() || !sameShape(a->w, a->h, w, h)) return nullptr; if (a->w == w && a->h == h) return a; auto o = std::make_shared<Image3>(); o->init(w, h); fitPix(a->d.data(), 3, a->w, a->h, o->d.data(), w, h); return o; }
+// 지금 창에 보이는 그림(보정 전). 실시간 그림이 있으면 그것, 없으면 마지막 결과에 지금의 조명 믹스를 넣은 것
+static std::shared_ptr<const Image3> shownNow(bool* isLive = nullptr) {
+  std::shared_ptr<RenderResult> r; SgPost p; { std::lock_guard<std::mutex> l(S.m); if (isLive) *isLive = S.live != nullptr; if (S.live) return S.live; r = S.res; p = S.post; } if (!r || r->beauty.d.empty()) return nullptr; r = pickRes(r, p); SgPost q; sgDefault(q); q.dnMode = p.dnMode; q.dnAmount = p.dnAmount; auto o = std::make_shared<Image3>(); relight(*r, q, mixGains(r->groups), *o); return o; }
+// 선택된 물체가 앞 결과에서 있던 자리. 물체를 옮긴 뒤 그 물체만 렌더하면 예전 자리도 다시 그려야 두 개로 보이지 않는다
+static void alsoOf(HScene& s, const RenderResult* o) {
+  s.also.clear(); s.alsoW = s.alsoH = 0; if (!s.onlyOn || !o || o->obj.size() != (size_t)o->w * o->h || !sameShape(o->w, o->h, s.set.width, s.set.height)) return; std::set<std::string> nm; for (int i : s.only) for (auto& I : s.insts) if (I.light < 0 && I.nodeId == i) { nm.insert(s.nameOf(I.objName)); break; }
+  std::set<uint32_t> id; for (auto& q : o->objIds) if (q.second >= 0 && q.second < (int)o->names.size() && nm.count(o->names[q.second])) id.insert((uint32_t)q.first); if (id.empty()) return;
+  s.alsoW = o->w; s.alsoH = o->h; s.also.assign(o->obj.size(), 0); parallelFor(o->h, 16, [&](int y) { for (int x = 0; x < o->w; x++) { auto& P = o->obj[(size_t)y * o->w + x]; for (int k = 0; k < 4; k++) if (P.id[k] && id.count(P.id[k])) { s.also[(size_t)y * o->w + x] = 1; break; } } }); }
+// 렌더 중에 보이는 그림: 새로 그린 화소만 바꾼다
+static void overBase(Image3& n, const HScene& s, const Image3* base) {
+  if (s.area.size() * 3 != n.d.size()) return; bool cv = !base && s.cover.size() == s.area.size(); parallelFor(n.h, 32, [&](int y) { for (size_t p = (size_t)y * n.w; p < (size_t)(y + 1) * n.w; p++) { float* d = &n.d[p * 3]; if (!s.area[p]) { if (base) memcpy(d, &base->d[p * 3], 12); else d[0] = d[1] = d[2] = 0; } else if (cv) for (int c = 0; c < 3; c++) d[c] *= s.cover[p]; } }); }
+// 최종 결과: 모든 채널에서 새로 그리지 않은 자리를 앞 결과로 채운다. live: 앞 결과보다 새로운 실시간 그림. 앞 그림이 없으면 비우고, 선택된 물체만 렌더했으면 물체의 가장자리대로 오려 알파에 남긴다
+static void mergeLimited(RenderResult& n, const RenderResult* o, const Image3* live, const HScene& s) {
+  const size_t N = (size_t)n.w * n.h; if (s.area.size() != N) return; if (o && !sameShape(o->w, o->h, n.w, n.h)) o = nullptr; const bool cut = !o && !live && s.cover.size() == N; const uint8_t* A = s.area.data(); const int w = n.w, h = n.h;
+  auto f3 = [&](Image3& a, const Image3* b, bool light) { if (a.d.size() != N * 3) return; Image3 t; if (b && b->d.size() != (size_t)b->w * b->h * 3) b = nullptr; if (b && b->d.empty()) b = nullptr; if (b && (b->w != w || b->h != h)) { t.init(w, h); fitPix(b->d.data(), 3, b->w, b->h, t.d.data(), w, h); b = &t; }
+    parallelFor(h, 32, [&](int y) { for (size_t p = (size_t)y * w; p < (size_t)(y + 1) * w; p++) { float* d = &a.d[p * 3]; if (!A[p]) { if (b) memcpy(d, &b->d[p * 3], 12); else d[0] = d[1] = d[2] = 0; } else if (cut && light) for (int c = 0; c < 3; c++) d[c] *= s.cover[p]; } }); };
+  auto of = [&](const Image3 RenderResult::*m) { return o ? &(o->*m) : nullptr; }; f3(n.beauty, live ? live : of(&RenderResult::beauty), true); f3(n.noisy, live ? live : o && !o->noisy.empty() ? &o->noisy : of(&RenderResult::beauty), true); f3(n.auxA, of(&RenderResult::auxA), false); f3(n.auxN, of(&RenderResult::auxN), false);
+  if (n.alpha.size() == N) { std::vector<float> t; const float* b = nullptr; if (o && o->alpha.size() == (size_t)o->w * o->h) { if (o->w == w && o->h == h) b = o->alpha.data(); else { t.resize(N); fitPix(o->alpha.data(), 1, o->w, o->h, t.data(), w, h); b = t.data(); } } for (size_t p = 0; p < N; p++) if (!A[p]) n.alpha[p] = b ? b[p] : live ? 1.f : 0.f; else if (cut) n.alpha[p] = s.cover[p]; }
+  for (auto& e : n.elems) { const Element* q = nullptr; if (o) for (auto& x : o->elems) if (x.key == e.key) q = &x; f3(e.img, q ? &q->img : nullptr, e.kind == EK_LIGHT); f3(e.raw, q ? q->raw.empty() ? &q->img : &q->raw : nullptr, e.kind == EK_LIGHT); }
+  for (size_t i = 0; i < n.lights.size(); i++) { const Image3* q = nullptr; if (o) for (size_t j = 0; j < o->lights.size() && j < o->groups.size(); j++) if (i < n.groups.size() && o->groups[j].key == n.groups[i].key) q = &o->lights[j]; f3(n.lights[i], q, true); }
+  // 물체와 재질 번호는 렌더마다 새로 붙으므로 이름으로 잇는다
+  auto ids = [&](std::vector<IdPix>& a, const std::vector<IdPix>* b, const std::vector<std::pair<int, int>>& na, const std::vector<std::pair<int, int>>* nb) { if (a.size() != N) return; std::unordered_map<uint32_t, uint32_t> mp; if (b && b->size() != (size_t)o->w * o->h) b = nullptr;
+    if (b) { auto nm = [](const std::vector<std::string>& v, int i) { return i >= 0 && i < (int)v.size() ? v[i] : std::string(); }; std::unordered_map<std::string, uint32_t> by; std::unordered_map<uint32_t, std::string> an; for (auto& q : na) { std::string z = nm(n.names, q.second); by.insert({z, (uint32_t)q.first}); an.insert({(uint32_t)q.first, z}); } for (auto& q : *nb) { uint32_t i = (uint32_t)q.first; if (mp.count(i)) continue; std::string z = nm(o->names, q.second); auto k = an.find(i); if (k != an.end() && k->second == z) { mp[i] = i; continue; } auto t = by.find(z); mp[i] = t == by.end() ? 0u : t->second; } }
+    parallelFor(h, 16, [&](int y) { int y0 = b ? std::min(o->h - 1, (int)((y + .5f) * o->h / h)) : 0; for (int x = 0; x < w; x++) { size_t p = (size_t)y * w + x; if (A[p]) continue; IdPix P{}; if (b) { P = (*b)[(size_t)y0 * o->w + std::min(o->w - 1, (int)((x + .5f) * o->w / w))]; for (int k = 0; k < 4; k++) if (P.id[k]) { auto t = mp.find(P.id[k]); P.id[k] = t == mp.end() ? 0u : t->second; } } a[p] = P; } }); };
+  auto mt = [](const RenderResult& r) { std::vector<std::pair<int, int>> v; for (size_t i = 0; i < r.mtlName.size(); i++) v.push_back({(int)i + 1, r.mtlName[i]}); return v; }; auto ma = mt(n), mb = o ? mt(*o) : ma; ids(n.obj, o ? &o->obj : nullptr, n.objIds, o ? &o->objIds : nullptr); ids(n.mtl, o ? &o->mtl : nullptr, ma, &mb);
+  fitLights(n); }
+// 선택된 물체만 렌더한 뒤 그 물체의 마스크 레이어를 만든다. 같은 물체의 레이어가 있으면 그대로 쓴다. S.m을 잡고 부른다
+static void onlyMaskL(const MaskObjs& v, bool glass) {
+  if (v.empty()) return; std::set<uint32_t> a; for (auto& o : v) a.insert(o.first); for (auto& k : S.mix.masks) if (!k.kind && k.mtls.empty() && (k.fx & MFX_OBJECT)) { std::set<uint32_t> b; for (auto& o : k.objs) b.insert(o.first); if (a == b) { k.on = true; return; } }
+  MaskLayer k; k.objs = v; k.fx = MFX_OBJECT | (glass ? MFX_REFRACT : 0); k.name = maskName(S.mix, LightMix::clean(onlyName(v))); S.mix.masks.push_back(k); }

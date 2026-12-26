@@ -31,6 +31,8 @@ struct HMask { std::string name; int kind = 0; std::vector<int> ids; int fx = MF
 
 struct SceneCache { std::unordered_map<uint64_t, std::shared_ptr<HMesh>> meshes; std::unordered_map<uint64_t, std::shared_ptr<HImage>> images; std::unordered_map<uint64_t, std::shared_ptr<HMesh>> disp, made; /* 변위를 준 메시, 잘라 만든 메시 */ };
 
+// 렌더 크기(fw x fh)로 적힌 영역을 다른 크기(w x h)의 화소로. 계산, 그림 겹치기, 테두리가 모두 이 값을 쓴다
+inline void regionPx(const int* R, int fw, int fh, int w, int h, int* o) { auto lo = [](int v, int f, int n) { return (int)((long long)std::max(0, std::min(v, f)) * n / std::max(1, f)); }; auto hi = [](int v, int f, int n) { return (int)(((long long)std::max(0, std::min(v, f)) * n + std::max(1, f) - 1) / std::max(1, f)); }; o[0] = lo(R[0], fw, w); o[1] = lo(R[1], fh, h); o[2] = hi(R[2], fw, w); o[3] = hi(R[3], fh, h); }
 struct GroupInfo { uint64_t key = 0; std::string name; int count = 1, kind = 0, num = 0; };
 
 struct HScene {
@@ -44,6 +46,10 @@ struct HScene {
   std::string error;
   bool load(const uint8_t* p, size_t n, SceneCache* cache);
   int region0[4] = {0, 0, 0, 0};     // 3ds Max가 보낸 영역(렌더 창의 영역과 구분)
+  // 선택된 물체만 렌더: onlyOn이면 only(노드 번호)가 보이는 화소만 계산한다. also: 함께 다시 그릴 화소(그 물체가 앞 그림에서 있던 자리), 크기는 alsoW x alsoH
+  bool onlyOn = false; std::vector<int> only; std::vector<uint8_t> also; int alsoW = 0, alsoH = 0;
+  // 엔진이 채운다. area: 이번에 새로 그린 화소 1(비어 있으면 전체), cover: 선택된 물체가 화소를 덮은 비율, glass: 유리 너머로도 보인다. 크기는 출력 크기
+  std::vector<uint8_t> area; std::vector<float> cover; bool glass = false;
   int live0[4] = {0, 0, 0, 0};       // 실시간 렌더가 낮춰 둔 설정의 원래 값: 가로, 세로, 슈퍼샘플링, 채널. 가로가 0이면 손대지 않았다. 이 장면으로 최종 렌더를 다시 할 때 되돌린다
   std::vector<int> matsOf(const std::vector<uint8_t>& hit) const; // 고른 인스턴스(1)의 면이 실제로 쓰는 재질 번호. 겹친 재질의 안쪽도 넣는다
   SceneCache* cache_ = nullptr; void carve(); /* carve.cpp */ void displace(int from = 0, float lift = 0, std::unordered_map<uint64_t, std::shared_ptr<HMesh>>* dk = nullptr); // from부터의 물체만. dk가 있으면 데칼: 밖으로만 솟고, 테두리는 붙어 있고, lift만큼 띄운다. 변위 맵이 있는 물체의 메시를 잘게 나눠 실제로 움직인다

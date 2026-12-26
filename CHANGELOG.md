@@ -1,5 +1,18 @@
 # Changes / 바뀐 점
 
+## 0.4.3
+
+- Region: only the pixels inside the box are rendered, the box and the rendered part now match exactly, and the image you already have stays outside it, also when the real-time size and the final size differ.
+  Region(영역): 테두리 안의 화소만 렌더하고, 테두리와 렌더된 부분이 정확히 맞습니다. 바깥에는 지금까지의 이미지가 그대로 남으며, 실시간 크기와 최종 크기가 달라도 같습니다.
+- New: the arrow next to Region has Selected Objects. Only the objects selected in 3ds Max are rendered, in real time and in the final render, and a mask layer of those objects is added after the final render.
+  새 기능: Region 옆 화살표에 선택된 물체가 생겼습니다. 실시간과 최종 렌더 모두 3ds Max에서 선택된 물체만 렌더하고, 최종 렌더가 끝나면 그 물체의 마스크 레이어가 저절로 만들어집니다.
+- AI Render: right-click a result to delete the selected results or all of them (they go to the Recycle Bin). Images deleted in the folder disappear from the list too.
+  AI 렌더: 결과를 오른쪽 클릭해 선택된 결과나 모든 결과를 지울 수 있습니다(휴지통으로 갑니다). 폴더에서 지운 이미지도 목록에서 사라집니다.
+- The Post values of the render window are always saved in .bbscene and .max files, also when the render window is closed or busy, and appear in the render window as soon as the file is opened. Before, they were applied only at the next render.
+  렌더 창의 보정값(Post)이 .bbscene과 .max 파일에 항상 저장됩니다(렌더 창이 닫혀 있거나 바쁠 때도). 파일을 열면 렌더 창에 바로 나타납니다. 전에는 다음 렌더를 할 때에야 적용됐습니다.
+- Fixed: the image stayed black when all Post values were saved as 0.
+  고침: 보정값이 모두 0으로 저장된 경우 이미지가 검게 나오던 문제.
+
 ## 0.4.2
 
 - New: BLACK BOX scene file (.bbscene). Save BLACK BOX Scene... in the BLACK BOX RENDER right-click menu writes the objects, materials and maps, lights, cameras, environment, render settings and render window adjustments into one file, together with every image, HDRI, IES and proxy file they use. Open BLACK BOX Scene... brings it back; the images are taken out into a folder next to the file and all maps point there, so nothing is missing on another computer or after the texture folders move.
