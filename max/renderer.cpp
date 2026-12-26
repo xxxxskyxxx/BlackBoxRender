@@ -166,3 +166,9 @@ class RendDlg : public RendParamDlg { public: IParamMap2* m[6] = {}; IRendParams
     for (int q : {0, 1, 2, 3, 5, 4}) { MCHAR b[128] = {}; /* 애니메이션 묶음(5)은 변환 묶음 앞에 놓는다 */ LoadString(hInstance, k[q].s, b, 128); m[q] = CreateRParamMap2(q, r->pb, ir, hInstance, MAKEINTRESOURCE(k[q].d), b, q == 2 || q == 4 ? APPENDROLL_CLOSED : 0, q == 1 ? (LangProc*)&koProc : &rendProc); } }
   ~RendDlg() { for (auto& q : m) if (q) { DestroyRParamMap2(q); q = nullptr; } } void AcceptParams() override {} void RejectParams() override {} void DeleteThis() override { delete this; } };
 RendParamDlg* SkyRend::CreateParamDialog(IRendParams* i, BOOL prog) { return new RendDlg(this, i, prog); }
+// 장면 파일(.bbscene)에 렌더 창 보정값을 넣고 꺼낸다. .max에 저장할 때와 같은 값이다
+bool rendExtra(ReferenceTarget* r, std::vector<BYTE>& post, std::vector<BYTE>& mix, bool set) {
+  if (!r || r->SuperClassID() != RENDERER_CLASS_ID || r->ClassID() != SKYREND_CID) return false; SkyRend* s = (SkyRend*)r;
+  if (set) { if (post.size() == sizeof s->post) { memcpy(&s->post, post.data(), sizeof s->post); s->hasPost = s->sendPost = true; } if (!mix.empty()) { s->mix.assign((const char*)mix.data(), mix.size()); s->mixSent = false; } return true; }
+  IpcMsg m; if (!s->sendPost && engineSimple(IC_GETPOST, &m, 300)) { if (s->hasPost || memcmp(&m.post, &s->post, sizeof s->post)) { s->post = m.post; s->hasPost = true; } }
+  if (s->hasPost) { post.assign((const BYTE*)&s->post, (const BYTE*)&s->post + sizeof s->post); if (!s->sendPost || s->mixSent) engineMix(s->mix); mix.assign(s->mix.begin(), s->mix.end()); } return true; }

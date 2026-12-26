@@ -11,8 +11,8 @@ BEGIN
     VALUE "ProductName", "BLACK BOX RENDER Renderer"
     VALUE "CompanyName", "xxxsky"
     VALUE "LegalCopyright", "© 2026 xxxsky. All rights reserved."
-    VALUE "FileVersion", "0.4.1"
-    VALUE "ProductVersion", "0.4.1"
+    VALUE "FileVersion", "0.4.2"
+    VALUE "ProductVersion", "0.4.2"
   END END
   BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x0412, 1200 END
 END

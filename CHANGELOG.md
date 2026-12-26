@@ -1,5 +1,22 @@
 # Changes / 바뀐 점
 
+## 0.4.2
+
+- New: BLACK BOX scene file (.bbscene). Save BLACK BOX Scene... in the BLACK BOX RENDER right-click menu writes the objects, materials and maps, lights, cameras, environment, render settings and render window adjustments into one file, together with every image, HDRI, IES and proxy file they use. Open BLACK BOX Scene... brings it back; the images are taken out into a folder next to the file and all maps point there, so nothing is missing on another computer or after the texture folders move.
+  새 기능: BLACK BOX 장면 파일(.bbscene). 오른쪽 클릭 메뉴 BLACK BOX RENDER의 BLACK BOX 장면 저장...이 물체, 재질과 맵, 조명, 카메라, 환경, 렌더 설정, 렌더 창 보정을 거기에 쓰인 그림·HDRI·IES·프록시 파일과 함께 파일 하나에 씁니다. BLACK BOX 장면 열기...로 다시 불러오면 그림이 파일 옆 폴더로 꺼내지고 모든 맵이 그곳을 가리켜서, 다른 컴퓨터에서 열거나 텍스처 폴더가 옮겨져도 빠지는 그림이 없습니다.
+- In a .bbscene file an object with modifiers is saved as the shape they produce and opens as Editable Poly; instances stay instances. A Displace (or VRayDisplacementMod) modifier that uses a map with the object's UVs is not baked in: its map, strength and center move to Displacement in that object's BlackBoxMtl. Other objects sharing the material keep it as it was.
+  .bbscene 파일에서 수정자가 있는 물체는 결과 모양으로 저장되고 Editable Poly로 열리며, 인스턴스는 인스턴스로 남습니다. 물체의 UV로 맵을 쓰는 Displace(또는 VRayDisplacementMod) 수정자는 모양에 굽지 않고, 맵·세기·중심값을 그 물체 BlackBoxMtl의 Displacement로 옮깁니다. 같은 재질을 쓰는 다른 물체의 재질은 그대로입니다.
+- Opening a .bbscene from another person is kept safe: 3ds Max map data stored in the file (old-style maps that have no BLACK BOX version) is loaded only after you answer Yes to a question, and never when the file is opened from a script; network paths and web addresses written in the file, and image list files (.ifl), are skipped. Both cases are listed in the result window.
+  남에게 받은 .bbscene을 열 때의 안전: 파일에 든 3ds Max 맵 데이터(BLACK BOX 맵으로 바꿀 수 없는 예전 방식 맵)는 물음에 예라고 답한 뒤에만 읽고, 스크립트로 열 때는 읽지 않습니다. 파일에 적힌 네트워크 경로와 웹 주소, 그림 목록 파일(.ifl)은 건너뜁니다. 두 경우 모두 결과 창에 나옵니다.
+- New maps BlackBoxNoise and BlackBoxGradient. They give the same picture as the 3ds Max Noise, Gradient and Gradient Ramp maps. Saving a .bbscene and Convert Scene turn those maps into the new ones, so a saved file opens without a question about 3ds Max map data. Maps that cannot be copied exactly (a gradient with maps in its colors, the Lighting and Normal types, an output curve) stay as they are.
+  새 맵 BlackBoxNoise, BlackBoxGradient. 3ds Max의 Noise, Gradient, Gradient Ramp와 같은 그림이 나옵니다. .bbscene으로 저장하거나 장면을 변환하면 그 맵들이 새 맵으로 바뀌므로, 저장한 파일을 열 때 3ds Max 맵 데이터를 묻지 않습니다. 똑같이 옮길 수 없는 맵(색 자리에 맵을 넣은 그라디언트, Lighting·Normal 종류, 출력 곡선을 쓴 것)은 그대로 둡니다.
+- The 3ds Max Noise map is now rendered with its own pattern: type, levels, phase, thresholds, coordinates and maps in both colors. Before, it was replaced by a similar-looking noise.
+  3ds Max의 Noise 맵이 이제 원래 무늬 그대로 렌더됩니다(종류, 레벨, 위상, 범위, 좌표, 두 색에 넣은 맵). 전에는 비슷한 노이즈로 바꿔 그렸습니다.
+- Fixed: bump from a Noise map or a triplanar map leaned the wrong way on rotated objects.
+  고침: 돌려 놓은 물체에서 Noise 맵이나 Triplanar 맵으로 만든 범프의 방향이 틀어지던 문제.
+- Scripts: BlackBoxRender.saveScene "file" false and BlackBoxRender.openScene "file" false.
+  스크립트: BlackBoxRender.saveScene "파일" false, BlackBoxRender.openScene "파일" false.
+
 ## 0.4.1
 
 - A cut-out image (PNG, TGA with transparency) in an Opacity slot now cuts out by itself. BlackBoxBitmap with Use Channel left at RGB reads the image's alpha when it sits in Opacity and the image really has transparent areas; before, it read the color, so the whole card stayed solid until you switched Use Channel to Alpha by hand. Black-and-white mask images work as before, and Luminance still forces the color to be used. Converting a scene also carries over a VRayBitmap whose Mono output or RGB output is set to Alpha.

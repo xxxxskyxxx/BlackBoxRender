@@ -42,12 +42,13 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <a href="#s33">Render channels</a>
 <a href="#s34">Mask layers</a>
 <a href="#s35">Hiding lights</a>
-<a href="#s36">What is installed</a>
-<a href="#s37">Not supported yet</a>
-<a href="#s38">3ds Max versions</a>
-<a href="#s39">Installing and updating</a>
-<a href="#s40">Uninstalling</a>
-<a href="#s41">About</a></nav>
+<a href="#s36">BLACK BOX scene file (.bbscene)</a>
+<a href="#s37">What is installed</a>
+<a href="#s38">Not supported yet</a>
+<a href="#s39">3ds Max versions</a>
+<a href="#s40">Installing and updating</a>
+<a href="#s41">Uninstalling</a>
+<a href="#s42">About</a></nav>
 <p>BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.</p>
 <h2 id="s1">Rendering</h2>
 <figure><a href="guide_img/w_main.jpg"><img src="guide_img/w_main.jpg" alt="" loading="lazy"></a><figcaption>The render window: the render buttons and the view choice on top, the image in the middle, and the Post, Lights, Channels, Masks, Save and Settings tabs on the right.</figcaption></figure>
@@ -138,7 +139,7 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <figure><a href="guide_img/p_multitex.png"><img src="guide_img/p_multitex.png" alt="" loading="lazy"></a><figcaption>BlackBoxMultiTex.</figcaption></figure>
 <p>BlackBoxMultiTex holds up to ten colors or maps and gives each object, element or tile one of them. <b>Use</b> chooses between all checked slots and one slot only, so you can try a single color or map without unchecking the others.</p>
 <p>The <b>AO</b>, <b>Dirt</b>, <b>Edge Wear</b> and <b>Color Correct</b> buttons in BlackBoxMtl add the map on top of the current color map. Press again to remove it.</p>
-<table><tr><td>BlackBoxAO</td><td>Ambient occlusion: one color in corners, another in open areas.</td></tr><tr><td>BlackBoxDirt</td><td>Dirt in corners or wear on edges, broken up by noise so it looks natural.</td></tr><tr><td>BlackBoxColorCorrect</td><td>Hue, saturation, brightness, contrast, gamma, tint, invert, and single-channel output.</td></tr><tr><td>BlackBoxUVRandom</td><td>Shifts, rotates, scales and flips a map differently per object, element, material ID or texture repeat. Shift U and Shift V are set separately.</td></tr><tr><td>BlackBoxAutoTile</td><td>Lays pieces of a map at random places and turns with soft edges, so a tiling map no longer shows its repeat. Works without UVs from every side.</td></tr><tr><td>BlackBoxMultiTex</td><td>Picks one of up to 10 images or colors at random, with random hue, saturation, brightness and gamma.</td></tr><tr><td>Randomize (in BlackBoxMtl)</td><td>Applies the same random shift to every map in the material, so color, roughness and normal stay aligned.</td></tr><tr><td>SSS (in BlackBoxMtl)</td><td>Skin, wax, milk, marble. Start from the Quick Mtl presets. Radius is in millimeters.</td></tr></table>
+<table><tr><td>BlackBoxAO</td><td>Ambient occlusion: one color in corners, another in open areas.</td></tr><tr><td>BlackBoxDirt</td><td>Dirt in corners or wear on edges, broken up by noise so it looks natural.</td></tr><tr><td>BlackBoxColorCorrect</td><td>Hue, saturation, brightness, contrast, gamma, tint, invert, and single-channel output.</td></tr><tr><td>BlackBoxUVRandom</td><td>Shifts, rotates, scales and flips a map differently per object, element, material ID or texture repeat. Shift U and Shift V are set separately.</td></tr><tr><td>BlackBoxAutoTile</td><td>Lays pieces of a map at random places and turns with soft edges, so a tiling map no longer shows its repeat. Works without UVs from every side.</td></tr><tr><td>BlackBoxMultiTex</td><td>Picks one of up to 10 images or colors at random, with random hue, saturation, brightness and gamma.</td></tr><tr><td>BlackBoxNoise</td><td>The same pattern as the 3ds Max Noise map (Regular, Fractal, Turbulence), calculated at every point of the surface, so it needs no UVs and never gets blurry up close.</td></tr><tr><td>BlackBoxGradient</td><td>Up to 16 colors along a line, circle, box and other shapes, or along another map. It gives the same picture as the 3ds Max Gradient and Gradient Ramp maps.</td></tr><tr><td>Randomize (in BlackBoxMtl)</td><td>Applies the same random shift to every map in the material, so color, roughness and normal stay aligned.</td></tr><tr><td>SSS (in BlackBoxMtl)</td><td>Skin, wax, milk, marble. Start from the Quick Mtl presets. Radius is in millimeters.</td></tr></table>
 <p>AO, randomization and SSS appear in renders and in the material preview. The viewport shows only the source image.</p>
 <h2 id="s19">BlackBoxBitmap</h2>
 <figure><a href="guide_img/p_bitmap.png"><img src="guide_img/p_bitmap.png" alt="" loading="lazy"></a><figcaption>BlackBoxBitmap, with every rollout open.</figcaption></figure>
@@ -217,21 +218,26 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <p>Layers are saved with the 3ds Max scene. Turn off the dot in front of a layer to leave it out of the file.</p>
 <h2 id="s35">Hiding lights</h2>
 <p>A light can stay out of the picture and still light the scene. On the light, turn off <b>Visible to camera</b>, <b>Visible in reflections</b> or <b>Visible in refractions</b>, one by one or together.</p>
-<h2 id="s36">What is installed</h2>
+<h2 id="s36">BLACK BOX scene file (.bbscene)</h2>
+<p>A scene set up for BLACK BOX RENDER can be saved as one <b>.bbscene</b> file that carries its own images. Open it on another computer, or after the texture folders have moved, and no image is missing.</p>
+<ol><li>Right-click an empty spot in the viewport and choose <b>BLACK BOX RENDER</b> &gt; <b>Save BLACK BOX Scene...</b>.</li><li>To bring it back, choose <b>Open BLACK BOX Scene...</b>. If the current scene is not empty you are asked whether to start a new scene first or to add the file to the current one.</li><li>The images are taken out into a folder next to the file, named after it with <b>_files</b> at the end, and every map points there. Keep the file and that folder together; if the folder is lost it is made again the next time the file is opened.</li></ol>
+<table><tr><td>What is saved</td><td>Objects with their place, layer, visibility and object ID, materials and maps, BLACK BOX lights, sun, cameras, clip, decal, scatter and proxy objects, the environment, the active camera or view, the render settings and the adjustments made in the render window. Image, HDRI, IES and proxy files go into the file.</td></tr><tr><td>Objects with modifiers</td><td>Saved as the shape the modifiers produce and opened as Editable Poly. Instances stay instances. A spline with a render thickness is saved as that mesh.</td></tr><tr><td>Displace modifier</td><td>A Displace or VRayDisplacementMod modifier that uses a map with the object's own UVs is not baked into the shape. Its map, strength and center are moved to Displacement in the object's BlackBoxMtl, so the detail is made at render time as before. Other objects that share the material are not changed.</td></tr></table>
+<p>Not saved: splines without thickness (they become helpers), animation (the current frame is saved), modifier stacks, and the output curve of a map. Groups open as groups. The 3ds Max Noise, Gradient and Gradient Ramp maps are saved as BlackBoxNoise and BlackBoxGradient with the same picture. Only what these cannot copy exactly (a gradient with maps in its colors, the Lighting and Normal types, an output curve) and other old-style maps are stored whole as 3ds Max map data. When such a file is opened from the menu you are asked whether to load that data; answer Yes only for a file from a place you trust, because it is read the way a 3ds Max file is. With No, or when the file is opened from a script, those maps come back with default settings. Network paths written in a file are not followed. The result window lists anything that could not be saved exactly. In scripts: <b>BlackBoxRender.saveScene "file" false</b> and <b>BlackBoxRender.openScene "file" false</b>. The .max scene is not touched by saving.</p>
+<h2 id="s37">What is installed</h2>
 <table><tr><td>BlackBoxMtl</td><td>One material for color, roughness, metal, glass, coat, SSS, emission and layers</td></tr><tr><td>BlackBoxLight</td><td>Area, dome, IES and object lights</td></tr><tr><td>BlackBoxSun</td><td>Sun and sky, also by date and place</td></tr><tr><td>BlackBoxClip</td><td>Cuts objects open with a box or other objects and closes the cut faces</td></tr><tr><td>BlackBoxDecal</td><td>Puts labels, stains and signs on surfaces</td></tr><tr><td>BlackBoxMask</td><td>Makes a mask image of the chosen objects</td></tr><tr><td>BlackBoxProxy</td><td>Large meshes kept in .bbproxy files outside the scene</td></tr><tr><td>BlackBoxCamera</td><td>Perspective and orthographic camera with straight verticals and depth of field</td></tr><tr><td>BlackBoxScatter</td><td>Spreads objects over surfaces</td></tr></table>
-<h2 id="s37">Not supported yet</h2>
+<h2 id="s38">Not supported yet</h2>
 <p>Motion blur, volumetric fog, displacement in V-Ray and Corona materials (bump is used instead) and some scatter plugins. Items that could not be read are listed in the Log of the render window.</p>
-<h2 id="s38">3ds Max versions</h2>
+<h2 id="s39">3ds Max versions</h2>
 <p>Setup finds every 3ds Max from 2023 to 2027 on the computer and installs BLACK BOX RENDER for all of them at once. If you add another of these versions later, BLACK BOX RENDER is already available in it.</p>
 <p>In 3ds Max 2025 and later the default color management (OCIO) uses different color transforms for the frame window and for saved files. Files saved by a render, and files saved from the BLACK BOX RENDER window, match the BLACK BOX RENDER window. If Save File is on, the 3ds Max frame window itself can look different; use the BLACK BOX RENDER window to judge colors.</p>
-<h2 id="s39">Installing and updating</h2>
+<h2 id="s40">Installing and updating</h2>
 <figure><a href="guide_img/w_settings.png"><img src="guide_img/w_settings.png" alt="" loading="lazy"></a><figcaption>The Settings tab: updates, user guide and about.</figcaption></figure>
 <p>Run <code>BlackBoxRender_Setup.exe</code> with 3ds Max closed. The setup window opens in Korean; the <b>English</b> button in the middle of the window switches it to English. Installing over an older version keeps your settings and presets.</p>
 <p>When a newer version has been released, a line appears at the top of the render window. <b>Update Now</b> downloads the new setup file, checks that it is the released file and opens it. Save your work, close 3ds Max and the render window, then press Install. <b>What's New</b> opens the release notes and <b>Later</b> hides the line until the window opens again.</p>
 <p>The Settings tab has an <b>Updates</b> group: it shows the installed version, <b>Check for Updates Now</b>, and a checkbox to turn the automatic check off. The check only asks the download page for the latest version number. Nothing about you or your scenes is sent.</p>
-<h2 id="s40">Uninstalling</h2>
+<h2 id="s41">Uninstalling</h2>
 <p>Remove BLACK BOX RENDER from the Windows list of installed apps, or run <code>Uninstall.exe</code> in the install folder.</p>
-<h2 id="s41">About</h2>
+<h2 id="s42">About</h2>
 <ul><li>Creator: <b>xxxsky</b></li><li>YouTube: <a href="https://youtube.com/joycg">youtube.com/joycg</a></li><li>Community: <a href="https://cafe.naver.com/xxxsky">cafe.naver.com/xxxsky</a></li></ul>
 <p>© 2026 xxxsky. All rights reserved.</p>
 <p>3ds Max is a trademark of Autodesk, Inc. BLACK BOX RENDER is an independent product and is not affiliated with, sponsored or endorsed by Autodesk. V-Ray and Corona are trademarks of their owners.</p>

@@ -1060,3 +1060,82 @@ The video file could not be written	영상 파일을 쓰지 못했습니다
 Calculating GI	GI 계산 중
 Calculating caustics	코스틱 계산 중
 BlackBoxScatter does not copy this kind of light (sun, dome, spline, mesh and object lights): 	BlackBoxScatter는 이런 조명을 복사하지 않습니다(해, 돔, 스플라인, 메시, 물체 조명): 
+Save BLACK BOX Scene...	BLACK BOX 장면 저장...
+Open BLACK BOX Scene...	BLACK BOX 장면 열기...
+Save BLACK BOX Scene	BLACK BOX 장면 저장
+Open BLACK BOX Scene	BLACK BOX 장면 열기
+Saving objects	물체 저장 중
+Loading objects	물체 불러오는 중
+Taking out the image files	이미지 파일 꺼내는 중
+Meshes: %d	메시: %d개
+Image files: %d	이미지 파일: %d개
+File size: %s MB	파일 크기: %s MB
+Image folder: %s	이미지 폴더: %s
+Displace modifiers moved to the material: %d	재질의 변위 맵으로 옮긴 Displace 수정자: %d개
+Splines are not saved: %d	스플라인은 저장되지 않습니다: %d개
+Not all settings of this map are saved: %s	이 맵은 설정이 모두 저장되지 않았습니다: %s
+The output curve of this map is not saved: %s	이 맵의 출력 곡선은 저장되지 않습니다: %s
+A Displace modifier that uses its own mapping stays baked into the shape.	자체 매핑을 쓰는 Displace 수정자는 모양에 반영된 채로 저장됩니다.
+Could not write the file: %s	파일을 쓸 수 없습니다: %s
+Could not open the file: %s	파일을 열 수 없습니다: %s
+This computer has no plugin for: %s	이 컴퓨터에 없는 플러그인: %s
+This is not a BLACK BOX scene file.	BLACK BOX 장면 파일이 아닙니다.
+This file was saved by a newer version. Please update BLACK BOX RENDER.	더 새 버전에서 저장한 파일입니다. BLACK BOX RENDER를 업데이트해 주세요.
+The file uses a different unit (1 unit = %s mm). Sizes were not changed.	파일의 단위가 다릅니다(1 단위 = %s mm). 크기는 바꾸지 않았습니다.
+No file name	파일 이름이 없습니다
+Start a new scene before opening the file?	파일을 열기 전에 새 장면을 시작할까요?
+Yes: the current scene is closed first.	예: 지금 장면을 먼저 닫습니다.
+No: the file is added to the current scene.	아니요: 지금 장면에 파일을 추가합니다.
+Network path was skipped: %s	네트워크 경로는 건너뛰었습니다: %s
+This file carries 3ds Max map data (for example a Gradient Ramp map).	이 파일에는 3ds Max 맵 데이터가 들어 있습니다(예: Gradient Ramp 맵).
+Loading it is like opening a 3ds Max file from the same place.	이것을 읽는 것은 같은 곳에서 받은 3ds Max 파일을 여는 것과 같습니다.
+Load it? Choose No if you do not trust where the file came from.	읽을까요? 파일을 받은 곳을 믿을 수 없으면 아니요를 고르세요.
+Maps left at their default settings because the 3ds Max map data was not loaded: %d	3ds Max 맵 데이터를 읽지 않아 기본 설정으로 남은 맵: %d개
+# ---- BlackBoxNoise, BlackBoxGradient
+Phase	위상
+Low / High	낮음 / 높음
+Levels is used by Fractal and Turbulence. The pattern is the same as the 3ds Max Noise map.	레벨은 프랙털과 난류에서 씁니다. 무늬는 3ds Max의 Noise 맵과 같습니다.
+Noise Position	노이즈 위치
+Measured In	좌표 기준
+Noise Output	노이즈 출력
+Multiply / Add	곱하기 / 더하기
+Source Map	원본 맵
+Checked colors are used. The number is the position in percent.	체크한 색만 씁니다. 숫자는 위치(%)입니다.
+Reverse	뒤집기
+Space Evenly	고르게 놓기
+More Gradient Colors	그라디언트 색 더 보기
+Gradient Tiling	그라디언트 반복
+Gradient Noise	그라디언트 노이즈
+Smooth	부드럽게
+Gradient Output	그라디언트 출력
+Regular	보통
+Fractal	프랙털
+Turbulence	난류
+World	월드
+Left to right	왼쪽에서 오른쪽
+Bottom to top	아래에서 위
+Radial	원형
+Diagonal	대각선
+Pong	양쪽 접기
+Sweep	부채꼴
+Tartan	격자
+Another map	다른 맵을 따라
+Hard steps	끊어서
+Gradient noise is not used when the gradient follows another map	그라디언트가 다른 맵을 따를 때는 노이즈를 쓰지 않습니다
+Color 1	색 1
+Color 2	색 2
+Color 3	색 3
+Color 4	색 4
+Color 5	색 5
+Color 6	색 6
+Color 7	색 7
+Color 8	색 8
+Color 9	색 9
+Color 10	색 10
+Color 11	색 11
+Color 12	색 12
+Color 13	색 13
+Color 14	색 14
+Color 15	색 15
+Color 16	색 16
+Image list file was skipped: %s	그림 목록 파일은 건너뛰었습니다: %s

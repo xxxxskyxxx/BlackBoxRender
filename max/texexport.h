@@ -3,6 +3,7 @@
 #include "sky.h"
 #include "bmpmap.h"
 #include "exrread.h"
+#include "procmap.h"
 #if MAX_PRODUCT_YEAR_NUMBER >= 2024
 #include <ColorManagement/IColorPipelineMgr.h>
 #endif
@@ -73,18 +74,6 @@ static bool decodeMax(Img& I) { // WIC가 읽지 못하는 형식(HDR, EXR, TGA,
   for (int y = 0; y < I.h; y++) { b->GetLinearPixels(0, y * s, W, ln.data()); if (fix) fix(ln.data(), W); for (int x = 0; x < I.w; x++) { auto& q = ln[(size_t)x * s]; float v[4] = {q.r, q.g, q.b, q.a}; memcpy(&f[((size_t)y * I.w + x) * 4], v, 16); } } b->DeleteThis();
   maxOps(I, f); I.hdr = isHdrExt(I.path); finishImg(I, &f); return true; }
 
-// 절차 맵을 굽는 데 쓰는 최소한의 음영 문맥
-class BakeSC : public ShadeContext { public:
-  Point3 uvw, p, v{0, 0, -1}, n{0, 0, 1}; float d = 1 / 512.f; TimeValue t = 0; BakeSC() { doMaps = TRUE; filterMaps = FALSE; backFace = FALSE; mtlNum = 0; nLights = 0; shadow = FALSE; ambientLight = Color(0, 0, 0); }
-  BOOL InMtlEditor() override { return FALSE; } LightDesc* Light(int) override { return nullptr; } TimeValue CurTime() override { return t; } int FaceNumber() override { return 0; } Point3 Normal() override { return n; } Point3 GNormal() override { return n; } Point3 V() override { return v; } void SetView(Point3 q) override { v = q; } Point3 ReflectVector() override { return v; } Point3 RefractVector(float) override { return v; }
-  Point3 CamPos() override { return Point3(0, 0, 0); } Point3 P() override { return p; } Point3 DP() override { return Point3(d, d, 0.f); } Point3 PObj() override { return p; } Point3 DPObj() override { return Point3(d, d, 0.f); } Box3 ObjectBox() override { return Box3(Point3(-1, -1, -1), Point3(1, 1, 1)); } Point3 PObjRelBox() override { return p; } Point3 DPObjRelBox() override { return Point3(d, d, 0.f); }
-  void ScreenUV(Point2& a, Point2& b) override { a = Point2(uvw.x, uvw.y); b = Point2(d, d); } IPoint2 ScreenCoord() override { return IPoint2((int)(uvw.x * 512), (int)(uvw.y * 512)); } Point3 UVW(int) override { return uvw; } Point3 DUVW(int) override { return Point3(d, d, 0.f); } void DPdUVW(Point3 q[3], int) override { q[0] = Point3(1, 0, 0); q[1] = Point3(0, 1, 0); q[2] = Point3(0, 0, 1); }
-  void GetBGColor(Color& a, Color& b, BOOL) override { a = b = Color(0, 0, 0); } Point3 PointTo(const Point3& q, RefFrame) override { return q; } Point3 PointFrom(const Point3& q, RefFrame) override { return q; } Point3 VectorTo(const Point3& q, RefFrame) override { return q; } Point3 VectorFrom(const Point3& q, RefFrame) override { return q; }
-#if MAX_PRODUCT_YEAR_NUMBER >= 2024 // 2023에는 없는 함수
- Matrix3 MatrixTo(RefFrame) override { return Matrix3(); } Matrix3 MatrixFrom(RefFrame) override { return Matrix3(); }
-#endif
-};
-
 static int coordSys(XYZGen* g) { return g && g->IsStdXYZGen() ? ((StdXYZGen*)g)->GetCoordSystem() : -1; }
 enum { TK_COLOR = 0, TK_DATA = 1, TK_NORMAL = 2 };
 static bool isLeafT(int t) { return t == SGT_IMAGE || t == SGT_NOISE || t == SGT_CONST || t == SGT_UVRAND; }
@@ -119,6 +108,13 @@ struct TexEx {
     if (v.empty()) return -1; std::vector<SgTexNode> it; for (auto& p : v) { SgTexNode q; sgDefault(q); q.type = SGT_CONST; q.texA = fit(p.first); for (int i = 0; i < 3; i++) q.colA[i] = p.second[i]; it.push_back(q); }
     SgTexNode n; sgDefault(n); n.type = SGT_MULTI; n.texA = (int)nodes.size(); nodes.insert(nodes.end(), it.begin(), it.end()); n.image = (int)it.size(); n.mode = by; n.flags = (seq ? SGTF_SEQ : 0) | (kind == TK_COLOR ? 0 : SGTF_DATA); n.colB[0] = hue; n.colB[1] = sat; n.colB[2] = bri; n.power = gam; n.scale = (float)seed; n.m[0] = tu; n.m[4] = tv; n.ior = row; return add(n); }
   int sky(Texmap* m, int kind);
+  int linear(int n, float mu, float ad) { if (n < 0 || (mu == 1 && ad == 0)) return n; wchar_t b[60]; swprintf_s(b, L"li%g,%g", mu, ad); return op(n, b, [mu, ad](float* v) { for (int i = 0; i < 3; i++) v[i] = v[i] * mu + ad; }); }
+  // 3ds Max와 같은 무늬의 노이즈. 엔진이 물체의 점마다 직접 계산하므로 그림으로 굽지 않는다
+  int noiseNode(const NoiseMap& z, Color a, Color b) {
+    SgTexNode q; sgDefault(q); q.type = SGT_CONST; for (int i = 0; i < 3; i++) { Point3 r = z.M.GetRow(i); q.m[i] = r.x; q.m[3 + i] = r.y; q.mul[i] = r.z; q.add[i] = z.M.GetRow(3)[i]; } int m = add(q);
+    SgTexNode n; sgDefault(n); n.type = SGT_NOISE; n.mode = z.kind + 1; n.texA = m; n.m[0] = z.levels; n.m[1] = z.lo; n.m[2] = z.hi; n.m[3] = z.phase; n.m[4] = (float)z.coord; n.m[5] = 0; n.scale = z.span(); for (int i = 0; i < 3; i++) { n.colA[i] = a[i]; n.colB[i] = b[i]; }
+    if (z.coord == 2 && z.ch != 1) n.flags |= SGTF_UV1; int r = add(n); if (z.coord == 2) chanOf[r] = z.ch; return r; }
+  int noiseMix(const NoiseMap& z, Texmap* a, Color ca, Texmap* b, Color cb, int kind) { if (kind == TK_NORMAL) { int r = get(a, kind); return r >= 0 ? r : get(b, kind); } if (!a && !b) return noiseNode(z, ca, cb); int k = noiseNode(z, Color(0, 0, 0), Color(1, 1, 1)); return mixN(get(a, kind), ca, get(b, kind), cb, k, 1, SGM_MIX); }
   int leaf(int n) { for (int i = 0; i < 4 && n >= 0; i++) { auto& k = nodes[n]; if (isLeafT(k.type)) return n; if (k.type == SGT_MULTI) { auto& q = nodes[k.texA]; if (q.texA < 0) { Color c(q.colA[0], q.colA[1], q.colA[2]); return konst(c); } n = q.texA; continue; } if (k.texA < 0) { Color c(k.colA[0], k.colA[1], k.colA[2]); return konst(c); } n = k.texA; } return n; }
   // 조명, 환경, 배경은 그림 한 장만 읽으므로 BlackBoxColorCorrect의 보정을 그림에 미리 적용한다(커널의 ccApply와 같은 식)
   int flatCC(int n, int depth = 0) {
@@ -187,13 +183,20 @@ inline int TexEx::sky(Texmap* m, int kind) {
     if (kind != TK_NORMAL && (F(SB_rndHue) || F(SB_rndSat) || F(SB_rndBright))) r = multi({{r, Color(1, 1, 1)}}, by, false, F(SB_rndHue) / 360, F(SB_rndSat), F(SB_rndBright), 0, I(SB_seed), 1, 1, 0, kind);
     return r; }
   if (c == SKYUVR_CID) { int a = get(T(SV_map), kind); if (a < 0) return kind == TK_NORMAL ? -1 : konst(Color(.5f, .5f, .5f)); if (I(SV_projection) == 1) a = triplanar(a, F(SV_triSize)); return uvRand(a, I(SV_varyBy), F(SV_shiftU), F(SV_shiftV), F(SV_rotation) / 360, I(SV_rot90) != 0, F(SV_sizeMin), F(SV_sizeMax), I(SV_flipU) != 0, I(SV_flipV) != 0, F(SV_blend), I(SV_seed)); }
+  if (c == SKYNOISE_CID) { NoiseMap z; z.read(b, t); return linear(noiseMix(z, I(NZ_map1On) ? T(NZ_map1) : nullptr, C(NZ_color1), I(NZ_map2On) ? T(NZ_map2) : nullptr, C(NZ_color2), kind), F(NZ_outMul), F(NZ_outAdd)); }
+  if (c == SKYGRAD_CID) { // BlackBoxGradient: 한 장을 실수 그림으로 만들어 넘긴다(8비트로 만들면 범프에 계단이 생긴다)
+    if (kind == TK_NORMAL) return -1; GradMap g; g.read(b, t); float mu = F(GD_outMul), ad = F(GD_outAdd); for (auto& q : g.k) { if (kind == TK_COLOR) q.c = engCol(q.c); q.c = Color(q.c.r * mu + ad, q.c.g * mu + ad, q.c.b * mu + ad); }
+    if (g.shape == GS_MAP) { int a = get(T(GD_source), TK_DATA); if (a < 0) return konst(g.ramp(0)); wstr key = L"gd" + std::to_wstring(g.blend); for (auto& q : g.k) { wchar_t w[90]; swprintf_s(w, L",%g:%g:%g:%g", q.p, q.c.r, q.c.g, q.c.b); key += w; } if (g.amount != 0) note(L"Gradient noise is not used when the gradient follows another map"); return op(a, key, [g](float* v) { Color q = g.ramp(std::min(1.f, std::max(0.f, (v[0] + v[1] + v[2]) / 3))); v[0] = q.r; v[1] = q.g; v[2] = q.b; }); }
+    int W = 1024, H = 1024; if (g.amount == 0 && g.shape == GS_U) { W = 4096; H = 2; } if (g.amount == 0 && g.shape == GS_V) { W = 2; H = 4096; } Img G; G.path = L"*"; G.lin = G.hdr = true; G.w = W; G.h = H; G.baked.resize((size_t)W * H * 4); float* px = G.baked.data();
+    par(H, [&](int y) { for (int x = 0; x < W; x++) { Color q = g.at((x + .5f) / W, 1 - (y + .5f) / H); float* o = px + ((size_t)y * W + x) * 4; o[0] = q.r; o[1] = q.g; o[2] = q.b; o[3] = 1; } });
+    for (int i = 0; i < 2; i++) { n.m[i * 3] = g.M.GetRow(0)[i]; n.m[i * 3 + 1] = g.M.GetRow(1)[i]; n.m[i * 3 + 2] = g.M.GetRow(3)[i]; } if (g.wrap & U_MIRROR) n.flags |= SGTF_MIRROR_U; else if (!(g.wrap & U_WRAP)) n.flags |= SGTF_CLAMP_U; if (g.wrap & V_MIRROR) n.flags |= SGTF_MIRROR_V; else if (!(g.wrap & V_WRAP)) n.flags |= SGTF_CLAMP_V; return image(n, addImg(std::move(G)), g.ch); }
   if (c == SKYTILE_CID) { int a = get(T(ST_map), kind); if (a < 0) return kind == TK_NORMAL ? -1 : konst(Color(.5f, .5f, .5f)); if (I(ST_projection) == 0) a = triplanar(a, F(ST_size)); float pos = I(ST_randPos) ? 1.f : 0.f; return uvRand(a, SGR_STOCH, pos, pos, F(ST_rotation) / 360, false, F(ST_sizeMin), F(ST_sizeMax), false, false, F(ST_blend), I(ST_seed), F(ST_patch)); } // 자동 타일: 평면은 그 면에, 입체는 XYZ 모든 방향에서 입힌다
   if (c == SKYMULTI_CID) {
     std::vector<std::pair<int, Color>> v; int use = I(SX_useSlot); /* 칸 하나를 골랐으면 체크와 상관없이 그 칸만 쓴다 */ for (int i = 0; i < SKY_SLOTS; i++) if (use > 0 && use <= SKY_SLOTS ? i == use - 1 : I(SX_on1 + i * 3) != 0) { Texmap* q = T(SX_map1 + i * 3); v.push_back({q ? get(q, kind) : -1, kind == TK_NORMAL ? Color(.5f, .5f, 1.f) : C(SX_color1 + i * 3)}); } if (v.empty()) return kind == TK_NORMAL ? -1 : konst(Color(.5f, .5f, .5f));
     bool nm = kind == TK_NORMAL; return multi(v, I(SX_varyBy), I(SX_order) != 0, nm ? 0 : F(SX_hue) / 360, nm ? 0 : F(SX_saturation), nm ? 0 : F(SX_brightness), nm ? 0 : F(SX_gamma), I(SX_seed), F(SX_tilesU), F(SX_tilesV), F(SX_rowShift), kind); }
   return -1; }
 inline int TexEx::make(Texmap* m, int kind) {
-  { Class_ID q = m->ClassID(); if (q == SKYAO_CID || q == SKYDIRT_CID || q == SKYCC_CID || q == SKYUVR_CID || q == SKYMULTI_CID || q == SKYTILE_CID || q == SKYBMP_CID) return sky(m, kind); }
+  { Class_ID q = m->ClassID(); if (q == SKYAO_CID || q == SKYDIRT_CID || q == SKYCC_CID || q == SKYUVR_CID || q == SKYMULTI_CID || q == SKYTILE_CID || q == SKYNOISE_CID || q == SKYGRAD_CID || q == SKYBMP_CID) return sky(m, kind); }
   Class_ID c = m->ClassID(); Props p(m, t); CorTex ct = coronaTex(p); SgTexNode n; sgDefault(n); wstr cl = p.cls; auto is = [&](unsigned long a, unsigned long b) { return c == Class_ID(a, b); }; auto col = [](Color q) { return q; }; (void)col;
   switch (ct) {
     case CT_BITMAP: return coronaBmp(p, kind);
@@ -240,7 +243,9 @@ inline int TexEx::make(Texmap* m, int kind) {
   if (cl == L"Output") { int a = get(p.T(L"map1"), kind); if (a < 0) a = first(m, kind); TextureOutput* o = nullptr; for (int i = 0; i < m->NumRefs(); i++) { RefTargetHandle r = m->GetReference(i); if (r && r->SuperClassID() == TEXOUTPUT_CLASS_ID) o = (TextureOutput*)r; } return texout(a, o); }
   if (cl == L"RGB Tint" || cl == L"RGB_Tint") { int a = get(p.T(L"map1"), kind); Color r = p.C(L"red", Color(1, 0, 0)), g = p.C(L"green", Color(0, 1, 0)), b = p.C(L"blue", Color(0, 0, 1)); wchar_t k[160]; swprintf_s(k, L"rt%g,%g,%g,%g,%g,%g,%g,%g,%g", r.r, r.g, r.b, g.r, g.g, g.b, b.r, b.g, b.b); return op(a, k, [=](float* v) { Color q = r * v[0] + g * v[1] + b * v[2]; v[0] = q.r; v[1] = q.g; v[2] = q.b; }); }
   if (cl == L"Composite" || cl == L"CompositeTexturemap" || cl == L"CompositeMap") { auto e = p.find(L"maplist"), k = p.find(L"mask"), o = p.find(L"opacity"), b = p.find(L"blendmode"), en = p.find(L"mapenabled"); int r = -1; for (int i = 0; i < p.count(e); i++) { Texmap* q = (Texmap*)p.ref(e, i); if (!q || !p.fAt(en, i, 1)) continue; int a = get(q, kind); if (r < 0) { r = a; continue; } int bm = (int)p.fAt(b, i, 0); r = mixN(r, Color(0, 0, 0), a, Color(0, 0, 0), get((Texmap*)p.ref(k, i), TK_DATA), p.fAt(o, i, 100) / 100, blendOf(bm)); } return r; }
-  if (cl == L"Noise" && p.has(L"size") && !p.T(L"map1") && !p.T(L"map2") && (!m->GetTheXYZGen() || coordSys(m->GetTheXYZGen()) != UVW_COORDS)) { n.type = SGT_NOISE; Color a = p.C(L"color1", Color(0, 0, 0)), b = p.C(L"color2", Color(1, 1, 1)); for (int i = 0; i < 3; i++) { n.colA[i] = a[i]; n.colB[i] = b[i]; } n.scale = std::max(1e-3f, p.F(L"size", 25)); float lo = p.F(L"thresholdlow", 0), hi = p.F(L"thresholdhigh", 1); n.power = std::min(20.f, 1.6f / std::max(.05f, hi - lo)); return add(n); }
+  if (cl == L"Noise" && p.has(L"size")) if (XYZGen* g = m->GetTheXYZGen()) if (int co = coordSys(g); co >= 0 && co != UVW2_COORDS) { // 3ds Max의 Noise: 같은 무늬로 계산한다
+    NoiseMap z; z.kind = p.I(L"type"); z.levels = p.F(L"levels", 3); z.lo = p.F(L"thresholdlow", 0); z.hi = p.F(L"thresholdhigh", 1); z.phase = p.F(L"phase"); z.coord = co == UVW_COORDS ? 2 : co == XYZ_WORLD_COORDS ? 1 : 0; z.ch = std::max(1, ((StdXYZGen*)g)->GetMapChannel()); z.place(xyzMat(g, t), p.F(L"size", 25));
+    TextureOutput* o = nullptr; for (int i = 0; i < m->NumRefs(); i++) { RefTargetHandle r = m->GetReference(i); if (r && r->SuperClassID() == TEXOUTPUT_CLASS_ID) o = (TextureOutput*)r; } int r = noiseMix(z, p.I(L"map1enabled", 1) ? p.T(L"map1") : nullptr, p.C(L"color1", Color(0, 0, 0)), p.I(L"map2enabled", 1) ? p.T(L"map2") : nullptr, p.C(L"color2", Color(1, 1, 1)), kind); return kind == TK_NORMAL ? r : texout(r, o); }
   if (p.missing) { int a = first(m, kind); if (a < 0) note(L"Maps not read (plugin missing)"); return a; }
   if (kind == TK_NORMAL) { int a = first(m, kind); if (a >= 0) return a; }
   return bake(m, kind); }

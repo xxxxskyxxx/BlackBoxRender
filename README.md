@@ -8,9 +8,9 @@ A GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics car
 
 ![BLACK BOX RENDER](installer/art/banner.jpg)
 
-The current version is **0.4.1**, still a work in progress.
+The current version is **0.4.2**, still a work in progress.
 
-지금 버전은 **0.4.1**이며 아직 만드는 중입니다.
+지금 버전은 **0.4.2**이며 아직 만드는 중입니다.
 
 ![The render window / 렌더 창](installer/guide_img/w_main_ko.jpg)
 
@@ -55,7 +55,7 @@ The current version is **0.4.1**, still a work in progress.
 
 - **BlackBoxMtl.** Metal, glass, subsurface scattering, translucency, coat, sheen and emission in one material, with a whole PBR map set loaded in one step.
   금속·유리·속 산란·반투과·코팅·천 광택·발광을 한 재질에서 다루고, PBR 맵 한 벌을 한 번에 넣습니다.
-- **Smart maps / 스마트 맵.** BlackBoxBitmap, BlackBoxAO, BlackBoxDirt, BlackBoxColorCorrect, BlackBoxUVRandom, BlackBoxAutoTile, BlackBoxMultiTex.
+- **Smart maps / 스마트 맵.** BlackBoxBitmap, BlackBoxAO, BlackBoxDirt, BlackBoxColorCorrect, BlackBoxUVRandom, BlackBoxAutoTile, BlackBoxMultiTex, BlackBoxNoise, BlackBoxGradient.
 - **Special materials / 특수 재질.** BlackBoxRaySwitch (a different material for each kind of ray), BlackBoxMatte (a floor that only takes shadows), layered materials and displacement.
   BlackBoxRaySwitch(광선마다 다른 재질), BlackBoxMatte(그림자만 받는 바닥), 겹친 재질, 변위.
 

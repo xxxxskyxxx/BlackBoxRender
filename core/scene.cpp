@@ -133,6 +133,7 @@ void HScene::finalize() {
   auto okTex = [&](int& t) { if (t >= (int)texs.size()) t = -1; };
   for (auto& t : texs) { okTex(t.texA); okTex(t.texB); okTex(t.texM); if (t.type == SGT_IMAGE && t.image >= (int)images.size()) t.image = -1; }
   for (auto& t : texs) if (t.type == SGT_MULTI && (t.texA < 0 || t.image < 0 || t.texA + t.image > (int)texs.size())) { t.image = 0; t.texA = -1; }
+  for (auto& t : texs) if (t.type == SGT_NOISE && t.mode > 0 && (t.texA < 0 || t.mode > 3)) t.mode = 0;   /* 좌표 행렬을 잃은 노이즈는 예전 방식으로 */
   for (auto& t : texs) if ((t.type == SGT_IMAGE || t.type == SGT_NOISE) && t.texM >= 0 && texs[t.texM].type != SGT_UVRAND) t.texM = -1;
   bool byElem = false; byPoly = false; for (auto& t : texs) { byElem |= (t.type == SGT_MULTI || t.type == SGT_UVRAND) && t.mode == SGR_ELEMENT; byPoly |= (t.type == SGT_MULTI || t.type == SGT_UVRAND) && t.mode == SGR_POLY; }
   if (byElem) { std::vector<HMesh*> v; std::set<HMesh*> seen; for (auto& m : meshes) if (m->elem.empty() && m->h.nTris && seen.insert(m.get()).second) v.push_back(m.get());

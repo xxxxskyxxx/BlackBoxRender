@@ -320,6 +320,8 @@ The <b>AO</b>, <b>Dirt</b>, <b>Edge Wear</b> and <b>Color Correct</b> buttons in
 | **BlackBoxUVRandom** | Shifts, rotates, scales and flips a map differently per object, element, material ID or texture repeat. Shift U and Shift V are set separately. |
 | **BlackBoxAutoTile** | Lays pieces of a map at random places and turns with soft edges, so a tiling map no longer shows its repeat. Works without UVs from every side. |
 | **BlackBoxMultiTex** | Picks one of up to 10 images or colors at random, with random hue, saturation, brightness and gamma. |
+| **BlackBoxNoise** | The same pattern as the 3ds Max Noise map (Regular, Fractal, Turbulence), calculated at every point of the surface, so it needs no UVs and never gets blurry up close. |
+| **BlackBoxGradient** | Up to 16 colors along a line, circle, box and other shapes, or along another map. It gives the same picture as the 3ds Max Gradient and Gradient Ramp maps. |
 | **Randomize (in BlackBoxMtl)** | Applies the same random shift to every map in the material, so color, roughness and normal stay aligned. |
 | **SSS (in BlackBoxMtl)** | Skin, wax, milk, marble. Start from the Quick Mtl presets. Radius is in millimeters. |
 
@@ -578,6 +580,23 @@ Layers are saved with the 3ds Max scene. Turn off the dot in front of a layer to
 ## Hiding lights
 
 A light can stay out of the picture and still light the scene. On the light, turn off <b>Visible to camera</b>, <b>Visible in reflections</b> or <b>Visible in refractions</b>, one by one or together.
+
+
+## BLACK BOX scene file (.bbscene)
+
+A scene set up for BLACK BOX RENDER can be saved as one <b>.bbscene</b> file that carries its own images. Open it on another computer, or after the texture folders have moved, and no image is missing.
+
+1. Right-click an empty spot in the viewport and choose <b>BLACK BOX RENDER</b> &gt; <b>Save BLACK BOX Scene...</b>.
+2. To bring it back, choose <b>Open BLACK BOX Scene...</b>. If the current scene is not empty you are asked whether to start a new scene first or to add the file to the current one.
+3. The images are taken out into a folder next to the file, named after it with <b>_files</b> at the end, and every map points there. Keep the file and that folder together; if the folder is lost it is made again the next time the file is opened.
+
+| Option | What it does |
+|---|---|
+| **What is saved** | Objects with their place, layer, visibility and object ID, materials and maps, BLACK BOX lights, sun, cameras, clip, decal, scatter and proxy objects, the environment, the active camera or view, the render settings and the adjustments made in the render window. Image, HDRI, IES and proxy files go into the file. |
+| **Objects with modifiers** | Saved as the shape the modifiers produce and opened as Editable Poly. Instances stay instances. A spline with a render thickness is saved as that mesh. |
+| **Displace modifier** | A Displace or VRayDisplacementMod modifier that uses a map with the object's own UVs is not baked into the shape. Its map, strength and center are moved to Displacement in the object's BlackBoxMtl, so the detail is made at render time as before. Other objects that share the material are not changed. |
+
+Not saved: splines without thickness (they become helpers), animation (the current frame is saved), modifier stacks, and the output curve of a map. Groups open as groups. The 3ds Max Noise, Gradient and Gradient Ramp maps are saved as BlackBoxNoise and BlackBoxGradient with the same picture. Only what these cannot copy exactly (a gradient with maps in its colors, the Lighting and Normal types, an output curve) and other old-style maps are stored whole as 3ds Max map data. When such a file is opened from the menu you are asked whether to load that data; answer Yes only for a file from a place you trust, because it is read the way a 3ds Max file is. With No, or when the file is opened from a script, those maps come back with default settings. Network paths written in a file are not followed. The result window lists anything that could not be saved exactly. In scripts: <b>BlackBoxRender.saveScene "file" false</b> and <b>BlackBoxRender.openScene "file" false</b>. The .max scene is not touched by saving.
 
 
 ## What is installed

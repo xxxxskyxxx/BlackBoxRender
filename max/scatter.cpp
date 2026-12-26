@@ -264,3 +264,8 @@ INT_PTR ScatProc::Dlg(TimeValue t, IParamMap2* m, HWND h, UINT msg, WPARAM w, LP
   else if (id == IDC_CT_SEED) { theHold.Begin(); p->SetValue(CT_seed, t, (p->GetInt(CT_seed, t) + 1) % 1000000); theHold.Accept(L"New Arrangement"); }
   else if (id == IDC_CT_BAKE) { struct E : DependentEnumProc { INode* n = nullptr; int proc(ReferenceMaker* r) override { if (r->SuperClassID() == BASENODE_CLASS_ID && scatOf((INode*)r)) { n = (INode*)r; return DEP_ENUM_HALT; } return DEP_ENUM_CONTINUE; } } e; c->DoEnumDependents(&e); int k = scatBake(e.n); if (k < 0) MessageBoxW(ip->GetMAXHWnd(), (L"This would make " + num(-k) + L" real objects. Lower the number to 5,000 or less first.").c_str(), L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); }
   else return FALSE; m->Invalidate(); info(h, p, t); ip->RedrawViews(t); return TRUE; }
+// 장면 파일(.bbscene)에 손으로 놓은 배치를 넣고 꺼낸다. 물체 하나에 번호 1개와 행렬 값 12개
+bool scatExtra(ReferenceTarget* r, std::vector<float>& b, bool set) {
+  if (!r || r->ClassID() != SKYSCATTER_CID) return false; SkyScatterObj* s = (SkyScatterObj*)r;
+  if (set) { size_t c = b.size() / 13; s->placed.resize(c); for (size_t i = 0; i < c; i++) { const float* f = &b[i * 13]; s->placed[i].src = (int)f[0]; for (int q = 0; q < 4; q++) s->placed[i].tm.SetRow(q, Point3(f[1 + q * 3], f[2 + q * 3], f[3 + q * 3])); } return true; }
+  b.resize(s->placed.size() * 13); for (size_t i = 0; i < s->placed.size(); i++) { float* f = &b[i * 13]; f[0] = (float)s->placed[i].src; for (int q = 0; q < 4; q++) { Point3 p = s->placed[i].tm.GetRow(q); f[1 + q * 3] = p.x; f[2 + q * 3] = p.y; f[3 + q * 3] = p.z; } } return true; }

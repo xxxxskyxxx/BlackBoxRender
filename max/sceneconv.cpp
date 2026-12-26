@@ -2,6 +2,7 @@
 // 렌더할 때 다른 렌더러의 값을 읽는 규칙(convert.cpp, texexport.h, export.cpp)과 같은 결과가 나오게 옮긴다
 #include <unordered_set>
 #include "bmpmap.h"
+#include "procmap.h"
 #include "forestpb.h"
 #include <functional>
 #include <algorithm>
@@ -142,6 +143,39 @@ static wstr mapFolder() { wstr s = GetCOREInterface()->GetCurFilePath().data(); 
 static Texmap* bakeTex(Texmap* m) { // 대신할 맵이 없는 V-Ray 맵은 그림으로 구워 둔다
   wstr d = mapFolder(), nm = nameOf(m); for (auto& c : nm) if (wcschr(L"\\/:*?\"<>|#% ", c)) c = L'_'; SHCreateDirectoryExW(nullptr, d.c_str(), nullptr); wstr f, q; for (int i = 1; i < 10000; i++) { f = d + L"\\" + nm + (i > 1 ? L"_" + std::to_wstring(i) : L"") + L".png"; if (!PathFileExistsW(f.c_str())) break; } for (wchar_t c : f) { q += c; if (c == L'\\') q += c; }
   wstr r = runMxs(fmt(L"(local b = renderMap (getAnimByHandle %llu) size:[1024,1024] filter:true; b.filename = \"%s\"; save b; close b; \"ok\")", hnd(m), q.c_str())); if (r != L"ok" || !PathFileExistsW(f.c_str())) { why(L"Could not turn this map into an image: " + clsOf(m) + L", " + nameOf(m)); return m; } why(L"Turned into an image: " + clsOf(m) + L", " + f); Texmap* b = keep(bmpTex(f, false)); if (b) b->SetName(m->GetName()); return b ? b : m; }
+// Output 롤아웃이 곱하기와 더하기로 나타나면 그 값을 준다. 곡선이면 false
+static bool linOut(Texmap* m, TimeValue t, float& mu, float& ad) {
+  mu = 1; ad = 0; for (int i = 0; i < m->NumRefs(); i++) { RefTargetHandle r = m->GetReference(i); if (!r || r->SuperClassID() != TEXOUTPUT_CLASS_ID) continue; TextureOutput* o = (TextureOutput*)r; Interval iv = FOREVER; o->Update(t, iv); auto f = [&](float q) { return o->Filter(AColor(q, q, q, 1.f)); }; AColor a = f(0), b = f(1); ad = a.r; mu = b.r - a.r;
+    for (int k = 0; k <= 8; k++) { AColor c = f(k / 8.f); float w = mu * k / 8 + ad; if (fabsf(c.r - w) > 1e-3f || fabsf(c.g - w) > 1e-3f || fabsf(c.b - w) > 1e-3f) return false; } if (fabsf(mu - 1) < 1e-5f) mu = 1; if (fabsf(ad) < 1e-5f) ad = 0; break; } return true; }
+static bool gradUV(Texmap* m, Put& b, TimeValue t) { // 평면 UV로 입힌 것만
+  UVGen* g = m->GetTheUVGen(); if (!g || !g->IsStdUVGen()) return false; StdUVGen* s = (StdUVGen*)g; Interval iv = FOREVER; s->Update(t, iv); if (s->GetSlotType() == MAPSLOT_ENVIRON || s->GetUVWSource() != UVWSRC_EXPLICIT || s->GetAxis() != AXIS_UV) return false; int tl = s->GetTextureTiling();
+  b.I(GD_mapChannel, std::max(1, s->GetMapChannel())); b.I(GD_mirrorU, (tl & U_MIRROR) != 0); b.I(GD_mirrorV, (tl & V_MIRROR) != 0); b.I(GD_repeatU, (tl & U_WRAP) != 0); b.I(GD_repeatV, (tl & V_WRAP) != 0); float v[5] = {s->GetUScl(t), s->GetVScl(t), s->GetUOffs(t), s->GetVOffs(t), s->GetWAng(t)}; bool ok = true;
+  if (s->GetUseRealWorldScale() || fabsf(s->GetUAng(t)) > 1e-5f || fabsf(s->GetVAng(t)) > 1e-5f) { Matrix3 M; s->GetUVTransform(M); float k[6] = {M.GetRow(0).x, M.GetRow(1).x, M.GetRow(3).x, M.GetRow(0).y, M.GetRow(1).y, M.GetRow(3).y}; UVGen* z = GetNewDefaultUVGen(); StdUVGen* d = (StdUVGen*)z; ok = fitUV(d, k, t) && !d->GetUseRealWorldScale(); v[0] = d->GetUScl(t); v[1] = d->GetVScl(t); v[2] = d->GetUOffs(t); v[3] = d->GetVOffs(t); v[4] = d->GetWAng(t); z->MaybeAutoDelete(); }
+  b.F(GD_tileU, v[0]); b.F(GD_tileV, v[1]); b.F(GD_offsetU, v[2]); b.F(GD_offsetV, v[3]); b.F(GD_rotW, v[4] * 180 / PI); return ok; }
+static bool rampKeys(Texmap* m, TimeValue t, float mu, float ad, Put& b) { // Gradient Ramp의 색 위치는 스크립트로 다 읽을 수 없다. 복제본을 곧은 띠로 펴서 0.1% 간격으로 읽고, 꺾이는 곳만 남긴다
+  if (fabsf(mu) < 1e-5f) return false; Texmap* c = keep((Texmap*)CloneRefHierarchy(m)); if (!c || runMxs(fmt(L"(try (local g = getAnimByHandle %llu; g.Gradient_Type = 4; g.amount = 0; g.Source_Map_On = false; \"ok\") catch (\"\"))", hnd(c))) != L"ok") return false;
+  if (UVGen* g = c->GetTheUVGen()) if (g->IsStdUVGen()) { StdUVGen* s = (StdUVGen*)g; s->SetUseRealWorldScale(FALSE); s->SetUVWSource(UVWSRC_EXPLICIT); s->SetMapChannel(1); s->SetTextureTiling(U_WRAP | V_WRAP); s->SetUScl(1, 0); s->SetVScl(1, 0); s->SetUOffs(0, 0); s->SetVOffs(0, 0); s->SetUAng(0, 0); s->SetVAng(0, 0); s->SetWAng(0, 0); s->SetBlur(.01f, 0); s->SetBlurOffs(0, 0); }
+  Interval iv = FOREVER; c->Update(t, iv); BakeSC sc; sc.t = t; sc.d = 1e-6f; const int N = 1000; std::vector<Color> v(N + 1); for (int i = 0; i <= N; i++) { sc.uvw = Point3(std::min(.999999f, std::max(1e-6f, i / (float)N)), .5f, 0.f); AColor q = c->EvalColor(sc); v[i] = Color((q.r - ad) / mu, (q.g - ad) / mu, (q.b - ad) / mu); }
+  auto off = [&](int x, int y, int k) { Color w = v[x] + (v[y] - v[x]) * ((k - x) / (float)(y - x)); return std::max(fabsf(v[k].r - w.r), std::max(fabsf(v[k].g - w.g), fabsf(v[k].b - w.b))); };
+  std::vector<int> cut; for (float tol = .0015f; tol < .012f; tol *= 2) { // 두 점을 이은 선에서 가장 먼 곳을 차례로 넣고, 필요 없어진 점은 뺀다
+    cut = {0, N}; for (bool more = true; more && cut.size() < 60;) { more = false; for (size_t i = 0; i + 1 < cut.size() && cut.size() < 60; i++) { int x = cut[i], y = cut[i + 1], at = -1; float far1 = tol; for (int k = x + 1; k < y; k++) { float e = off(x, y, k); if (e > far1) { far1 = e; at = k; } } if (at >= 0) { cut.insert(cut.begin() + i + 1, at); more = true; } } }
+    for (size_t i = 1; i + 1 < cut.size();) { int x = cut[i - 1], y = cut[i + 1]; bool need = false; for (int k = x + 1; k < y && !need; k++) need = off(x, y, k) > tol; if (need) i++; else cut.erase(cut.begin() + i); } if (cut.size() <= 16) break; }
+  if (cut.size() > 16) return false; for (int i = 0; i < 16; i++) { int j = GradMap::gdKey(i); bool on = i < (int)cut.size(); b.I(j, on); if (on) { b.C(j + 1, v[cut[i]]); b.F(j + 2, cut[i] * 100.f / N); } } return true; }
+static Texmap* bbProc1(Texmap* m, TimeValue t) {
+  if (!m) return nullptr; const Class_ID c = m->ClassID(); const bool nz = c == Class_ID(NOISE_CLASS_ID, 0), gr = c == Class_ID(GRADIENT_CLASS_ID, 0); wstr cl = clsOf(m); const bool ra = cl == L"Gradient Ramp" || cl == L"Gradient_Ramp"; if (!nz && !gr && !ra) return nullptr; Props p(m, t); float mu, ad; if (!linOut(m, t, mu, ad)) return nullptr;
+  if (nz) {
+    XYZGen* g = m->GetTheXYZGen(); int co = g && g->IsStdXYZGen() ? ((StdXYZGen*)g)->GetCoordSystem() : UVW2_COORDS; if (co == UVW2_COORDS) return nullptr; StdXYZGen* s = (StdXYZGen*)g; Texmap* z = newTex(SKYNOISE_CID, m); if (!z) return nullptr; Put b{z->GetParamBlock(0)};
+    b.I(NZ_type, p.I(L"type")); b.F(NZ_size, p.F(L"size", 25)); b.F(NZ_levels, p.F(L"levels", 3)); b.F(NZ_phase, p.F(L"phase")); b.F(NZ_low, p.F(L"thresholdlow")); b.F(NZ_high, p.F(L"thresholdhigh", 1)); b.C(NZ_color1, p.C(L"color1")); b.C(NZ_color2, p.C(L"color2", Color(1, 1, 1))); b.I(NZ_map1On, p.I(L"map1enabled", 1)); b.I(NZ_map2On, p.I(L"map2enabled", 1)); b.T(NZ_map1, p.T(L"map1")); b.T(NZ_map2, p.T(L"map2"));
+    b.I(NZ_coord, co == UVW_COORDS ? 2 : co == XYZ_WORLD_COORDS ? 1 : 0); b.I(NZ_mapChannel, std::max(1, s->GetMapChannel())); for (int i = 0; i < 3; i++) { b.F(NZ_offsetX + i, s->GetOffs(i, t)); b.F(NZ_tileX + i, s->GetScl(i, t)); b.F(NZ_angleX + i, s->GetAng(i, t) * 180 / PI); } b.F(NZ_outMul, mu); b.F(NZ_outAdd, ad); return z; }
+  Texmap* z = newTex(SKYGRAD_CID, m); if (!z) return nullptr; Put b{z->GetParamBlock(0)}; if (!gradUV(m, b, t)) return nullptr; b.F(GD_outMul, mu); b.F(GD_outAdd, ad);
+  if (gr) { // 색 세 개. 색 자리에 맵이 꽂힌 것은 옮기지 않는다
+    for (int i = 0; i < 3; i++) if (m->GetSubTexmap(i) && m->SubTexmapOn(i)) return nullptr; float ce = p.F(L"color2pos", .5f); for (int i = 0; i < 16; i++) b.I(GradMap::gdKey(i), i < 3); static const wchar_t* cn[3] = {L"color3", L"color2", L"color1"}; for (int i = 0; i < 3; i++) { b.C(GD_color1 + i * 3, p.C(cn[i])); b.F(GD_pos1 + i * 3, i == 0 ? 0.f : i == 1 ? ce * 100 : 100.f); }
+    b.I(GD_shape, p.I(L"gradienttype") == 1 ? GS_RADIAL : GS_V); b.I(GD_noiseMid, p.I(L"gradienttype") == 1); b.F(GD_amount, p.F(L"noiseamount")); b.I(GD_noiseType, p.I(L"noisetype")); b.F(GD_noiseSize, p.F(L"noisesize", 1)); b.F(GD_phase, p.F(L"noisephase")); b.F(GD_levels, p.F(L"noiselevels", 4)); b.F(GD_low, p.F(L"noisethresholdlow")); b.F(GD_high, p.F(L"noisethresholdhigh", 1)); b.F(GD_smooth, p.F(L"noisethresholdsmooth")); return z; }
+  Texmap* src = nullptr; int ns = m->NumSubTexmaps(); for (int i = 0; i < ns; i++) if (Texmap* q = m->GetSubTexmap(i)) { if (i + 1 < ns) return nullptr; src = q; } int ty = 0, nt = 0, on = 0; float am = 0, sz = 1, ph = 0, lv = 4, lo = 0, hi = 1, sm = 0;
+  if (swscanf_s(runMxs(fmt(L"(try (local g = getAnimByHandle %llu; fn f x = formattedPrint (x as float) format:\".6f\"; (g.Gradient_Type as string) + \"|\" + (g.Noise_Type as string) + \"|\" + (if g.Source_Map_On then \"1\" else \"0\") + \"|\" + f g.amount + \"|\" + f g.size + \"|\" + f g.phase + \"|\" + f g.Levels + \"|\" + f g.Low_Threshold + \"|\" + f g.High_Threshold + \"|\" + f g.Threshold_Smoothing) catch (\"\"))", hnd(m))).c_str(), L"%d|%d|%d|%f|%f|%f|%f|%f|%f|%f", &ty, &nt, &on, &am, &sz, &ph, &lv, &lo, &hi, &sm) != 10) return nullptr;
+  static const int sh[12] = {GS_CORNER, GS_BOX, GS_DIAG, -1, GS_U, GS_MAP, -1, GS_PONG, GS_RADIAL, GS_SPIRAL, GS_SWEEP, GS_TARTAN}; if (ty < 0 || ty > 11 || sh[ty] < 0) return nullptr; if (sh[ty] == GS_MAP && (!src || !on || am != 0)) return nullptr; if (sh[ty] == GS_MAP) b.T(GD_source, src); if (!rampKeys(m, t, mu, ad, b)) return nullptr;
+  b.I(GD_shape, sh[ty]); b.F(GD_amount, am); b.I(GD_noiseType, nt); b.F(GD_noiseSize, sz); b.F(GD_phase, ph); b.F(GD_levels, lv); b.F(GD_low, lo); b.F(GD_high, hi); b.F(GD_smooth, sm); return z; }
+Texmap* bbProc(Texmap* m, TimeValue t) { Texmap* z; { Keep k; z = bbProc1(m, t); if (z) z->SetAFlag(A_LOCK_TARGET); } if (z) z->ClearAFlag(A_LOCK_TARGET); return z; }   // 임시 맵은 여기서 지워지고 돌려줄 맵만 남는다
 using Memo = std::map<Texmap*, Texmap*>;
 static Texmap* freeMap(Texmap* m, Memo& memo, int depth = 0, bool env = false) {
   if (!m || depth > 24) return m; auto it = memo.find(m); if (it != memo.end()) return it->second; memo[m] = m; TimeValue t = GetCOREInterface()->GetTime(); Props p(m, t); wstr nm = nameOf(m);
@@ -191,6 +225,7 @@ static Texmap* freeMap(Texmap* m, Memo& memo, int depth = 0, bool env = false) {
   if (m->ClassID() == kForestEdge) { Texmap* a = first(); why(L"Forest Edge is not supported, only the map inside was kept: " + nm); return done(a); }
   if (p.missing) { Texmap* a = first(); why((a ? L"Plugin not installed, only the map inside was kept: " : L"Plugin not installed, map removed: ") + nm); return done(a); }
   for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { Texmap* z = sub(q); if (z != q) m->SetSubTexmap(i, z); }
+  if (Texmap* z = bbProc(m, t)) return done(z);   /* 3ds Max의 Noise와 Gradient: 같은 무늬의 우리 맵으로 */
   if (foreign(p) && !(env && p.cls.find(L"Sky") != wstr::npos)) return done(bakeTex(m)); return m; }
 static void freeMaps(Mtl* m, Memo& memo, std::set<Mtl*>& seen) {
   if (!m || !seen.insert(m).second) return; if (m->ClassID() == SKYMTL_CID) { for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { Texmap* z = freeMap(q, memo); if (z != q) m->SetSubTexmap(i, z); } takeTiling(m); }
@@ -577,12 +612,12 @@ wstr convertScene(bool sel, bool ask) { // 무엇이 몇 개 있는지 먼저 �
   if (!sel) { wstr l = vrayLeft(); s += l.empty() ? L"\n\nThe scene no longer needs V-Ray or Corona." : L"\n\nStill needs V-Ray or Corona: " + l; } if (ask) MessageBoxW(h, s.c_str(), L"BLACK BOX RENDER", MB_OK | MB_ICONINFORMATION); return s; }
 
 // ---------------------------------------------------------------- 뷰포트의 오른쪽 클릭 메뉴
-struct Item { const wchar_t *macro, *text; }; static const Item kItems[] = {{L"BlackBox_ConvertScene", L"Convert V-Ray / Corona Scene..."}, {L"BlackBox_ConvertSelected", L"Convert Selected Objects..."}, {nullptr, nullptr}, {L"BlackBox_Window", L"Render Window"}};
+struct Item { const wchar_t *macro, *text; }; static const Item kItems[] = {{L"BlackBox_ConvertScene", L"Convert V-Ray / Corona Scene..."}, {L"BlackBox_ConvertSelected", L"Convert Selected Objects..."}, {nullptr, nullptr}, {L"BlackBox_SaveScene", L"Save BLACK BOX Scene..."}, {L"BlackBox_OpenScene", L"Open BLACK BOX Scene..."}, {nullptr, nullptr}, {L"BlackBox_Window", L"Render Window"}};
 #if MAX_PRODUCT_YEAR_NUMBER >= 2025
 static void onQuad(void*, NotifyInfo* i) {
   using namespace MaxSDK::CUI; ICuiQuadMenuManager* m = GetNotifyParam<NOTIFY_CUI_REGISTER_QUAD_MENUS>(i); ICuiQuadMenuContext* c = m ? m->GetContextById(kViewportQuadContextId) : nullptr; ICuiQuadMenu* q = c ? c->GetRightClickMenuByModifiers(kNoModifier) : nullptr; if (!q) return; ICuiMenu* p = nullptr; for (auto k : {QuadPosition::kTopRight, QuadPosition::kBottomRight, QuadPosition::kTopLeft, QuadPosition::kBottomLeft}) if (!p) p = q->GetMenuByPos(k); if (!p) return;
-  static const MaxSDK::MaxGuid sub{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100001"}; static const MaxSDK::MaxGuid id[] = {MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100002"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100003"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100004"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100005"}};
-  ICuiMenu* s = p->CreateSubMenu(sub, _M("BLACK BOX RENDER")); if (!s) return; for (int k = 0; k < 4; k++) { if (!kItems[k].macro) s->CreateSeparator(id[k]); else s->CreateAction(id[k], 647394, MSTR((wstr(kItems[k].macro) + L"`BLACK BOX RENDER").c_str()), MSTR(TW(kItems[k].text))); } }
+  static const MaxSDK::MaxGuid sub{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100001"}; static const MaxSDK::MaxGuid id[] = {MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100002"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100003"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100004"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100006"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100007"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100008"}, MaxSDK::MaxGuid{"5d0c6a51-7a3e-4b0e-9d1c-51ab10100005"}};   /* 항목마다 번호가 정해져 있다. 새 항목은 새 번호를 쓴다 */
+  ICuiMenu* s = p->CreateSubMenu(sub, _M("BLACK BOX RENDER")); if (!s) return; for (int k = 0; k < 7; k++) { if (!kItems[k].macro) s->CreateSeparator(id[k]); else s->CreateAction(id[k], 647394, MSTR((wstr(kItems[k].macro) + L"`BLACK BOX RENDER").c_str()), MSTR(TW(kItems[k].text))); } }
 void menuInit(bool on) { if (on) RegisterNotification(onQuad, nullptr, NOTIFY_CUI_REGISTER_QUAD_MENUS); else UnRegisterNotification(onQuad, nullptr, NOTIFY_CUI_REGISTER_QUAD_MENUS); }
 void menuStart() {}
 #else

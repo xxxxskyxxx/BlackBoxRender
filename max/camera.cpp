@@ -55,10 +55,10 @@ class SkyCamObj : public SkyNode<GenCamera> { public: // MAXScript는 모든 카
     Matrix3 m = nodeTM(n, t, &iv); CamView c; view(n, t, c, &iv); if (c.sx == 0 && c.sy == 0 && c.M.Equals(m, 1e-7f)) return false; Matrix3 w = c.M;
     if (c.ortho) w.SetTrans(w.GetTrans() + w.GetRow(0) * (c.sx * c.tanX) + w.GetRow(1) * (c.sy * c.tanX)); else w.SetRow(2, (w.GetRow(2) - w.GetRow(0) * (c.sx * c.tanX) - w.GetRow(1) * (c.sy * c.tanX)) * (tanX(t) / c.tanX));
     o = w * Inverse(m); return true; }
-  Matrix3 last; bool known = false;
-  ObjectState Eval(TimeValue t) override { ObjectState s(this); if (!pb) return s; INode* n = nodeOf(this); if (!n) return s; Interval iv = FOREVER; pb->GetValidity(t, iv); Matrix3 o; last = nodeTM(n, t); known = true; if (vpTM(n, t, o, iv)) s.SetTM(&o, iv); return s; }
-  Interval ObjectValidity(TimeValue t) override { Interval v = FOREVER; if (!pb) return v; pb->GetValidity(t, v); if (I(CA_autoVertical)) if (INode* n = nodeOf(this)) n->GetNodeTM(t, &v); return v; }
-  void moved(INode* n) { if (!known || I(CA_type) || !I(CA_autoVertical)) return; Matrix3 m = nodeTM(n, GetCOREInterface()->GetTime()); if (!m.Equals(last, 1e-6f)) NotifyDependents(FOREVER, PART_TM | PART_OBJ, REFMSG_CHANGE); }
+  Matrix3 sent; bool told = false;
+  ObjectState Eval(TimeValue t) override { ObjectState s(this); if (!pb) return s; INode* n = nodeOf(this); if (!n) return s; Interval iv = FOREVER; pb->GetValidity(t, iv); Matrix3 o; if (vpTM(n, t, o, iv)) s.SetTM(&o, iv); return s; }
+  Interval ObjectValidity(TimeValue t) override { Interval v = FOREVER; if (!pb) return v; INode* n = nodeOf(this); if (!n) return NEVER; pb->GetValidity(t, v); if (I(CA_autoVertical)) n->GetNodeTM(t, &v); return v; }
+  void moved(INode* n) { if (I(CA_type) || !I(CA_autoVertical)) return; Matrix3 m = nodeTM(n, GetCOREInterface()->GetTime()); if (told && m.Equals(sent, 1e-6f)) return; told = true; sent = m; NotifyDependents(FOREVER, PART_TM | PART_OBJ, REFMSG_CHANGE); } /* 계산한 자세가 아니라 알린 자세와 견준다. 노드가 다 만들어지기 전에 계산된 결과가 남아 뷰에 보정이 빠지던 문제 */
 
   // ---- CameraObject
   RefResult EvalCameraState(TimeValue t, Interval& v, CameraState* s) override { s->isOrtho = I(CA_type) != 0; s->fov = GetFOV(t, v); s->tdist = GetTDist(t, v); s->horzLine = 0; s->manualClip = I(CA_clip); s->hither = F(CA_nearClip, t); s->yon = F(CA_farClip, t); s->nearRange = 0; s->farRange = 1000; pb->GetValidity(t, v); return REF_SUCCEED; }
@@ -101,9 +101,11 @@ CreateMouseCallBack* SkyCamObj::GetCreateMouseCallBack() { return maker(this, []
 
 // ---- 카메라가 움직이면 수직 보정을 다시 계산하게 한다
 struct CamEvents : INodeEventCallback {
+  void Added(NodeKeyTab& k) override { go(k); }
   void go(NodeKeyTab& k) { for (int i = 0; i < k.Count(); i++) { INode* n = NodeEventNamespace::GetNodeByKey(k[i]); if (SkyCamObj* o = camOf(n)) o->moved(n); } }
   void ControllerOtherEvent(NodeKeyTab& k) override { go(k); } void ControllerStructured(NodeKeyTab& k) override { go(k); } void LinkChanged(NodeKeyTab& k) override { go(k); } };
 static CamEvents g_ce; static ISceneEventManager::CallbackKey g_ck = 0;
+void camRefresh(INode* n) { if (SkyCamObj* o = camOf(n)) { o->told = false; o->moved(n); } }
 void camInit() { if (!g_ck) if (auto* m = GetISceneEventManager()) g_ck = m->RegisterCallback(&g_ce, FALSE, 0, FALSE); }
 void camQuit() { if (g_ck) if (auto* m = GetISceneEventManager()) m->UnRegisterCallback(g_ck); g_ck = 0; }
 

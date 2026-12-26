@@ -1,4 +1,4 @@
-﻿import re, os, math
+import re, os, math
 from PIL import ImageFont
 # 값 정의(ParamBlock2)와 대화상자(.rc)를 한 표에서 만든다. 실행: python gen.py → ui_gen.h, SkyGI.rc
 # 한 줄: R(이름표, 칸...)  칸: F 실수, I 정수, W 길이(장면 단위), C 색, T 맵, M 재질, B 체크, L 목록, N 노드, S 문자
@@ -246,6 +246,25 @@ tile = build('ST', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxAutoTile', 'MAIN'
   R('Size Min/Max', FS('sizeMin', 1, .05, 20, .05), FS('sizeMax', 1, .05, 20, .05)), R('Seed', I('seed', 1, 0, 999999)),
   R('Projection', L('projection', 0, 'All directions XYZ (no UVs needed)', 'UV coordinates')), R('Map Size', W('size', 100, .001)),
   TXT('All directions XYZ: a flat object is covered on its own plane, a solid object from every side. Map Size is the size of one repeat of the map.', 27)], 'nullptr')])
+XYZ = lambda n, d, lo, hi, step: [FS(n + a, d, lo, hi, step) for a in 'XYZ']
+OUTROW = lambda: R('Multiply / Add', FS('outMul', 1, -10000, 10000, .05), FS('outAdd', 0, -10000, 10000, .05))
+noise = build('NZ', {'PB': 0, 'T': 1, 'M': 90}, 217, [
+ ('BlackBoxNoise', 'MAIN', '0', [R('Type', L('type', 0, 'Regular', 'Fractal', 'Turbulence')), R('Size', W('size', 25, .0001, 1e9, .5)), R('Levels', FS('levels', 3, 1, 10, .1)), R('Phase', FS('phase', 0, -1e6, 1e6, .1)),
+  R('Low / High', FS('low', 0, 0, 1, .01), FS('high', 1, 0, 1, .01)), R('Color 1', C('color1', 0, 0, 0), B('map1On', True, ''), T('map1')), R('Color 2', C('color2', 1, 1, 1), B('map2On', True, ''), T('map2')),
+  TXT('Levels is used by Fractal and Turbulence. The pattern is the same as the 3ds Max Noise map.', 18)], 'nullptr'),
+ ('Noise Position', 'COORD', '0', [R('Measured In', L('coord', 0, 'Object', 'World', 'UV coordinates')), R('Map Channel', I('mapChannel', 1, 1, 99)), R('Offset', *XYZ('offset', 0, -1e9, 1e9, .1)), R('Tiling', *XYZ('tile', 1, -10000, 10000, .1)), R('Angle °', *XYZ('angle', 0, -3600, 3600, 1))], 'nullptr'),
+ ('Noise Output', 'OUT', CL, [OUTROW()], 'nullptr')])
+NKEY = 16
+KEYROW = lambda i: R(f'Color {i}', B(f'on{i}', i <= 3, ''), C(f'color{i}', *([(i - 1) * .5] * 3 if i <= 3 else [.5] * 3)), FS(f'pos{i}', (i - 1) * 50 if i <= 3 else 50, 0, 100, 1))
+grad = build('GD', {'PB': 0, 'T': 1, 'M': 90}, 217, [
+ ('BlackBoxGradient', 'MAIN', '0', [PIC('BAR', 16), R('Shape', L('shape', 0, 'Left to right', 'Bottom to top', 'Radial', 'Box', 'Diagonal', 'Corner', 'Pong', 'Spiral', 'Sweep', 'Tartan', 'Another map')), R('Source Map', T('source')),
+  R('Blend', L('blend', 0, 'Linear', 'Smooth', 'Hard steps')), TXT('Checked colors are used. The number is the position in percent.'), *[KEYROW(i) for i in range(1, 9)], BTNS(('REV', 'Reverse'), ('EVEN', 'Space Evenly'))], '&gradProc'),
+ ('More Gradient Colors', 'MORE', CL, [KEYROW(i) for i in range(9, NKEY + 1)], '&gradProc'),
+ ('Gradient Tiling', 'UV', '0', [R('Repeat U / V', FS('tileU', 1, -10000, 10000, .1), FS('tileV', 1, -10000, 10000, .1)), R('Offset U / V', FS('offsetU', 0, -10000, 10000, .01), FS('offsetV', 0, -10000, 10000, .01)), R('Rotation °', FS('rotW', 0, -3600, 3600, 1)),
+  R('Map Channel', I('mapChannel', 1, 1, 99)), R('', B('mirrorU', False, 'Mirror U'), B('mirrorV', False, 'Mirror V')), R('', B('repeatU', True, 'Repeat in U'), B('repeatV', True, 'Repeat in V'))], 'nullptr'),
+ ('Gradient Noise', 'NOISE', '0', [R('Amount', F('amount', 0)), R('Type', L('noiseType', 0, 'Regular', 'Fractal', 'Turbulence')), R('Size', FS('noiseSize', 1, .0001, 10000, .1)), R('Levels', FS('levels', 4, 1, 10, .1)), R('Phase', FS('phase', 0, -1e6, 1e6, .1)),
+  R('Low / High', FS('low', 0, 0, 1, .01), FS('high', 1, 0, 1, .01)), R('Smooth', FS('smooth', 0, 0, 1, .01)), HID(B('noiseMid', False, ''))], 'nullptr'),
+ ('Gradient Output', 'OUT', CL, [OUTROW()], 'nullptr')])
 NSLOT = 10
 multi = build('SX', {'PB': 0, 'T': 1, 'M': 90}, 217, [('BlackBoxMultiTex Maps and Colors', 'MAPS', '0', [BTN('LOAD', 'Load Several Images...'), AT(40), R('Use', L('useSlot', 0, 'All checked slots', *[f'Slot {i} only' for i in range(1, NSLOT + 1)])), AT(None),
   *[R(f'Slot {i}', B(f'on{i}', i <= 3, ''), C(f'color{i}', *[(.45, .32, .2), (.55, .42, .28), (.36, .25, .16)][(i - 1) % 3]), T(f'map{i}')) for i in range(1, NSLOT + 1)]], '&texProc'),
@@ -401,7 +420,7 @@ scat = build('CT', {'PB': 0, 'T': 1, 'M': 90}, 108, [
 import io, os
 here = os.path.dirname(os.path.abspath(__file__))
 with io.open(os.path.join(here, 'ui_gen.h'), 'w', encoding='utf-8-sig', newline='\n') as o:
-    o.write('// gen.py가 만든 파일. 직접 고치지 말 것\n#pragma once\n' + '\n'.join(f'#define {a} {b}' for a, b in ids) + '\n' + '\n'.join([mtl, ao, dirt, cc, uvr, tile, multi, bmp, light, sun, helper, clip, rend, proxy, cam, scat, decal, sw, mt]) + '\n')
+    o.write('// gen.py가 만든 파일. 직접 고치지 말 것\n#pragma once\n' + '\n'.join(f'#define {a} {b}' for a, b in ids) + '\n' + '\n'.join([mtl, ao, dirt, cc, uvr, tile, noise, grad, multi, bmp, light, sun, helper, clip, rend, proxy, cam, scat, decal, sw, mt]) + '\n')
 with io.open(os.path.join(here, 'SkyGI.rc'), 'w', encoding='utf-8', newline='\r\n') as o:
     o.write('#pragma code_page(65001)\n#include <windows.h>\nLANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US\n')
     import re; ver = re.search(r'#define BBR_VERSION "(\d+\.\d+\.\d+)"', io.open(os.path.join(here, '..', 'core', 'version.h'), encoding='utf-8-sig').read()).group(1); vc = ver.replace('.', ',')   # 버전은 core/version.h 한 곳에서 정한다(tools/ver.py)

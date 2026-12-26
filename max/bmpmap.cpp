@@ -64,6 +64,8 @@ static int slotOf(ReferenceTarget* who, int d) {
     best = pick(best, s); }
   return best; }
 
+static int g_hold = 0;   /* 장면 파일을 불러오는 동안: 1이면 값만 받아 두고, 2면 그림은 읽지 않고 나머지만 맞춘다 */
+void bmpHold(int k) { g_hold = k; }
 class SkyBmp : public Texmap { public:
   IParamBlock2* pb = nullptr; BitmapTex* bm = nullptr; TextureOutput* out = nullptr; Interval iv = NEVER; TexHandle* th = nullptr; Interval thv = NEVER; int slot = BS_NONE; wstr hasFile; int hasLin = -1; float crop[5] = {-1, -1, -1, -1, -1}; bool busy = false; BmpFix fx;
   SkyBmp(BOOL loading) { if (!loading) { bmpCD.MakeAutoParamBlocks(this); ReplaceReference(BR_BMP, NewDefaultBitmapTex()); ReplaceReference(BR_OUT, GetNewDefaultTextureOutput()); } }
@@ -89,10 +91,11 @@ class SkyBmp : public Texmap { public:
   bool gray() const { int g = pb ? pb->GetInt(SB_mono) : 0; return g == 2 || (g == 0 && slot == BS_DATA); }
   // 자리, 파일과 감마, 좌표를 값에 맞춘다. 바뀐 것만 고쳐서 알림이 되풀이되지 않게 한다
   void sync(TimeValue t) {
-    if (!pb || busy) return; busy = true; if (!bm) ReplaceReference(BR_BMP, NewDefaultBitmapTex()); if (!out) ReplaceReference(BR_OUT, GetNewDefaultTextureOutput());
+    if (!pb || busy || g_hold == 1) return; busy = true; if (!bm) ReplaceReference(BR_BMP, NewDefaultBitmapTex()); if (!out) ReplaceReference(BR_OUT, GetNewDefaultTextureOutput());
     int s = slotOf(this, 0); if (s != slot) { slot = s; thv = NEVER; }
     wstr f = bmpFile(pb, t); bool L = lin(); if (bm && (f != hasFile || (int)L != hasLin)) { hasFile = f; hasLin = L; wstr full = findFile(f); if (full.empty()) full = f;
-      BitmapInfo bi(full.c_str()); if (L) { bi.SetCustomFlag(BMM_CUSTOM_GAMMA); bi.SetCustomGamma(1.f); dataSpace(bi); } bm->SetMapName(full.c_str()); if (!full.empty()) { bm->SetBitmapInfo(bi); bm->ReloadBitmapAndUpdate(); }
+      BitmapInfo bi(full.c_str()); if (L) { bi.SetCustomFlag(BMM_CUSTOM_GAMMA); bi.SetCustomGamma(1.f); dataSpace(bi); } { DisableRefMsgs(); if (full.empty()) bm->SetMapName(L""); else bm->SetBitmapInfo(bi); EnableRefMsgs(); }   /* 알림을 켜 두면 경로와 감마를 넣을 때마다 그림을 통째로 읽는다. 끄고 넣은 뒤 한 번만 읽는다 */
+      if (!g_hold) { bm->ReloadBitmapAndUpdate(); bm->NotifyDependents(FOREVER, PART_ALL, REFMSG_CHANGE); }   /* 장면 파일을 불러올 때는 처음 쓰일 때 읽는다 */
       wstr n = PathFindFileNameW(full.c_str()); if (!n.empty() && (!GetName().length() || wcsncmp(GetName().data(), L"Map #", 5) == 0)) SetName(n.substr(0, n.rfind(L'.')).c_str()); }
     if (StdUVGen* g = bm ? bm->GetUVGen() : nullptr) { auto F = [&](int i) { return pb->GetFloat(i, t); }; auto nb = [](float a, float b) { return fabsf(a - b) > 1e-6f; };
       if (nb(g->GetUScl(t), F(SB_tileU))) g->SetUScl(F(SB_tileU), t); if (nb(g->GetVScl(t), F(SB_tileV))) g->SetVScl(F(SB_tileV), t); if (nb(g->GetUOffs(t), F(SB_offsetU))) g->SetUOffs(F(SB_offsetU), t); if (nb(g->GetVOffs(t), F(SB_offsetV))) g->SetVOffs(F(SB_offsetV), t);

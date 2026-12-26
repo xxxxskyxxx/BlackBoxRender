@@ -96,6 +96,22 @@ HD float noise3(v3 p) {
   float b = mix(mix(n3hash(x, y, z + 1), n3hash(x + 1, y, z + 1), fx), mix(n3hash(x, y + 1, z + 1), n3hash(x + 1, y + 1, z + 1), fx), fy);
   return mix(a, b, fz);
 }
+#include "noise_table.h"
+// 3ds Max의 Noise 맵과 같은 무늬(4차원 기울기 노이즈, 넷째 축은 Phase). 표는 noise_table.h
+HD float mxNoise4(v3 p, float w) {
+  float q[4], g[4]; q[0] = p.x; q[1] = p.y; q[2] = p.z; q[3] = w; int c[4]; for (int i = 0; i < 4; i++) { float f = floorf(q[i]); c[i] = (int)f; q[i] -= f; g[i] = q[i] * q[i] * (3 - 2 * q[i]); }
+  float s = 0; for (int x = 0; x < 2; x++) { int a = kMxPerm[(c[0] + x) & 511]; float wx = x ? g[0] : 1 - g[0], dx = q[0] - x;
+    for (int y = 0; y < 2; y++) { int b = kMxPerm[(a + c[1] + y) & 511]; float wy = wx * (y ? g[1] : 1 - g[1]), dy = q[1] - y;
+      for (int z = 0; z < 2; z++) { int d = kMxPerm[(b + c[2] + z) & 511] + c[3]; float wz = wy * (z ? g[2] : 1 - g[2]), dz = q[2] - z; const float *u = kMxGrad[d & 511], *v = kMxGrad[(d + 1) & 511];
+        s += wz * ((1 - g[3]) * (dx * u[0] + dy * u[1] + dz * u[2] + q[3] * u[3]) + g[3] * (dx * v[0] + dy * v[1] + dz * v[2] + (q[3] - 1) * v[3])); } } }
+  return s;
+}
+// mode 1 보통, 2 프랙털, 3 난류. m: levels, low, high, phase, 좌표(0 물체, 1 월드, 2 UV). 좌표를 바꾸는 행렬은 texA가 가리키는 노드에 있다
+SG_NOINLINE float mxNoise(const SgTexNode& t, const SgTexNode& q, v3 a, v3 shift) {
+  v3 p = V(q.m[0] * a.x + q.m[1] * a.y + q.m[2] * a.z + q.add[0], q.m[3] * a.x + q.m[4] * a.y + q.m[5] * a.z + q.add[1], q.mul[0] * a.x + q.mul[1] * a.y + q.mul[2] * a.z + q.add[2]) + shift; float r = 0;
+  if (t.mode == 1) r = .5f * (1 + mxNoise4(p, t.m[3])); else { float f = 1, l = t.m[0]; for (int i = 0; i < 12 && l > 0; i++) { float k = mxNoise4(p * f, t.m[3]) / f; if (t.mode == 3) k = fabsf(k); r += l >= 1 ? k : l * k; l -= 1; f *= 2; } if (t.mode == 2) r = .5f * (r + 1); }
+  if (t.m[1] < t.m[2]) r = (r - t.m[1]) / (t.m[2] - t.m[1]); return sat(r);
+}
 HD bool wrapUV(int f, float& u, float& v) {
   if (((f & SGTF_CLAMP_U) && (u < 0 || u > 1)) || ((f & SGTF_CLAMP_V) && (v < 0 || v > 1))) return false;
   if (f & SGTF_MIRROR_U) { float k = u - 2 * floorf(u * .5f); u = k > 1 ? 2 - k : k; }
@@ -156,6 +172,9 @@ HD float4 texLeaf(const KScene& S, int id, const TexCtx& c) {
       float4 a, b, d; a.x = a.y = a.z = a.w = 0; b = d = a; if (w.x > .001f) a = imgNode(S, t, c.N.x >= 0 ? p.y : -p.y, p.z, c); if (w.y > .001f) b = imgNode(S, t, c.N.y >= 0 ? -p.x : p.x, p.z, c); if (w.z > .001f) d = imgNode(S, t, p.x, p.y, c);
       r.x = a.x * w.x + b.x * w.y + d.x * w.z; r.y = a.y * w.x + b.y * w.y + d.y * w.z; r.z = a.z * w.x + b.z * w.y + d.z * w.z; r.w = a.w * w.x + b.w * w.y + d.w * w.z;
     } else { float2 uv = (t.flags & SGTF_UV1) ? c.uv1 : c.uv0; r = imgNode(S, t, uv.x, uv.y, c); }
+  } else if (t.type == SGT_NOISE && t.mode > 0) {
+    v3 sh = V(0); if (ft(S, FT_UVR) && t.texM >= 0) { const SgTexNode& R = S.texs[t.texM]; if (R.mode != SGR_TILE) { uint32_t h = rndKey(R.mode, R.scale, c, 0, 0); sh = V(rnd01(h, 1), rnd01(h, 2), rnd01(h, 3)) * 200.f; } }
+    int k = (int)t.m[4]; float2 uv = (t.flags & SGTF_UV1) ? c.uv1 : c.uv0; float f = mxNoise(t, S.texs[t.texA], k == 0 ? c.P : k == 1 ? c.Pw : V(uv.x, uv.y, 0), sh); v3 q = mix(V(t.colA), V(t.colB), f); r.x = q.x; r.y = q.y; r.z = q.z; r.w = 1;
   } else if (t.type == SGT_NOISE) {
     v3 p = c.P * (1.f / fmax2(t.scale, 1e-6f)); if (ft(S, FT_UVR) && t.texM >= 0) { const SgTexNode& R = S.texs[t.texM]; if (R.mode != SGR_TILE) { uint32_t h = rndKey(R.mode, R.scale, c, 0, 0); p += V(rnd01(h, 1), rnd01(h, 2), rnd01(h, 3)) * 200.f; } } float f = 0, a = .5f; for (int i = 0; i < 4; i++) { f += a * noise3(p); p = p * 2.03f; a *= .5f; }
     f = sat((f / .9375f - .5f) * t.power + .5f); v3 q = mix(V(t.colA), V(t.colB), f); r.x = q.x; r.y = q.y; r.z = q.z; r.w = 1;
@@ -261,6 +280,8 @@ HD int resolveMat(const KScene& S, int m, const TexCtx& c, float r, int ray = 0)
   }
   return m;
 }
+// 월드 방향을 물체 공간으로(행렬의 역). 돌리거나 키운 물체에서도 범프의 방향이 맞는다
+HD v3 toObj(const float* m, v3 d) { v3 a = V(m[0], m[4], m[8]), b = V(m[1], m[5], m[9]), c = V(m[2], m[6], m[10]), bc = cross(b, c); float t = dot(a, bc); if (fabsf(t) < 1e-20f) return d; return V(dot(bc, d), dot(cross(c, a), d), dot(cross(a, b), d)) * (1 / t); }
 HD void surfAt(const KScene& S, const Hit& h, const Geo& g, int mat, v3 wo, float minRough, Surf& s) {
   const SgMaterial& M = S.mats[mat]; const TexCtx& c = g.tc; s.mat = mat; s.inst = h.inst; s.group = M.group;
   s.P = g.P; s.Ps = g.Ps; s.eps = g.eps; s.entering = g.front; s.thin = (M.flags & SGMF_THIN) != 0; float f = g.front ? 1.f : -1.f; s.ng = g.ng * f; s.N = g.ns * f; if (!g.front) s.Ps = g.P;
@@ -272,9 +293,9 @@ HD void surfAt(const KScene& S, const Hit& h, const Geo& g, int mat, v3 wo, floa
   if (M.bumpTex >= 0 && M.bumpAmt != 0) {          // 높이 차분. 텍스처 좌표 간격은 이미지 크기에 맞춘다
     const SgTexNode* tn = &S.texs[M.bumpTex]; for (int i = 0; i < 12 && !isLeafTex(tn->type) && tn->texA >= 0; i++) tn = &S.texs[tn->texA]; if (tn->type == SGT_MULTI || (tn->type == SGT_CONST && tn->texA >= 0)) tn = &S.texs[tn->texA];
     float du = 1.f / 1024, rs = 1; if (tn->type == SGT_IMAGE && tn->image >= 0) { rs = fmax2(fabsf(tn->m[0]) + fabsf(tn->m[1]), 1e-4f); du = 1.f / (S.imgs[tn->image].w * rs); }
-    float lu = length(g.dpdu); float e = lu > 0 ? lu * du : 1e-3f / S.unitMeters * .1f; if (tn->type == SGT_NOISE) e = tn->scale * .05f;
+    float lu = length(g.dpdu); float e = lu > 0 ? lu * du : 1e-3f / S.unitMeters * .1f; if (tn->type == SGT_NOISE) { if (tn->mode > 0 && tn->m[4] > 1.5f) { du = tn->scale * .05f; if (lu > 0) e = lu * du; } else e = tn->scale * .05f; }
     TexCtx a = c, b = c; v3 bt = norm(cross(g.ns, s.T));
-    a.uv0.x += du; a.uv1.x += du; b.uv0.y += du; b.uv1.y += du; a.P += s.T * e; b.P += bt * e;
+    a.uv0.x += du; a.uv1.x += du; b.uv0.y += du; b.uv1.y += du; a.P += toObj(g.I->xform, s.T) * e; b.P += toObj(g.I->xform, bt) * e; a.Pw += s.T * e; b.Pw += bt * e;
     float h0 = lum(texEval(S, M.bumpTex, c)), hx = lum(texEval(S, M.bumpTex, a)), hy = lum(texEval(S, M.bumpTex, b));
     float k = M.bumpAmt * (.001f / S.unitMeters) / e;   // bumpAmt 1 = 높이 1mm
     if (M.flags & SGMF_BUMP_REL) k = M.bumpAmt / (tn->type == SGT_IMAGE ? tn->flags & SGTF_TRIPLANAR ? e * rs / fmax2(tn->scale, 1e-6f) : du * rs : .05f);   // 높이가 텍스처 한 장의 크기에 비례한다(V-Ray, 3ds Max 방식)

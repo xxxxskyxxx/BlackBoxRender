@@ -37,4 +37,4 @@ struct BmpFix {
 inline wstr bmpFile(IParamBlock2* pb, TimeValue t) { if (!pb) return L""; const MCHAR* s = pb->GetAssetUser(SB_file, t).GetFileName().data(); return s ? s : L""; }
 // 무작위 기준 목록(Off, 물체, 덩어리, 폴리곤, 재질 번호, 반복 칸) → 엔진 번호. 끄면 -1
 inline int bmpVaryBy(int i) { static const int m[6] = {-1, SGR_OBJECT, SGR_ELEMENT, SGR_POLY, SGR_MTLID, SGR_TILE}; return i >= 0 && i < 6 ? m[i] : -1; }
-void bmpSync(Texmap* m, TimeValue t); // bmpmap.cpp: 안쪽 비트맵의 좌표를 값에 맞춘다
+void bmpSync(Texmap* m, TimeValue t); void bmpHold(int k); // bmpmap.cpp: 안쪽 비트맵의 좌표를 값에 맞춘다

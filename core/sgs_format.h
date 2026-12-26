@@ -34,7 +34,7 @@ struct SgTexNode {
   float   mul[3], add[3];
   int32_t texA, texB, texM, mode;        // FALLOFF: mode 0 = 정면/측면, 1 = 프레넬
   float   colA[3], colB[3];
-  float   amount, ior, scale, power;     // scale = 노이즈/트라이플래너 크기(장면 단위)
+  float   amount, ior, scale, power;      // scale = 노이즈/트라이플래너 크기(장면 단위). NOISE: mode 0 예전 무늬, 1~3 3ds Max와 같은 무늬(값은 m, 좌표 행렬은 texA의 CONST 노드)
 };
 struct SgParam { float v[3]; int32_t tex; float amt; };
 

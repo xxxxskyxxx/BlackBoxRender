@@ -7,6 +7,10 @@ macroScript BlackBox_ConvertScene category:"BLACK BOX RENDER" buttonText:"Conver
 ( on execute do ( BlackBoxRender.convertScene false true ) )
 macroScript BlackBox_ConvertSelected category:"BLACK BOX RENDER" buttonText:"Convert Selected Objects" tooltip:"Convert only the selected objects, lights and cameras to BLACK BOX RENDER"
 ( on execute do ( BlackBoxRender.convertScene true true ) )
+macroScript BlackBox_SaveScene category:"BLACK BOX RENDER" buttonText:"Save BLACK BOX Scene" tooltip:"Save the objects, materials, lights, cameras, render settings and every image file of this scene into one .bbscene file"
+( on execute do ( BlackBoxRender.saveScene "" true ) )
+macroScript BlackBox_OpenScene category:"BLACK BOX RENDER" buttonText:"Open BLACK BOX Scene" tooltip:"Open a .bbscene file. Its image files are taken out into a folder next to it"
+( on execute do ( BlackBoxRender.openScene "" true ) )
 macroScript BlackBox_ConvertMaterials category:"BLACK BOX RENDER" buttonText:"Convert Materials" tooltip:"Convert V-Ray and Corona materials to BlackBoxMtl"
 ( on execute do ( if BlackBoxRender.ask "Converts all V-Ray, Corona and 3ds Max materials in the scene to BlackBoxMtl.\nThe scene also renders without converting. You can undo this with Ctrl+Z." do ( local n = BlackBoxRender.convertMaterials false; BlackBoxRender.say ("Materials: " + n as string + " converted") ) ) )
 macroScript BlackBox_ConvertLights category:"BLACK BOX RENDER" buttonText:"Convert Lights" tooltip:"Convert V-Ray and Corona lights to BLACK BOX RENDER lights"

@@ -24,12 +24,13 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <a href="#s15">렌더 설정 (Render Setup, F10)</a>
 <a href="#s16">렌더 창</a>
 <a href="#s17">AI 렌더</a>
-<a href="#s18">메뉴에 넣을 수 있는 명령</a>
-<a href="#s19">아직 지원하지 않는 것</a>
-<a href="#s20">3ds Max 버전</a>
-<a href="#s21">설치와 업데이트</a>
-<a href="#s22">제거하기</a>
-<a href="#s23">만든 사람</a></nav>
+<a href="#s18">BLACK BOX 장면 파일 (.bbscene)</a>
+<a href="#s19">메뉴에 넣을 수 있는 명령</a>
+<a href="#s20">아직 지원하지 않는 것</a>
+<a href="#s21">3ds Max 버전</a>
+<a href="#s22">설치와 업데이트</a>
+<a href="#s23">제거하기</a>
+<a href="#s24">만든 사람</a></nav>
 <p>BLACK BOX RENDER는 3ds Max 2023~2027용 GI 렌더러입니다. NVIDIA RTX 그래픽카드(드라이버 555 이상)로 렌더하고, 쓸 수 있는 카드가 없으면 CPU로 렌더합니다. 이 도움말은 화면의 한글 이름 옆 괄호에 영어 이름을 함께 적었습니다. MAXScript에서는 영어 이름을 씁니다.</p>
 <h2 id="s1">처음 렌더하기</h2>
 <figure><a href="guide_img/w_main_ko.jpg"><img src="guide_img/w_main_ko.jpg" alt="" loading="lazy"></a><figcaption>렌더 창. 위쪽에는 렌더 단추와 보기 고르기, 가운데에는 이미지, 오른쪽에는 보정·조명·채널·마스크·저장·설정 탭이 있습니다.</figcaption></figure>
@@ -114,6 +115,13 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <p><b>Image</b> 단추를 누르면 열리는 파일 선택 창에는 열기 단추 옆에 <b>북마크</b> 메뉴가 있습니다. 지금 폴더를 북마크에 추가하고, 북마크한 폴더로 바로 가고, 북마크에서 지울 수 있습니다. HDRI, IES, PBR 맵 파일을 고르는 창에도 같은 메뉴가 있고 북마크를 함께 씁니다. 색 보정(Color Correction)과 레벨(Levels)은 반복·회전(Tiling and Rotation) 위에 있습니다.</p>
 <p>곡선은 아래 Output 롤아웃에서 Enable Color Map을 켜고 조절합니다. 뷰포트에는 반복과 색 보정이 반영된 그림이 보이고, 거칠기나 범프 맵도 그 맵에서 뷰포트 보기 단추를 누르면 보입니다. 무작위 배치와 무작위 색은 렌더에서만 나타납니다.</p>
 <p><b>조명에 끌어다 놓기</b>: 재질 편집기의 BlackBoxBitmap을 BlackBoxLight의 Texture, 또는 BlackBoxSun과 Background 롤아웃의 HDRI Map 칸이나 Choose HDRI... 단추 위에 끌어다 놓고 Instance를 고릅니다. 조명과 재질 편집기가 같은 맵을 쓰므로 노출이나 회전을 바꾸면 조명에도 바로 반영됩니다. HDRI Map에 맵이 있으면 HDRI 파일 대신 그 맵을 씁니다.</p>
+<h3>BlackBoxNoise</h3>
+<p>3ds Max의 Noise 맵과 같은 무늬를 만드는 맵입니다. 렌더할 때 표면의 점마다 계산하므로 UV가 없어도 되고, 가까이서 봐도 흐려지지 않습니다.</p>
+<table><tr><td>종류 (Type)</td><td>Regular(보통), Fractal(프랙털), Turbulence(난류)</td></tr><tr><td>Size</td><td>무늬의 크기(장면 단위)</td></tr><tr><td>레벨 (Levels)</td><td>프랙털과 난류에서 겹치는 세밀함의 단계</td></tr><tr><td>위상 (Phase)</td><td>무늬를 다른 모양으로 바꾸는 값</td></tr><tr><td>낮음 / 높음 (Low / High)</td><td>두 색이 갈리는 범위. 좁힐수록 경계가 또렷해집니다.</td></tr><tr><td>색 1 / 색 2 (Color 1 / Color 2)</td><td>두 색. 칸에 맵을 넣으면 색 대신 맵을 씁니다.</td></tr><tr><td>좌표 기준 (Measured In)</td><td>무늬를 물체, 월드, UV 가운데 무엇에 맞출지 정합니다. World는 여러 물체에 무늬가 이어집니다.</td></tr></table>
+<h3>BlackBoxGradient</h3>
+<p>색 16개까지로 그라디언트를 만드는 맵입니다. 3ds Max의 Gradient, Gradient Ramp와 같은 그림이 나옵니다.</p>
+<table><tr><td>모양 (Shape)</td><td>왼쪽에서 오른쪽, 아래에서 위, 원형, 상자, 대각선, 모서리, 양쪽 접기, 나선, 부채꼴, 격자. Another map은 다른 맵의 밝기를 색으로 바꿉니다.</td></tr><tr><td>섞임 (Blend)</td><td>색 사이를 고르게(Linear), 부드럽게(Smooth), 끊어서(Hard steps) 잇습니다.</td></tr><tr><td>Color 1~16</td><td>체크한 색만 씁니다. 숫자는 위치(%)입니다. 9번부터는 More Gradient Colors에 있습니다.</td></tr><tr><td>뒤집기 / 고르게 놓기 (Reverse / Space Evenly)</td><td>색 순서를 뒤집거나 간격을 고르게 놓습니다.</td></tr><tr><td>그라디언트 노이즈 (Gradient Noise)</td><td>경계를 불규칙하게 흩뜨립니다. Amount가 0이면 쓰지 않습니다.</td></tr></table>
+<p>장면을 변환하거나 .bbscene으로 저장하면 3ds Max의 Noise, Gradient, Gradient Ramp가 이 두 맵으로 바뀝니다. 똑같이 옮길 수 없는 것(Gradient나 Gradient Ramp의 색 자리에 맵을 넣은 것, Lighting·Normal 종류, 출력 곡선을 쓴 것)은 원래 맵으로 남습니다.</p>
 <h3>BlackBoxMultiTex</h3>
 <figure><a href="guide_img/p_multitex_ko.png"><img src="guide_img/p_multitex_ko.png" alt="" loading="lazy"></a><figcaption>BlackBoxMultiTex의 설정.</figcaption></figure>
 <p>그림이나 색을 10개까지 넣고 물체·덩어리·타일마다 하나씩 골라 씁니다. 마루판, 벽돌, 책에 알맞습니다.</p>
@@ -279,21 +287,26 @@ nav{columns:2;margin-bottom:24px}nav a{display:block;color:#2f6f1f}@media(max-wi
 <ol><li><b>AI 계정 (AI Accounts)</b>에서 Google API 키를 넣거나 Higgsfield에 로그인합니다(웹 브라우저가 열립니다). 키와 로그인 정보는 이 컴퓨터에 암호로 바꿔 저장합니다.</li><li>시간대·날씨·느낌 그림을 고르거나, 바꾸고 싶은 점을 글로 적거나, 참고 이미지를 넣습니다.</li><li>AI 노드에서 서비스와 모델을 고르고 <b>이미지 만들기 (Create Image)</b>를 누릅니다. Higgsfield는 단추에 예상 크레딧이 먼저 보입니다.</li><li><b>최종 결과 (Final Result)</b>에서 원본과 비교하고, 고칠 곳만 표시하거나 칠해서 다시 만들고, PSD로 저장합니다.</li></ol>
 <table><tr><td>+ 노드 (+ Node)</td><td>노드를 더합니다. 노드 옆의 점을 끌어 선을 잇고, 들어오는 선을 끌면 떼어집니다.</td></tr><tr><td>영상 (Video)</td><td>이미지를 짧은 영상으로 만듭니다.</td></tr><tr><td>맞춤 (Fit)</td><td>모든 노드가 보이게</td></tr><tr><td>처음 배치로 (Reset Nodes)</td><td>노드를 처음 배치로 되돌립니다.</td></tr></table>
 <p>만들기 단추를 누르면 원본, 참고 이미지, 지시문이 고른 서비스로 전송되고 비용은 사용자 계정에 청구됩니다. 이미 시작한 작업은 취소해도 크레딧이 쓰일 수 있습니다.</p>
-<h2 id="s18">메뉴에 넣을 수 있는 명령</h2>
+<h2 id="s18">BLACK BOX 장면 파일 (.bbscene)</h2>
+<p>BLACK BOX RENDER로 세팅한 장면을 그림까지 함께 든 <b>.bbscene</b> 파일 하나로 저장할 수 있습니다. 다른 컴퓨터에서 열거나 텍스처 폴더가 옮겨진 뒤에 열어도 그림이 빠지지 않습니다.</p>
+<ol><li>뷰포트의 빈 곳을 오른쪽 클릭하고 <b>BLACK BOX RENDER</b> &gt; <b>BLACK BOX 장면 저장...</b>을 고릅니다.</li><li>다시 불러올 때는 <b>BLACK BOX 장면 열기...</b>를 고릅니다. 지금 장면이 비어 있지 않으면 새 장면을 먼저 시작할지, 지금 장면에 추가할지 묻습니다.</li><li>그림은 파일 옆에 파일 이름 뒤에 <b>_files</b>가 붙은 폴더로 꺼내지고, 모든 맵이 그 폴더를 가리킵니다. 파일과 이 폴더를 함께 두세요. 폴더가 없어져도 파일을 다시 열면 새로 만들어집니다.</li></ol>
+<table><tr><td>저장되는 것</td><td>물체와 그 위치·레이어·보이기 설정·물체 ID, 재질과 맵, BLACK BOX 조명·해·카메라·클립·데칼·스캐터·프록시, 환경, 지금 보는 카메라나 뷰, 렌더 설정, 렌더 창에서 한 보정. 그림·HDRI·IES·프록시 파일은 파일 안에 들어갑니다.</td></tr><tr><td>수정자가 있는 물체</td><td>수정자를 적용한 결과 모양으로 저장되고 Editable Poly로 열립니다. 인스턴스는 인스턴스로 남습니다. 렌더 두께를 준 스플라인은 그 메시로 저장됩니다.</td></tr><tr><td>Displace 수정자</td><td>물체의 UV로 맵을 쓰는 Displace나 VRayDisplacementMod 수정자는 모양에 굽지 않습니다. 맵과 세기, 중심값을 그 물체 BlackBoxMtl의 Displacement로 옮겨서, 전처럼 렌더할 때 디테일이 만들어집니다. 같은 재질을 쓰는 다른 물체는 바뀌지 않습니다.</td></tr></table>
+<p>저장되지 않는 것: 두께 없는 스플라인(헬퍼가 됩니다), 애니메이션(지금 프레임이 저장됩니다), 수정자 목록, 맵의 출력 곡선. 그룹은 그룹으로 열립니다. 3ds Max의 Noise, Gradient, Gradient Ramp는 같은 그림이 나오는 BlackBoxNoise와 BlackBoxGradient로 저장됩니다. 똑같이 옮길 수 없는 것(색 자리에 맵을 넣은 그라디언트, Lighting·Normal 종류, 출력 곡선을 쓴 것)과 그 밖의 예전 방식 맵만 3ds Max 맵 데이터로 통째로 들어갑니다. 이런 파일을 메뉴에서 열면 그 데이터를 읽을지 묻습니다. 3ds Max 파일을 여는 것과 같은 방식으로 읽으므로 믿을 수 있는 곳에서 받은 파일일 때만 예를 고르세요. 아니요를 고르거나 스크립트로 열면 그 맵은 기본 설정으로 열립니다. 파일 안에 적힌 네트워크 경로는 따라가지 않습니다. 똑같이 저장하지 못한 것은 결과 창에 나옵니다. 스크립트에서는 <b>BlackBoxRender.saveScene "파일" false</b>, <b>BlackBoxRender.openScene "파일" false</b>를 씁니다. 저장해도 .max 장면은 바뀌지 않습니다.</p>
+<h2 id="s19">메뉴에 넣을 수 있는 명령</h2>
 <p>Customize &gt; Customize User Interface에서 분류 <b>BLACK BOX RENDER</b>를 고르고 메뉴, 툴바, 단축키로 끌어다 놓습니다.</p>
-<table><tr><td>Use BLACK BOX RENDER</td><td>렌더러를 BLACK BOX RENDER로 바꾸기</td></tr><tr><td>BLACK BOX RENDER Render Window</td><td>렌더 창 열기</td></tr><tr><td>Convert V-Ray / Corona Scene, Convert Selected Objects</td><td>장면 전체 또는 선택된 물체의 재질, 조명, 카메라를 한 번에 바꾸기</td></tr><tr><td>Convert Materials / Convert Lights</td><td>V-Ray·Corona 재질과 조명 바꾸기</td></tr><tr><td>Convert V-Ray Proxies</td><td>V-Ray 프록시를 BlackBoxProxy로 바꾸기</td></tr><tr><td>Objects to Light</td><td>선택된 물체를 조명으로</td></tr><tr><td>Objects to Clip</td><td>선택된 물체를 자르는 모양(BlackBoxClip)으로</td></tr><tr><td>Aim Lights at Object</td><td>선택된 조명을 모두 누른 물체에 맞추기</td></tr><tr><td>PBR Material from Files</td><td>PBR 그림 묶음으로 재질을 만들어 선택된 물체에 넣기. UV가 없으면 Triplanar로 넣습니다.</td></tr><tr><td>추가 / Remove Dirt (Add / Remove Dirt)</td><td>선택된 물체의 BlackBoxMtl에 때 넣기·빼기</td></tr><tr><td>추가 / Remove Edge Wear (Add / Remove Edge Wear)</td><td>닳은 모서리 넣기·빼기</td></tr><tr><td>BlackBoxCamera from View</td><td>지금 뷰와 똑같이 보이는 BlackBoxCamera 만들기</td></tr><tr><td>Scatter on Surface</td><td>뿌릴 물체를 선택하고 실행한 뒤 덮을 면을 누르기</td></tr><tr><td>Randomize per Object On/Off</td><td>복사한 물체들이 똑같아 보이지 않게 맵을 조금씩 다르게</td></tr></table>
-<h2 id="s19">아직 지원하지 않는 것</h2>
+<table><tr><td>Use BLACK BOX RENDER</td><td>렌더러를 BLACK BOX RENDER로 바꾸기</td></tr><tr><td>BLACK BOX RENDER Render Window</td><td>렌더 창 열기</td></tr><tr><td>Convert V-Ray / Corona Scene, Convert Selected Objects</td><td>장면 전체 또는 선택된 물체의 재질, 조명, 카메라를 한 번에 바꾸기</td></tr><tr><td>Convert Materials / Convert Lights</td><td>V-Ray·Corona 재질과 조명 바꾸기</td></tr><tr><td>Convert V-Ray Proxies</td><td>V-Ray 프록시를 BlackBoxProxy로 바꾸기</td></tr><tr><td>저장 / BLACK BOX 장면 열기 (Save / Open BLACK BOX Scene)</td><td>장면을 그림까지 든 .bbscene 파일 하나로 저장하고 다시 열기</td></tr><tr><td>Objects to Light</td><td>선택된 물체를 조명으로</td></tr><tr><td>Objects to Clip</td><td>선택된 물체를 자르는 모양(BlackBoxClip)으로</td></tr><tr><td>Aim Lights at Object</td><td>선택된 조명을 모두 누른 물체에 맞추기</td></tr><tr><td>PBR Material from Files</td><td>PBR 그림 묶음으로 재질을 만들어 선택된 물체에 넣기. UV가 없으면 Triplanar로 넣습니다.</td></tr><tr><td>추가 / Remove Dirt (Add / Remove Dirt)</td><td>선택된 물체의 BlackBoxMtl에 때 넣기·빼기</td></tr><tr><td>추가 / Remove Edge Wear (Add / Remove Edge Wear)</td><td>닳은 모서리 넣기·빼기</td></tr><tr><td>BlackBoxCamera from View</td><td>지금 뷰와 똑같이 보이는 BlackBoxCamera 만들기</td></tr><tr><td>Scatter on Surface</td><td>뿌릴 물체를 선택하고 실행한 뒤 덮을 면을 누르기</td></tr><tr><td>Randomize per Object On/Off</td><td>복사한 물체들이 똑같아 보이지 않게 맵을 조금씩 다르게</td></tr></table>
+<h2 id="s20">아직 지원하지 않는 것</h2>
 <p>모션 블러, 볼륨 안개, V-Ray·Corona 재질의 변위(범프로 대신함), 일부 스캐터 플러그인. 읽지 못한 항목은 렌더 창의 Log에 나옵니다.</p>
-<h2 id="s20">3ds Max 버전</h2>
+<h2 id="s21">3ds Max 버전</h2>
 <p>설치 프로그램이 컴퓨터에 있는 3ds Max 2023~2027을 모두 찾아 한 번에 설치합니다. 나중에 이 가운데 다른 버전을 더 설치해도 BLACK BOX RENDER가 바로 나타납니다.</p>
 <p>3ds Max 2025부터는 색상 관리 기본값(OCIO)이 프레임 창과 저장 파일에 서로 다른 색 변환을 씁니다. 렌더가 저장한 파일과 BLACK BOX RENDER 창에서 저장한 파일은 BLACK BOX RENDER 창과 같습니다. Save File을 켠 렌더에서는 3ds Max 프레임 창이 다르게 보일 수 있으니 색은 BLACK BOX RENDER 창에서 확인하세요.</p>
-<h2 id="s21">설치와 업데이트</h2>
+<h2 id="s22">설치와 업데이트</h2>
 <p>3ds Max를 닫고 <code>BlackBoxRender_Setup.exe</code>를 실행합니다. 설치 창은 한글로 열리고, 창 가운데의 <b>English</b> 단추를 누르면 영어로 바뀝니다. 예전 버전 위에 설치해도 설정과 프리셋은 그대로 남습니다.</p>
 <p>새 버전이 나오면 렌더 창 맨 위에 안내 줄이 나타납니다. <b>지금 업데이트 (Update Now)</b>를 누르면 새 설치 파일을 받아 릴리스에 올라온 파일과 같은지 확인한 뒤 바로 엽니다. 작업을 저장하고 3ds Max와 렌더 창을 닫은 다음 설치를 누르세요. <b>바뀐 점 보기 (What's New)</b>는 바뀐 점을 적은 쪽을 열고, <b>나중에 (Later)</b>는 창을 다음에 열 때까지 안내 줄을 숨깁니다.</p>
 <p>설정 탭의 <b>업데이트 (Updates)</b> 칸에서 설치된 버전을 보고, <b>지금 새 버전 확인 (Check for Updates Now)</b>로 바로 확인하거나 자동 확인을 끌 수 있습니다. 확인할 때는 내려받는 곳에 최신 버전 번호만 물어보며, 사용자나 장면에 관한 것은 보내지 않습니다.</p>
-<h2 id="s22">제거하기</h2>
+<h2 id="s23">제거하기</h2>
 <p>Windows의 설치된 앱 목록에서 BLACK BOX RENDER를 제거하거나, 설치 폴더의 <code>Uninstall.exe</code>를 실행합니다.</p>
-<h2 id="s23">만든 사람</h2>
+<h2 id="s24">만든 사람</h2>
 <ul><li>만든 사람: xxxsky</li><li>유튜브: <a href="https://youtube.com/joycg">youtube.com/joycg</a></li><li>커뮤니티: <a href="https://cafe.naver.com/xxxsky">cafe.naver.com/xxxsky</a></li></ul>
 <p>© 2026 xxxsky. All rights reserved.</p>
 <p>3ds Max는 Autodesk, Inc.의 상표입니다. BLACK BOX RENDER는 독립된 제품이며 Autodesk와 제휴하거나 Autodesk의 후원·보증을 받지 않습니다. V-Ray와 Corona는 각 소유자의 상표입니다.</p>

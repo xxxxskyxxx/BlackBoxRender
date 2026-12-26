@@ -382,6 +382,36 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 <b>조명에 끌어다 놓기</b>: 재질 편집기의 BlackBoxBitmap을 BlackBoxLight의 Texture, 또는 BlackBoxSun과 Background 롤아웃의 HDRI Map 칸이나 Choose HDRI... 단추 위에 끌어다 놓고 Instance를 고릅니다. 조명과 재질 편집기가 같은 맵을 쓰므로 노출이나 회전을 바꾸면 조명에도 바로 반영됩니다. HDRI Map에 맵이 있으면 HDRI 파일 대신 그 맵을 씁니다.
 
 
+### BlackBoxNoise
+
+3ds Max의 Noise 맵과 같은 무늬를 만드는 맵입니다. 렌더할 때 표면의 점마다 계산하므로 UV가 없어도 되고, 가까이서 봐도 흐려지지 않습니다.
+
+| 옵션 | 설명 |
+|---|---|
+| **종류 (Type)** | Regular(보통), Fractal(프랙털), Turbulence(난류) |
+| **Size** | 무늬의 크기(장면 단위) |
+| **레벨 (Levels)** | 프랙털과 난류에서 겹치는 세밀함의 단계 |
+| **위상 (Phase)** | 무늬를 다른 모양으로 바꾸는 값 |
+| **낮음 / 높음 (Low / High)** | 두 색이 갈리는 범위. 좁힐수록 경계가 또렷해집니다. |
+| **색 1 / 색 2 (Color 1 / Color 2)** | 두 색. 칸에 맵을 넣으면 색 대신 맵을 씁니다. |
+| **좌표 기준 (Measured In)** | 무늬를 물체, 월드, UV 가운데 무엇에 맞출지 정합니다. World는 여러 물체에 무늬가 이어집니다. |
+
+
+### BlackBoxGradient
+
+색 16개까지로 그라디언트를 만드는 맵입니다. 3ds Max의 Gradient, Gradient Ramp와 같은 그림이 나옵니다.
+
+| 옵션 | 설명 |
+|---|---|
+| **모양 (Shape)** | 왼쪽에서 오른쪽, 아래에서 위, 원형, 상자, 대각선, 모서리, 양쪽 접기, 나선, 부채꼴, 격자. Another map은 다른 맵의 밝기를 색으로 바꿉니다. |
+| **섞임 (Blend)** | 색 사이를 고르게(Linear), 부드럽게(Smooth), 끊어서(Hard steps) 잇습니다. |
+| **Color 1~16** | 체크한 색만 씁니다. 숫자는 위치(%)입니다. 9번부터는 More Gradient Colors에 있습니다. |
+| **뒤집기 / 고르게 놓기 (Reverse / Space Evenly)** | 색 순서를 뒤집거나 간격을 고르게 놓습니다. |
+| **그라디언트 노이즈 (Gradient Noise)** | 경계를 불규칙하게 흩뜨립니다. Amount가 0이면 쓰지 않습니다. |
+
+장면을 변환하거나 .bbscene으로 저장하면 3ds Max의 Noise, Gradient, Gradient Ramp가 이 두 맵으로 바뀝니다. 똑같이 옮길 수 없는 것(Gradient나 Gradient Ramp의 색 자리에 맵을 넣은 것, Lighting·Normal 종류, 출력 곡선을 쓴 것)은 원래 맵으로 남습니다.
+
+
 ### BlackBoxMultiTex
 
 ![](../installer/guide_img/p_multitex_ko.png)
@@ -1193,6 +1223,23 @@ CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Sh
 만들기 단추를 누르면 원본, 참고 이미지, 지시문이 고른 서비스로 전송되고 비용은 사용자 계정에 청구됩니다. 이미 시작한 작업은 취소해도 크레딧이 쓰일 수 있습니다.
 
 
+## BLACK BOX 장면 파일 (.bbscene)
+
+BLACK BOX RENDER로 세팅한 장면을 그림까지 함께 든 <b>.bbscene</b> 파일 하나로 저장할 수 있습니다. 다른 컴퓨터에서 열거나 텍스처 폴더가 옮겨진 뒤에 열어도 그림이 빠지지 않습니다.
+
+1. 뷰포트의 빈 곳을 오른쪽 클릭하고 <b>BLACK BOX RENDER</b> &gt; <b>BLACK BOX 장면 저장...</b>을 고릅니다.
+2. 다시 불러올 때는 <b>BLACK BOX 장면 열기...</b>를 고릅니다. 지금 장면이 비어 있지 않으면 새 장면을 먼저 시작할지, 지금 장면에 추가할지 묻습니다.
+3. 그림은 파일 옆에 파일 이름 뒤에 <b>_files</b>가 붙은 폴더로 꺼내지고, 모든 맵이 그 폴더를 가리킵니다. 파일과 이 폴더를 함께 두세요. 폴더가 없어져도 파일을 다시 열면 새로 만들어집니다.
+
+| 옵션 | 설명 |
+|---|---|
+| **저장되는 것** | 물체와 그 위치·레이어·보이기 설정·물체 ID, 재질과 맵, BLACK BOX 조명·해·카메라·클립·데칼·스캐터·프록시, 환경, 지금 보는 카메라나 뷰, 렌더 설정, 렌더 창에서 한 보정. 그림·HDRI·IES·프록시 파일은 파일 안에 들어갑니다. |
+| **수정자가 있는 물체** | 수정자를 적용한 결과 모양으로 저장되고 Editable Poly로 열립니다. 인스턴스는 인스턴스로 남습니다. 렌더 두께를 준 스플라인은 그 메시로 저장됩니다. |
+| **Displace 수정자** | 물체의 UV로 맵을 쓰는 Displace나 VRayDisplacementMod 수정자는 모양에 굽지 않습니다. 맵과 세기, 중심값을 그 물체 BlackBoxMtl의 Displacement로 옮겨서, 전처럼 렌더할 때 디테일이 만들어집니다. 같은 재질을 쓰는 다른 물체는 바뀌지 않습니다. |
+
+저장되지 않는 것: 두께 없는 스플라인(헬퍼가 됩니다), 애니메이션(지금 프레임이 저장됩니다), 수정자 목록, 맵의 출력 곡선. 그룹은 그룹으로 열립니다. 3ds Max의 Noise, Gradient, Gradient Ramp는 같은 그림이 나오는 BlackBoxNoise와 BlackBoxGradient로 저장됩니다. 똑같이 옮길 수 없는 것(색 자리에 맵을 넣은 그라디언트, Lighting·Normal 종류, 출력 곡선을 쓴 것)과 그 밖의 예전 방식 맵만 3ds Max 맵 데이터로 통째로 들어갑니다. 이런 파일을 메뉴에서 열면 그 데이터를 읽을지 묻습니다. 3ds Max 파일을 여는 것과 같은 방식으로 읽으므로 믿을 수 있는 곳에서 받은 파일일 때만 예를 고르세요. 아니요를 고르거나 스크립트로 열면 그 맵은 기본 설정으로 열립니다. 파일 안에 적힌 네트워크 경로는 따라가지 않습니다. 똑같이 저장하지 못한 것은 결과 창에 나옵니다. 스크립트에서는 <b>BlackBoxRender.saveScene "파일" false</b>, <b>BlackBoxRender.openScene "파일" false</b>를 씁니다. 저장해도 .max 장면은 바뀌지 않습니다.
+
+
 ## 메뉴에 넣을 수 있는 명령
 
 Customize &gt; Customize User Interface에서 분류 <b>BLACK BOX RENDER</b>를 고르고 메뉴, 툴바, 단축키로 끌어다 놓습니다.
@@ -1204,6 +1251,7 @@ Customize &gt; Customize User Interface에서 분류 <b>BLACK BOX RENDER</b>를 
 | **Convert V-Ray / Corona Scene, Convert Selected Objects** | 장면 전체 또는 선택된 물체의 재질, 조명, 카메라를 한 번에 바꾸기 |
 | **Convert Materials / Convert Lights** | V-Ray·Corona 재질과 조명 바꾸기 |
 | **Convert V-Ray Proxies** | V-Ray 프록시를 BlackBoxProxy로 바꾸기 |
+| **저장 / BLACK BOX 장면 열기 (Save / Open BLACK BOX Scene)** | 장면을 그림까지 든 .bbscene 파일 하나로 저장하고 다시 열기 |
 | **Objects to Light** | 선택된 물체를 조명으로 |
 | **Objects to Clip** | 선택된 물체를 자르는 모양(BlackBoxClip)으로 |
 | **Aim Lights at Object** | 선택된 조명을 모두 누른 물체에 맞추기 |
