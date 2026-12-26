@@ -1,6 +1,8 @@
 ﻿// 3ds Max 플러그인과 SkyGI.exe 사이의 규약. 이름 있는 파이프로 명령을, 공유메모리로 장면과 결과를 주고받는다.
 #pragma once
 #include <windows.h>
+#include <cmath>
+#include <cstring>
 #include "sgs_format.h"
 #define SGI_PIPE_FMT L"\\\\.\\pipe\\SkyGI_%lu"
 #define SGI_MAGIC 0x49474753u
@@ -21,3 +23,9 @@ struct IpcMsg { uint32_t type; int32_t spp; float progress, noise; double second
 // 결과 공유메모리: float4[w*h]. 보정까지 끝난 색을 선형으로 되돌린 값(3ds Max가 저장할 때 감마를 붙인다)
 static inline bool ipcRead(HANDLE h, void* p, DWORD n) { char* c = (char*)p; while (n) { DWORD g = 0; if (!ReadFile(h, c, n, &g, nullptr) || !g) return false; c += g; n -= g; } return true; }
 static inline bool ipcWrite(HANDLE h, const void* p, DWORD n) { const char* c = (const char*)p; while (n) { DWORD g = 0; if (!WriteFile(h, c, n, &g, nullptr) || !g) return false; c += g; n -= g; } return true; }
+// 장면 파일에서 온 보정값을 쓰기 전에 다듬는다: 숫자가 아닌 값은 0, 고르는 값은 화면에 있는 범위로, 글은 끝을 막는다
+inline void postClean(SgPost& q) {
+  auto fin = [](float* f, size_t n) { for (size_t k = 0; k < n; k++) if (!(fabsf(f[k]) <= 3.4e38f)) f[k] = 0; }; fin(&q.exposure, 19); fin(&q.vignette, 6); fin(q.lift, 14 + 32); fin(&q.dnAmount, 1); fin(q.curveX, 12); auto in = [](auto& v, auto a, auto b) { v = v < a ? a : v > b ? b : v; };
+  in(q.bloomSize, 0.f, 1.f); in(q.glareRays, 0, 16); in(q.toneMap, 0, 4); in(q.lutMode, 0, 1); in(q.dnMode, 0, 2); if (q.curveN < 2 || q.curveN > 6) q.curveN = 0; q.lut[sizeof q.lut - 1] = 0; }
+// 네트워크·장치 경로나 웹 주소인가
+inline bool postRemoteLut(const SgPost& q) { auto sl = [](char c) { return c == '\\' || c == '/'; }; const char* s = q.lut; while (*s == ' ' || *s == '"') s++; return (sl(s[0]) && sl(s[1])) || strstr(s, "://") != nullptr; }

@@ -30,8 +30,8 @@ bool Lut3::load(const std::string& p) {
 }
 static v3 lutAt(const Lut3& L, v3 c) {
   float q[3] = {c.x, c.y, c.z}; for (int i = 0; i < 3; i++) q[i] = sat((q[i] - L.lo[i]) / (L.hi[i] - L.lo[i]));
-  if (!L.d1.empty()) { int m = (int)(L.d1.size() / 3); for (int i = 0; i < 3; i++) { float x = q[i] * (m - 1); int k = std::min((int)x, m - 2); q[i] = mix(L.d1[k * 3 + i], L.d1[(k + 1) * 3 + i], x - k); } } if (L.d.empty()) return V(q);
-  int n = L.n; float x = sat(q[0]) * (n - 1), y = sat(q[1]) * (n - 1), z = sat(q[2]) * (n - 1); int X = std::min((int)x, n - 2), Y = std::min((int)y, n - 2), Z = std::min((int)z, n - 2); float fx = x - X, fy = y - Y, fz = z - Z;
+  if (!L.d1.empty()) { int m = (int)(L.d1.size() / 3); for (int i = 0; i < 3; i++) { float x = q[i] * (m - 1); int k = std::max(0, std::min((int)x, m - 2)); q[i] = mix(L.d1[k * 3 + i], L.d1[(k + 1) * 3 + i], x - k); } } if (L.d.empty()) return V(q);
+  int n = L.n; float x = sat(q[0]) * (n - 1), y = sat(q[1]) * (n - 1), z = sat(q[2]) * (n - 1); int X = std::max(0, std::min((int)x, n - 2)), Y = std::max(0, std::min((int)y, n - 2)), Z = std::max(0, std::min((int)z, n - 2)); float fx = x - X, fy = y - Y, fz = z - Z;
   auto g = [&](int i, int j, int k) { return V(&L.d[(size_t)((k * n + j) * n + i) * 3]); };
   return mix(mix(mix(g(X, Y, Z), g(X + 1, Y, Z), fx), mix(g(X, Y + 1, Z), g(X + 1, Y + 1, Z), fx), fy), mix(mix(g(X, Y, Z + 1), g(X + 1, Y, Z + 1), fx), mix(g(X, Y + 1, Z + 1), g(X + 1, Y + 1, Z + 1), fx), fy), fz);
 }
@@ -165,7 +165,7 @@ void postProcess(const Image3& in, const SgPost& P, float camE, const Lut3* lut,
         if (P.filmicLo > 0) { float t = sat(v); v = mix(v, t * t * (3 - 2 * t), P.filmicLo * (1 - t)); }
         if (P.filmicHi > 0) { float t = sat(v); v = mix(v, 1 - powf(1 - t, 1.5f), P.filmicHi * t * .6f); }
         v = (v - P.blacks * .25f) / fmax2(1 - P.blacks * .25f - P.whites * .25f, .05f);
-        if (cv) { float t = sat(v) * 256; int k = std::min((int)t, 255); v = mix(cl[k], cl[k + 1], t - k); }
+        if (cv) { float t = sat(v) * 256; int k = std::max(0, std::min((int)t, 255)); v = mix(cl[k], cl[k + 1], t - k); }
         E[i] = v;
       }
       if (lut && lut->n && P.lutMode != 1 && P.lutAmount > 0) { v3 e = V(E), l = mix(e, lutAt(*lut, e), P.lutAmount); E[0] = l.x; E[1] = l.y; E[2] = l.z; }

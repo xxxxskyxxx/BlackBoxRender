@@ -242,8 +242,7 @@ struct Loader {
     if (const J* p = v.get("path")) return localOnly(*p); return L""; }
   void cleanPost(std::vector<BYTE>& b) { /* 렌더 창 보정값은 덩어리째 들어온다. LUT 경로도 다른 경로와 같이 검사하고, 숫자는 화면에서 고를 수 있는 범위로 맞춘다 */
     if (b.size() != sizeof(SgPost)) { b.clear(); return; } SgPost q; memcpy(&q, b.data(), sizeof q); const size_t c = sizeof q.lut; q.lut[c - 1] = 0; J l; l.t = J::STR; l.s = q.lut; const bool had = q.lut[0] != 0; if (had && localOnly(l).empty()) memset(q.lut, 0, c);
-    auto fin = [](float* f, size_t n) { for (size_t k = 0; k < n; k++) if (!std::isfinite(f[k])) f[k] = 0; }; fin(&q.exposure, 19); fin(&q.vignette, 6); fin(q.lift, 14 + 32); fin(&q.dnAmount, 1); fin(q.curveX, 12);
-    q.bloomSize = std::clamp(q.bloomSize, 0.f, 1.f); q.glareRays = std::clamp(q.glareRays, 0, 16); q.toneMap = std::clamp(q.toneMap, 0, 4); q.lutMode = std::clamp(q.lutMode, 0, 1); q.dnMode = std::clamp(q.dnMode, 0, 2); if (q.curveN < 2 || q.curveN > 6) q.curveN = 0; memcpy(b.data(), &q, sizeof q); }
+    postClean(q); memcpy(b.data(), &q, sizeof q); }
   static int refOf(const J& v, const char* k = "ref") { const J* r = v.get(k); return r ? (int)r->n : 0; }
   void setOne(IParamBlock2* pb, ParamID id, int type, const J& v, int i) {
     auto fa = [&](int k) { return v.t == J::ARR && (int)v.a.size() > k ? (float)v.a[k].n : 0.f; };
