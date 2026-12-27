@@ -27,5 +27,5 @@ static inline bool ipcWrite(HANDLE h, const void* p, DWORD n) { const char* c = 
 inline void postClean(SgPost& q) {
   auto fin = [](float* f, size_t n) { for (size_t k = 0; k < n; k++) if (!(fabsf(f[k]) <= 3.4e38f)) f[k] = 0; }; fin(&q.exposure, 19); fin(&q.vignette, 6); fin(q.lift, 14 + 32); fin(&q.dnAmount, 1); fin(q.curveX, 12); auto in = [](auto& v, auto a, auto b) { v = v < a ? a : v > b ? b : v; };
   in(q.bloomSize, 0.f, 1.f); in(q.glareRays, 0, 16); in(q.toneMap, 0, 4); in(q.lutMode, 0, 1); in(q.dnMode, 0, 2); if (q.curveN < 2 || q.curveN > 6) q.curveN = 0; q.lut[sizeof q.lut - 1] = 0; }
-// 네트워크·장치 경로나 웹 주소인가
-inline bool postRemoteLut(const SgPost& q) { auto sl = [](char c) { return c == '\\' || c == '/'; }; const char* s = q.lut; while (*s == ' ' || *s == '"') s++; return (sl(s[0]) && sl(s[1])) || strstr(s, "://") != nullptr; }
+// 이 컴퓨터의 드라이브 경로(C:\...)나 파일 이름이 아닌 LUT 경로인가. 네트워크·장치 경로와 웹 주소는 쓰는 법이 여럿이라, 막을 것이 아니라 되는 것만 적는다
+inline bool postRemoteLut(const SgPost& q) { const char* s = q.lut; if (!s[0]) return false; auto sl = [](char c) { return c == '\\' || c == '/'; }; const char d = (char)(s[0] | 32); if (d >= 'a' && d <= 'z' && s[1] == ':' && sl(s[2]) && !sl(s[3])) return strchr(s + 2, ':') != nullptr; return s[0] == ' ' || sl(s[0]) || strchr(s, ':') != nullptr; }
