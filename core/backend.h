@@ -20,6 +20,7 @@ struct Backend {
   virtual void maskPass(int s0, int spp) = 0;
   virtual void maskEnd(std::vector<float>* acc) = 0;             // [화소][채널][2]의 합계를 주고 메모리를 비운다
   virtual void updateCamera(HScene& s) = 0;
+  virtual bool regain(HScene& s) = 0;                           // 조명별로 모은 합계에 새 믹스를 곱해 필름을 다시 만든다. 표본은 그대로 이어 쓴다. 조명별 합계가 없거나 슈퍼샘플이면 false
   virtual void gcSet(int which, std::vector<KGc>* tab) = 0;     // 표를 올린다(null이면 내린다). which 0 = GI 저장소, 1 = caustics 광자. 그 뒤 load나 updateCamera를 불러야 쓰인다
   virtual void gcGet(int which, std::vector<KGc>& tab) = 0;     // 모은 표를 내려받는다
   virtual std::string name() = 0;

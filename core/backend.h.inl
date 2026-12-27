@@ -8,3 +8,7 @@ HD float tileErrAt(const KScene& S, const KFilm& F, int tx, int ty) {
   if (nz > 0 && nz < n) { float r = rs / nz, k = (r - .05f) / .45f; k = k < 0 ? 0 : k > 1 ? 1 : k; e += (1 - nz / (float)n) * k * k * (3 - 2 * k); }
   return sqrtf(e);
 }
+// 조명 믹스를 바꿨을 때: 조명별 합계(믹스를 곱하지 않은 값)로 최종 합계를 다시 만든다. 노이즈 통계는 상대 오차가 같다고 보고 새 밝기에 맞춘다. 슈퍼샘플이 아닐 때만 쓴다
+HD void regainAt(const KScene& S, const KFilm& F, uint32_t p) {
+  v3 t = V(0); for (int g = 0; g < F.nLg; g++) { const float* l = F.lg + ((size_t)F.lgN * g + p) * 3; t += lgGain(S, g, V(l[0], l[1], l[2])); } F.beauty[p].x = t.x; F.beauty[p].y = t.y; F.beauty[p].z = t.z; float c = (float)F.count[p]; if (c < 1) return;
+  float m = F.stat[p].x / c, r = m > 1e-12f ? fmax2(0, F.stat[p].y / c - m * m) / (m * m) : 1.f, l = lum(t) / c * S.cam.exposureMul; l = l / (1 + l); F.stat[p].x = l * c; F.stat[p].y = l * l * (1 + r) * c; }

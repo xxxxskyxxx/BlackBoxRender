@@ -1,5 +1,20 @@
 # Changes / 바뀐 점
 
+## 0.4.4
+
+- Lights: turning a light or a light layer on or off, or changing its brightness or color, now shows at once in Real-time without starting the render again, and also after Real-time is stopped. If graphics card memory is low, Real-time renders again as before.
+  조명: 조명이나 조명 레이어를 켜고 끄거나 밝기와 색을 바꾸면 실시간에서 다시 렌더하지 않고 바로 보입니다. 실시간을 멈춘 뒤에도 됩니다. 그래픽카드 메모리가 모자라면 전처럼 다시 렌더합니다.
+- Fixed: after Real-time was stopped, switching lights did nothing, and in a scene with a single light and no environment the image could stay black.
+  고침: 실시간을 멈춘 뒤 조명을 켜고 꺼도 바뀌지 않았고, 환경 없이 조명이 하나인 장면에서는 이미지가 검게 남을 수 있었습니다.
+- New: if the lights that are still on are very dim, for example after the sky is turned off, the Lights tab shows Match Exposure and Restore Exposure. Exposure (EV) in Post now goes up to 14.
+  새 기능: 하늘을 끈 뒤처럼 켜 둔 조명이 아주 어두우면 조명 탭에 노출 맞추기와 노출 되돌리기가 나옵니다. 보정의 노출 (EV)은 14까지 올릴 수 있습니다.
+- Light list: the light selected in 3ds Max is shown in orange (also when one of its instances is selected), an arrow selects the light and its instances in 3ds Max, HDR marks lights and environments that use an HDRI, and the color box shows the light's color in the scene and follows its changes.
+  조명 목록: 3ds Max에서 선택된 조명이 주황색으로 보이고(인스턴스 하나만 선택해도 같음), 화살표로 그 조명과 인스턴스를 3ds Max에서 선택할 수 있습니다. HDRI를 쓰는 조명과 환경에는 HDR이 표시되고, 색 칸은 장면의 조명 색을 보여 주며 색을 바꾸면 따라 바뀝니다.
+- .bbscene: light layers, and the on/off, brightness and color set for each light in the Lights tab, now come back on the right lights after the file is opened. The same goes for mask layers.
+  .bbscene: 조명 레이어와 조명 탭에서 조명마다 정한 켜고 끄기·밝기·색이 파일을 열었을 때 제 조명에 그대로 돌아옵니다. 마스크 레이어도 같습니다.
+- Safer: a LUT path that points to another computer or a web address, written in a scene, preset or settings file, is no longer opened. If a LUT of the same name is on this computer, it is used instead. A LUT picked with Load LUT File... from a shared folder is copied to this computer and keeps working.
+  더 안전하게: 장면, 프리셋, 설정 파일에 적힌 LUT 경로가 다른 컴퓨터나 웹 주소이면 더 이상 열지 않습니다. 같은 이름의 LUT가 이 컴퓨터에 있으면 그것을 씁니다. LUT 파일 불러오기로 공유 폴더에서 직접 고른 LUT는 이 컴퓨터로 복사되어 그대로 쓸 수 있습니다.
+
 ## 0.4.3
 
 - Region: only the pixels inside the box are rendered, the box and the rendered part now match exactly, and the image you already have stays outside it, also when the real-time size and the final size differ.

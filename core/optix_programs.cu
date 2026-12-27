@@ -18,7 +18,7 @@ extern "C" __global__ void __raygen__render() {
 }
 extern "C" __global__ void __raygen__error() { uint3 i = optixGetLaunchIndex(); P.tileErr[i.y * P.tw + i.x] = tileErrAt(P.S, P.F, i.x, i.y); }
 extern "C" __global__ void __raygen__preview() {
-  uint3 i = optixGetLaunchIndex(); int w = P.S.W / P.ss; float4 a, b, c; a.x = a.y = a.z = a.w = 0; b = c = a; float n = 0;
+  uint3 i = optixGetLaunchIndex(); int w = P.S.W / P.ss; if (P.regain) { regainAt(P.S, P.F, i.y * P.S.W + i.x); return; } float4 a, b, c; a.x = a.y = a.z = a.w = 0; b = c = a; float n = 0;
   for (int q = 0; q < P.ss; q++) for (int r = 0; r < P.ss; r++) { size_t p = (size_t)(i.y * P.ss + q) * P.S.W + i.x * P.ss + r; float4 s = P.F.beauty[p]; add4(&a, V(s.x, s.y, s.z), s.w); s = P.F.albedo[p]; add4(&b, V(s.x, s.y, s.z), s.w); s = P.F.normal[p]; add4(&c, V(s.x, s.y, s.z), s.w); n += P.F.count[p]; }
   n = n > 0 ? 1 / n : 0; size_t k = (size_t)i.y * w + i.x; a.x *= n; a.y *= n; a.z *= n; a.w *= n; b.x *= n; b.y *= n; b.z *= n; c.x *= n; c.y *= n; c.z *= n; P.pv0[k] = a; P.pv1[k] = b; P.pv2[k] = c;
 }

@@ -105,6 +105,7 @@ struct GpuBackend : Backend {
   void clear() { for (Buf* b : {&flg, &fpl, &fio, &fim, &fst, &fcnt}) if (b->p) CU(cuMemsetD32(b->p, 0, b->n / 4)); for (auto& b : film) if (b.p) CU(cuMemsetD32(b.p, 0, b.n / 4)); }
   void updateCamera(HScene& s) override { Cur c(D); hs = &s; bind(); }
   void resetFilm() override { Cur c(D); clear(); }
+  bool regain(HScene& s) override { if (!L.F.lg || L.ss != 1 || L.F.lgSS != 1) return false; Cur c(D); L.S.useGain = s.k.useGain; memcpy(L.S.gain, s.k.gain, sizeof L.S.gain); L.regain = 1; struct Z { int& r; ~Z() { r = 0; } } z{L.regain}; launch(2, L.S.W, L.S.H, 1); return true; }
   void launch(int rg, unsigned w, unsigned h, unsigned d) { CU(cuMemcpyHtoD(D.par, &L, sizeof L)); auto& pp = D.pipeFor(L.S.feat); OX(optixLaunch(pp.pipe, D.st, D.par, sizeof L, &pp.sbt[rg], w, h, d)); CU(cuStreamSynchronize(D.st)); }
   void pass(const std::vector<uint32_t>* t, int spp) override { Cur c(D); L.spp = spp; if (!t) { L.tiles = nullptr; launch(0, L.S.W, L.S.H, 1); return; } if (t->empty()) return; std::vector<uint32_t> v = *t; while (v.size() % 64) v.push_back(0xffffffffu); bTiles.up(D, v.data(), v.size() * 4); L.tiles = bTiles.as<uint32_t>(); launch(0, 512, (unsigned)(v.size() / 64), 8); }
   void tileError(std::vector<float>& e) override { Cur c(D); int th = (L.S.H + 7) / 8; launch(1, L.tw, th, 1); e.resize((size_t)L.tw * th); CU(cuMemcpyDtoH(e.data(), bErr.p, e.size() * 4)); }

@@ -183,7 +183,11 @@ Leave the HDRI file empty and BLACK BOX RENDER makes a sky to match the sun. Cho
 
 *The Lights tab of the render window.*
 
-The <b>Lights</b> tab lists every light in the scene after a render; instances share one row, named by the part their names have in common (CoronaLight001, 002 and 003 become CoronaLight x3). The row goes into a light mix layer as one light. Turn each light on or off and change its brightness and color without rendering again. <b>S</b> shows one light alone.
+The <b>Lights</b> tab lists every light in the scene as soon as Real-time or a final render starts; instances share one row, named by the part their names have in common (CoronaLight001, 002 and 003 become CoronaLight x3). The row goes into a light mix layer as one light. Turn each light on or off and change its brightness and color without rendering again. <b>S</b> shows one light alone.
+
+Every light is rendered separately, so switching a light or a layer on or off shows at once, in Real-time and after a render. Only when graphics card memory is low does Real-time render again. If the lights that remain are very dim, for example after the sky is turned off, press <b>Match Exposure</b> to see them and <b>Restore Exposure</b> to go back.
+
+The light selected in 3ds Max has an orange name in the list, also when only one of its instances is selected. The arrow next to a name selects that light and all its instances in 3ds Max. <b>HDR</b> marks a light or environment that uses an HDRI. The color box shows the color of the light as it is in the scene.
 
 1. Check some lights and press <b>New Layer from Checked</b>.
 2. Make more layers for other moods, such as day, evening and accent. A light can be in several layers.
@@ -611,7 +615,7 @@ A scene set up for BLACK BOX RENDER can be saved as one <b>.bbscene</b> file tha
 
 | Option | What it does |
 |---|---|
-| **What is saved** | Objects with their place, layer, visibility and object ID, materials and maps, BLACK BOX lights, sun, cameras, clip, decal, scatter and proxy objects, the environment, the active camera or view, the render settings, and the Post values, light mix and mask layers of the render window. The Post values appear in the render window as soon as the file is opened. Image, HDRI, IES and proxy files go into the file. |
+| **What is saved** | Objects with their place, layer, visibility and object ID, materials and maps, BLACK BOX lights, sun, cameras, clip, decal, scatter and proxy objects, the environment, the active camera or view, the render settings, and the Post values, the light mix (on or off, brightness and color of each light, and the light layers) and mask layers of the render window. The Post values appear in the render window as soon as the file is opened. Image, HDRI, IES and proxy files go into the file. |
 | **Objects with modifiers** | Saved as the shape the modifiers produce and opened as Editable Poly. Instances stay instances. A spline with a render thickness is saved as that mesh. |
 | **Displace modifier** | A Displace or VRayDisplacementMod modifier that uses a map with the object's own UVs is not baked into the shape. Its map, strength and center are moved to Displacement in the object's BlackBoxMtl, so the detail is made at render time as before. Other objects that share the material are not changed. |
 

@@ -1162,3 +1162,13 @@ Select the objects to render in 3ds Max first	먼저 3ds Max에서 렌더할 물
 The selected objects are not visible in this view	선택된 물체가 이 화면에 보이지 않습니다
 The render region is empty	렌더할 영역이 비어 있습니다
 Cannot open the image settings memory	보정값을 담은 메모리를 열 수 없습니다
+Could not copy the LUT file to this computer	LUT 파일을 이 컴퓨터로 복사하지 못했습니다
+Color of this light: the 3ds Max color multiplied by the color set here.\nClick to change it, right-click to go back to the 3ds Max color	이 조명의 색: 3ds Max에서 정한 색에 여기서 정한 색을 곱한 것입니다.\n누르면 바꾸고, 오른쪽 단추로 누르면 3ds Max의 색으로 돌아갑니다
+Select this light in 3ds Max, together with its instances	3ds Max에서 이 조명을 인스턴스까지 함께 선택합니다
+Uses an HDRI image	HDRI 이미지를 쓰는 조명
+Selected in 3ds Max	3ds Max에서 선택됨
+The lights that are on are very dim at this exposure. Press Match Exposure in the Lights tab to see them	켜 둔 조명이 지금 노출로는 아주 어둡습니다. 조명 탭의 노출 맞추기를 누르면 보입니다
+The lights that are on are very dim at this exposure.\nRaises Exposure (EV) in the Post tab so they can be seen	켜 둔 조명이 지금 노출로는 아주 어둡습니다.\n보정 탭의 노출 (EV)을 올려 보이게 합니다
+Match Exposure	노출 맞추기
+Restore Exposure	노출 되돌리기
+Goes back to the exposure before Match Exposure	노출 맞추기를 누르기 전의 노출로 돌아갑니다

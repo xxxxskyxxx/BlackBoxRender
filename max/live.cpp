@@ -6,7 +6,7 @@
 #include <algorithm>
 int g_renderWant = 0; // 0 설정대로, 1 실시간, 2 최종. SkyGI 창의 단추로 시작한 렌더만 이 값을 쓴다
 static HWND g_wnd = nullptr; static int g_sw = 0, g_sh = 0; static bool g_busy = false;
-static bool g_selSync = false; static uint64_t g_selSig = 0; // 렌더 창이 선택된 물체만 렌더하는 동안 선택을 계속 알려 준다
+static bool g_selSync = false; static uint64_t g_selSig = 0, g_litSig = 0; static bool g_litOn = false; // 렌더 창이 선택된 물체만 렌더하는 동안 선택을 계속 알려 준다
 
 struct LiveEvents : INodeEventCallback { // 묻는 때에만 그동안의 변경을 모아서 알려 준다
   bool any = false, cam = false; std::set<INode*> own; LiveCache* mc = nullptr;
@@ -69,7 +69,7 @@ static void tickLive(Interface* ip) {
   if (L.cam) { SgCamera c; if (exportCamera(L.o, L.defLight, c)) sendMem(IC_LIVECAM, &c, sizeof c); L.cam = false; } }
 
 static void sendSize(Interface* ip, bool force) { int w = ip->GetRendWidth(), h = ip->GetRendHeight(); if (!force && w == g_sw && h == g_sh) return; if (engineSimple(IC_SIZE, nullptr, 300, ((uint64_t)(uint32_t)w << 32) | (uint32_t)h)) { g_sw = w; g_sh = h; } }
-void ctlFresh() { g_sw = g_sh = 0; g_selSync = false; sendSize(GetCOREInterface(), true); rendMix(false); if (g_wnd) SetTimer(g_wnd, 1, 40, nullptr); }
+void ctlFresh() { g_sw = g_sh = 0; g_selSync = false; g_litSig = 0; g_litOn = false; sendSize(GetCOREInterface(), true); rendMix(false); if (g_wnd) SetTimer(g_wnd, 1, 40, nullptr); }
 static void run(const wchar_t* s) { ExecuteMAXScriptScript(s, MAXScript::ScriptSource::NonEmbedded, TRUE); }
 void runScript(const wchar_t* s) { try { run(s); } catch (...) {} }
 // 실시간 렌더는 3ds Max의 렌더 명령(max quick render)을 거치지 않고 렌더러를 바로 연다. 렌더 명령을 거치면 장면을 읽는 동안 3ds Max의 렌더 창과 "Rendering" 진행 창이 떴다가 사라진다
@@ -96,7 +96,11 @@ static void sendSel(uint32_t cmd = IC_MASKSEL) { // 렌더 창의 마스크 레�
   Interface* ip = GetCOREInterface(); std::string s; std::set<INode*> seen; std::function<void(INode*)> f = [&](INode* n) { if (!n || !seen.insert(n).second) return; if (n->IsGroupHead()) { for (int i = 0; i < n->NumberOfChildren(); i++) if (n->GetChildNode(i)->IsGroupMember()) f(n->GetChildNode(i)); return; }
     Object* b = n->EvalWorldState(ip->GetTime()).obj; if (!b) return; SClass_ID c = b->SuperClassID(); if (!geoObj(b) && c != SHAPE_CLASS_ID && b->ClassID() != SKYSCATTER_CID) return; if (n->IsTarget()) return; auto u = [](const wchar_t* w) { char t[1024]; return std::string(WideCharToMultiByte(CP_UTF8, 0, w, -1, t, sizeof t, nullptr, nullptr) > 0 ? t : ""); }; s += std::to_string((uint32_t)n->GetHandle()) + " " + u(n->GetName()); if (Mtl* m = n->GetMtl()) s += "\t" + u(m->GetName().data()); s += "\n"; };
   for (int i = 0; i < ip->GetSelNodeCount(); i++) f(ip->GetSelNode(i)); s.push_back(0); sendMem(cmd, s.data(), s.size()); }
-void selSync() { if (!g_selSync) return; Interface* ip = GetCOREInterface(); int n = ip->GetSelNodeCount(); uint64_t h = 1469598103934665603ull ^ (uint64_t)n; for (int i = 0; i < n; i++) h = (h ^ ip->GetSelNode(i)->GetHandle()) * 1099511628211ull; if (h == g_selSig) return; g_selSig = h; if (n) sendSel(IC_SELECTION); }
+static void lightSync(Interface* ip) { // 선택된 조명을 렌더 창의 조명 목록에도 보인다. 인스턴스는 목록에서 한 줄이므로 모두 적는다
+  int n = ip->GetSelNodeCount(); uint64_t h = 1469598103934665603ull ^ (uint64_t)n; for (int i = 0; i < n; i++) h = (h ^ ip->GetSelNode(i)->GetHandle()) * 1099511628211ull; if (h == g_litSig) return; g_litSig = h; auto base = [](INode* q) { Object* b = q->GetObjectRef(); b = b ? b->FindBaseObject() : nullptr; return b && b->SuperClassID() == LIGHT_CLASS_ID ? b : nullptr; };
+  std::set<Object*> want; for (int i = 0; i < n; i++) if (Object* b = base(ip->GetSelNode(i))) want.insert(b); if (want.empty() && !g_litOn) return; std::string s; std::function<void(INode*)> f = [&](INode* q) { for (int i = 0; i < q->NumberOfChildren(); i++) { INode* c = q->GetChildNode(i); if (Object* b = base(c)) if (want.count(b)) s += std::to_string((uint32_t)c->GetHandle()) + "\n"; f(c); } }; if (!want.empty()) f(ip->GetRootNode());
+  s.push_back(0); if (sendMem(IC_LIGHTSEL, s.data(), s.size())) g_litOn = !want.empty(); }
+void selSync() { lightSync(GetCOREInterface()); if (!g_selSync) return; Interface* ip = GetCOREInterface(); int n = ip->GetSelNodeCount(); uint64_t h = 1469598103934665603ull ^ (uint64_t)n; for (int i = 0; i < n; i++) h = (h ^ ip->GetSelNode(i)->GetHandle()) * 1099511628211ull; if (h == g_selSig) return; g_selSig = h; if (n) sendSel(IC_SELECTION); }
 // 렌더 창에서 고른 조명 레이어에 든 조명. 뷰에서 다른 색으로 그려 어느 조명인지 바로 보이게 한다. 인스턴스도 함께 넣는다
 static std::set<ULONG> g_mark; bool nodeMarked(ULONG h) { return !g_mark.empty() && g_mark.count(h) != 0; } void markClear() { g_mark.clear(); }
 static void markNode(LPARAM l) {

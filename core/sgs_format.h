@@ -12,7 +12,7 @@ struct SgChunk { uint32_t type, count; uint64_t size; };
 
 enum SgChunkType : uint32_t {
   SGC_SETTINGS = 1, SGC_CAMERA, SGC_ENV, SGC_MESH, SGC_INSTANCES, SGC_MATTABLE,
-  SGC_MATERIALS, SGC_TEXNODES, SGC_IMAGE, SGC_LIGHTS, SGC_NAMES, SGC_MASKS, SGC_CLIPS, SGC_POST, SGC_GROUPS, SGC_LIGHTMIX, SGC_CUTS, SGC_DECALS, SGC_NODELISTS
+  SGC_MATERIALS, SGC_TEXNODES, SGC_IMAGE, SGC_LIGHTS, SGC_NAMES, SGC_MASKS, SGC_CLIPS, SGC_POST, SGC_GROUPS, SGC_LIGHTMIX, SGC_CUTS, SGC_DECALS, SGC_NODELISTS, SGC_GROUPINFO
 };
 
 // ---------- 텍스처 ----------
@@ -128,7 +128,7 @@ struct SgCamera {
 
 // 조명 그룹: 따로 켜고 끄고 밝기와 색을 바꿀 수 있는 단위. key는 장면을 다시 보내도 같은 조명이면 같은 값이다
 enum SgGroupKind : int32_t { SGK_LIGHT = 0, SGK_SUN, SGK_SKY, SGK_MATERIAL, SGK_NUMBER, SGK_OTHER };
-struct SgGroup { uint64_t key; int32_t name, count, kind, num; }; // num: 예전 방식의 그룹 번호(0부터)
+struct SgGroupInfo { float color[3]; int32_t hdr; }; /* 그룹마다 하나: 3ds Max에서 정한 빛 색(가장 큰 값이 1), HDRI를 쓰는지. 화면에 보이기만 한다 */ struct SgGroup { uint64_t key; int32_t name, count, kind, num; }; // num: 예전 방식의 그룹 번호(0부터)
 
 struct SgSettings {
   int32_t width, height, superSample;      // superSample 2 = 두 배로 계산 후 50% 축소

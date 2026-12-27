@@ -78,13 +78,13 @@ bool HScene::load(const uint8_t* p, size_t n, SceneCache* cache) {
   sgDefault(set); sgDefault(cam); sgDefault(env); sgDefault(post);
   auto fh = (const SgFileHeader*)p; if (n < sizeof *fh || fh->magic != SGS_MAGIC) { error = "Not a BLACK BOX RENDER scene file"; return false; }
   if (fh->version != SGS_VERSION) { error = "The plugin and engine versions differ. Please reinstall"; return false; }
-  std::vector<SgGroup> gr; size_t o = sizeof *fh; n = (size_t)std::min<uint64_t>(n, fh->totalSize);
+  std::vector<SgGroupInfo> gi; std::vector<SgGroup> gr; size_t o = sizeof *fh; n = (size_t)std::min<uint64_t>(n, fh->totalSize);
   while (o + sizeof(SgChunk) <= n) {
     auto c = (const SgChunk*)(p + o); o += sizeof(SgChunk); const uint8_t* d = p + o; size_t sz = (size_t)c->size; if (sz > n - o) { error = "The scene data is truncated"; return false; } o += (sz + 7) & ~size_t(7);
     auto arr = [&](auto& v) { using T = typename std::decay<decltype(v)>::type::value_type; v.resize(sz / sizeof(T)); if (!v.empty()) memcpy(v.data(), d, v.size() * sizeof(T)); };
     auto one = [&](auto& v) { memcpy(&v, d, std::min(sz, sizeof v)); };
     switch (c->type) {
-      case SGC_SETTINGS: one(set); break; case SGC_CAMERA: one(cam); break; case SGC_ENV: one(env); break; case SGC_POST: one(post); hasPost = true; break; case SGC_LIGHTMIX: mixText.assign((const char*)d, strnlen((const char*)d, sz)); hasMix = true; break; case SGC_GROUPS: arr(gr); break;
+      case SGC_SETTINGS: one(set); break; case SGC_CAMERA: one(cam); break; case SGC_ENV: one(env); break; case SGC_POST: one(post); hasPost = true; break; case SGC_LIGHTMIX: mixText.assign((const char*)d, strnlen((const char*)d, sz)); hasMix = true; break; case SGC_GROUPS: arr(gr); break; case SGC_GROUPINFO: arr(gi); break;
       case SGC_INSTANCES: arr(insts); break; case SGC_MATTABLE: arr(matTable); break; case SGC_MATERIALS: arr(mats); break; case SGC_TEXNODES: arr(texs); break; case SGC_LIGHTS: arr(lights); break; case SGC_CLIPS: arr(clips); break; case SGC_CUTS: arr(cutSegs); break; case SGC_DECALS: arr(decals); break; case SGC_NODELISTS: arr(nodeLists); break;
       case SGC_MESH: {
         auto h = (const SgMeshHeader*)d; if (sz < sizeof *h) { error = "Mesh data error"; return false; }
@@ -107,7 +107,7 @@ bool HScene::load(const uint8_t* p, size_t n, SceneCache* cache) {
   }
   for (auto& m : masks) m.name = nameOf(atoi(m.name.c_str()));
   for (auto& m : masks) if (m.kind == 2) { std::vector<uint8_t> hit(insts.size(), 0); for (size_t i = 0; i < insts.size(); i++) if (insts[i].light < 0) for (int n : m.ids) if (n == insts[i].nodeId) hit[i] = 1; m.ids = matsOf(hit); m.kind = 1; }
-  for (auto& g : gr) { GroupInfo q; q.key = g.key; q.name = nameOf(g.name); q.count = g.count; q.kind = g.kind; q.num = g.num; groups.push_back(q); }
+  for (auto& g : gr) { GroupInfo q; q.key = g.key; q.name = nameOf(g.name); q.count = g.count; q.kind = g.kind; q.num = g.num; if (size_t i = groups.size(); i < gi.size()) { for (int c = 0; c < 3; c++) q.color[c] = gi[i].color[c] >= 0 && gi[i].color[c] <= 1 ? gi[i].color[c] : 1; q.hdr = gi[i].hdr != 0; } groups.push_back(q); }
   set.numGroups = std::max(1, groups.empty() ? set.numGroups : (int)groups.size()); for (int i = (int)groups.size(); i < set.numGroups; i++) { GroupInfo q; q.key = i + 1; q.kind = SGK_NUMBER; q.num = i; groups.push_back(q); } for (size_t i = 0; i < groups.size(); i++) if (groups[i].name.empty()) groups[i].name = "Light Group " + std::to_string(i + 1);
   if (cache) { // 이번 장면에서 쓰지 않은 항목은 버린다(플러그인도 같은 규칙을 쓴다)
     std::unordered_map<uint64_t, std::shared_ptr<HMesh>> a; for (auto& m : meshes) a[m->h.hash] = m; cache->meshes.swap(a); std::unordered_map<uint64_t, std::shared_ptr<HImage>> b; for (auto& m : images) b[m->h.hash] = m; cache->images.swap(b); }

@@ -39,6 +39,7 @@ struct CpuBackend : Backend {
     uint2 z2{0, 0}; io.clear(); im.clear(); F.idN = idSlots(F.lgSS); if (s.set.elements & SGE_OBJID) { io.assign((size_t)F.lgN * F.idN, z2); F.idObj = io.data(); } if (s.set.elements & SGE_MTLID) { im.assign((size_t)F.lgN * F.idN, z2); F.idMtl = im.data(); } st.assign(n, float2{0, 0}); cnt.assign(n, 0); F.stat = st.data(); F.count = cnt.data(); }
   void updateCamera(HScene& s) override { hs = &s; bind(); }
   void resetFilm() override { bind(); }
+  bool regain(HScene& s) override { if (!F.lg || F.lgSS != 1) return false; S.useGain = s.k.useGain; memcpy(S.gain, s.k.gain, sizeof S.gain); parallelFor(S.H, 16, [&](int y) { for (int x = 0; x < S.W; x++) regainAt(S, F, (uint32_t)y * S.W + x); }); return true; }
   void pass(const std::vector<uint32_t>* tiles, int spp) override {
     int tw = (S.W + 7) / 8, th = (S.H + 7) / 8, n = tiles ? (int)tiles->size() : tw * th; _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON); static const bool st = getenv("SKYGI_STAT") != nullptr;
     parallelFor(n, 16, [&](int i) { _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON); int t = tiles ? (int)(*tiles)[i] : i, tx = t % tw, ty = t / tw; uint64_t c[16] = {}; uint64_t q0 = st ? __rdtsc() : 0; CpuTracer tr{top}; if (st) tr.c = c; for (int y = ty * 8; y < std::min(S.H, ty * 8 + 8); y++) for (int x = tx * 8; x < std::min(S.W, tx * 8 + 8); x++) renderPixel(S, F, tr, y * S.W + x, spp); if (st) { c[14] = __rdtsc() - q0; for (int k = 0; k < 16; k++) g_cst[k] += c[k]; } });

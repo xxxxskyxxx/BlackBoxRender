@@ -33,7 +33,7 @@ struct SceneCache { std::unordered_map<uint64_t, std::shared_ptr<HMesh>> meshes;
 
 // 렌더 크기(fw x fh)로 적힌 영역을 다른 크기(w x h)의 화소로. 계산, 그림 겹치기, 테두리가 모두 이 값을 쓴다
 inline void regionPx(const int* R, int fw, int fh, int w, int h, int* o) { auto lo = [](int v, int f, int n) { return (int)((long long)std::max(0, std::min(v, f)) * n / std::max(1, f)); }; auto hi = [](int v, int f, int n) { return (int)(((long long)std::max(0, std::min(v, f)) * n + std::max(1, f) - 1) / std::max(1, f)); }; o[0] = lo(R[0], fw, w); o[1] = lo(R[1], fh, h); o[2] = hi(R[2], fw, w); o[3] = hi(R[3], fh, h); }
-struct GroupInfo { uint64_t key = 0; std::string name; int count = 1, kind = 0, num = 0; };
+struct GroupInfo { uint64_t key = 0; std::string name; int count = 1, kind = 0, num = 0; float color[3] = {1, 1, 1}; bool hdr = false; };
 
 struct HScene {
   SgSettings set; SgCamera cam; SgEnv env; SgPost post; bool hasPost = false, byPoly = false; // byPoly: 폴리곤 번호를 쓰는 맵이 있다
