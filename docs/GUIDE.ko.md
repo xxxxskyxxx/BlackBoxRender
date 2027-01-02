@@ -543,6 +543,7 @@ Shape를 Spline으로 고르면 고른 스플라인이 이 두께의 관 모양�
 | 옵션 | 설명 |
 |---|---|
 | **IES 밝기 (IES Brightness)** | IES 파일에 적힌 밝기에 곱하는 값 |
+| **뷰의 IES 크기 cm (IES View Size cm)** | 뷰에 그리는 배광 모양의 크기. 빛은 바뀌지 않습니다. |
 | **방향성 (Directional)** | 빛을 앞쪽으로 모으는 정도. 0이면 앞쪽 180도 전체로 퍼집니다. |
 | **원뿔 각도 (Cone Angle)** | 빛이 퍼지는 각도. 180이면 제한 없음 |
 | **부드러움 (Softness)** | 원뿔 경계가 부드러운 정도 |
@@ -553,7 +554,7 @@ Shape를 Spline으로 고르면 고른 스플라인이 이 두께의 관 모양�
 | **조명 그룹 (Light Group)** | 그룹 번호(1–8). Light Mix를 그룹 번호로 바꿨을 때 씁니다. |
 | **IES 파일 / IES 파일 고르기... (IES File / Choose IES File...)** | 조명 회사가 주는 배광 파일. 인테리어용 기본 파일 5개가 함께 설치되어 있고, 단추를 누르면 그 폴더가 먼저 열립니다: Spot 15(좁은 스폿), Downlight 36(일반 다운라이트), Flood 60(넓게 퍼지는 다운라이트), Scallop(벽에 호 모양을 그리는 등), Wall Up Down(위아래로 비추는 벽등). |
 
-뷰포트에는 조명의 모양과 방향 화살표만 보입니다. Shape and Visibility의 <b>뷰에 크기와 각도 표시 (Show size and angle in views)</b>(뷰에 크기와 각도 표시)를 켜면 세기와 퍼지는 각도까지 보입니다. 이때 화살표는 빛의 방향, 옆으로 벌어진 선과 활 모양은 퍼지는 정도입니다. Directional이 0이면 앞쪽 180도 전체로 펼쳐지고, 올릴수록 좁아집니다. 길이는 세기, 선의 색은 조명의 색입니다. IES 파일을 넣으면 그 배광 모양이 그대로 보입니다.
+뷰포트에는 조명의 모양과 방향 화살표만 보입니다. Shape and Visibility의 <b>뷰에 크기와 각도 표시 (Show size and angle in views)</b>(뷰에 크기와 각도 표시)를 켜면 세기와 퍼지는 각도까지 보입니다. 이때 화살표는 빛의 방향, 옆으로 벌어진 선과 활 모양은 퍼지는 정도입니다. Directional이 0이면 앞쪽 180도 전체로 펼쳐지고, 올릴수록 좁아집니다. 길이는 세기, 선의 색은 조명의 색입니다. IES 파일을 넣으면 그 배광 모양이 조명 자리에 보입니다. 그려지는 크기는 <b>뷰의 IES 크기 cm (IES View Size cm)</b>(뷰의 IES 크기, 기본 30)에서 정하며 빛에는 영향이 없습니다.
 
 
 ## 해와 하늘: BlackBoxSun
@@ -1035,7 +1036,7 @@ GI 먼저 계산은 카메라만 움직이는 장면에 맞습니다. 물체나 
 
 ### V-Ray와 Corona 장면 (V-Ray and Corona Scenes)
 
-<b>장면 전체를 바꾸기</b>: 장면을 먼저 저장합니다. 뷰포트의 빈 곳을 오른쪽 클릭하고 <b>BLACK BOX RENDER</b> &gt; <b>V-Ray / Corona 장면 바꾸기...</b>를 누릅니다. 일부만 바꾸려면 물체를 선택하고 <b>선택된 물체만 바꾸기...</b>를 누릅니다. 재질과 맵, 조명, 태양과 하늘, 돔 HDRI, 카메라, V-Ray 프록시가 BLACK BOX RENDER 것으로 바뀌고 렌더러도 함께 바뀝니다. 바꾸는 동안 마우스 옆의 작은 막대가 지금 바꾸는 것과 진행률을 보여 줍니다.
+<b>장면 전체를 바꾸기</b>: 장면을 먼저 저장합니다. 뷰포트의 빈 곳을 오른쪽 클릭하고 <b>BLACK BOX RENDER</b> &gt; <b>V-Ray / Corona 장면 바꾸기...</b>를 누릅니다. 일부만 바꾸려면 물체를 선택하고 <b>선택된 물체만 바꾸기...</b>를 누릅니다. 재질과 맵, 조명, 태양과 하늘, 돔 HDRI, 카메라, V-Ray와 Corona 프록시가 BLACK BOX RENDER 것으로 바뀌고 렌더러도 함께 바뀝니다. 바꾸는 동안 마우스 옆의 작은 막대가 지금 바꾸는 것과 진행률을 보여 줍니다.
 
 Corona 장면에서는 Corona 렌더 설정의 Scene Environment에 넣은 HDRI가 돔 모양 BlackBoxLight가 되고, 그 HDRI가 Texture에 연결됩니다. 장면에 이미 돔 조명이 있으면 그 조명을 그대로 쓰고 결과 창에 알립니다. 저장하기 전에 변환하세요. 렌더러만 바꾸고 저장하면 Corona 환경은 장면을 다시 열 때 사라집니다. 인스턴스 조명은 바꾼 뒤에도 인스턴스이므로 하나를 고치면 모두 바뀝니다.
 
@@ -1059,14 +1060,14 @@ Multi/Sub-Object 재질은 칸마다 따로 바뀝니다. 그래서 같은 재�
 
 <b>V-Ray Clipper</b>는 장면 전체나 선택된 물체를 바꿀 때 <b>BlackBoxClip</b>으로 바뀝니다. 평면 클리퍼는 장면을 덮는 큰 상자가 되어 같은 평면에서 같은 쪽을 자릅니다. 메시로 자르는 클리퍼는 그 메시를 모양으로 쓰고, 안쪽을 자를지 바깥쪽을 자를지도 그대로 옮깁니다. 넣을 물체·뺄 물체 목록, 단면 재질, Use object material도 옮겨집니다. <b>Corona Slicer</b> 재질이 붙은 물체에는 그 물체를 모양으로 쓰는 BlackBoxClip이 새로 생깁니다(닫힌 모양만 자릅니다). 스크립트에서는 <b>BlackBoxRender.convertClippers false</b>로 클리퍼만 바꿀 수 있습니다(true: 선택된 것만).
 
-V-Ray와 Corona 장면은 바꾸지 않고 그대로 렌더할 수도 있습니다. 재질을 BlackBoxMtl로 고쳐 쓰고 싶을 때만 아래 단추를 누릅니다(실행 취소 가능). Corona 프록시(.cgeo)는 Corona 없이 읽고, V-Ray 프록시(.vrmesh)는 V-Ray가 설치돼 있어야 읽습니다. V-Ray 없이 쓰려면 아래의 BlackBoxProxy로 바꿉니다.
+V-Ray와 Corona 장면은 바꾸지 않고 그대로 렌더할 수도 있습니다. 재질을 BlackBoxMtl로 고쳐 쓰고 싶을 때만 아래 단추를 누릅니다(실행 취소 가능). Corona 프록시(.cgeo)는 Corona 없이 읽고, V-Ray 프록시(.vrmesh)는 V-Ray가 설치돼 있어야 읽습니다. V-Ray나 Corona 없이 쓰려면 아래의 BlackBoxProxy로 바꿉니다.
 
 | 옵션 | 설명 |
 |---|---|
 | **모든 재질을 BlackBoxMtl로 바꾸기 (Convert All Materials to BlackBoxMtl)** | 장면의 모든 재질 바꾸기 |
 | **선택된 물체의 재질 바꾸기 (Convert Materials of Selected Objects)** | 선택된 물체의 재질만 바꾸기 |
 | **모든 조명을 BLACK BOX RENDER로 바꾸기 (Convert All Lights to BLACK BOX RENDER)** | 모든 조명 바꾸기 |
-| **V-Ray 프록시를 BlackBoxProxy로 바꾸기... (Convert V-Ray Proxies to BlackBoxProxy...)** | 모든 V-Ray 프록시를 .bbproxy 파일로 저장하고 BlackBoxProxy로 바꾸기 |
+| **프록시를 BlackBoxProxy로 바꾸기... (Convert Proxies to BlackBoxProxy...)** | 모든 V-Ray·Corona 프록시를 .bbproxy 파일로 저장하고 BlackBoxProxy로 바꾸기 |
 
 
 ### BlackBoxProxy (V-Ray 없이 쓰는 프록시)
@@ -1075,8 +1076,8 @@ V-Ray와 Corona 장면은 바꾸지 않고 그대로 렌더할 수도 있습니�
 
 *BlackBoxProxy의 설정 패널.*
 
-1. V-Ray가 있는 컴퓨터에서 장면을 열고 먼저 저장합니다.
-2. <b>V-Ray 프록시를 BlackBoxProxy로 바꾸기... (Convert V-Ray Proxies to BlackBoxProxy...)</b>를 누릅니다. 장면 옆 <b>BlackBox_Proxies</b> 폴더에 .bbproxy 파일이 저장되고, 그 자리에 BlackBoxProxy가 들어갑니다.
+1. 장면을 열고 먼저 저장합니다. V-Ray 프록시가 있으면 V-Ray가 있는 컴퓨터에서 하고, Corona 프록시는 Corona가 없어도 됩니다.
+2. <b>프록시를 BlackBoxProxy로 바꾸기... (Convert Proxies to BlackBoxProxy...)</b>를 누릅니다. 장면 옆 <b>BlackBox_Proxies</b> 폴더에 .bbproxy 파일이 저장되고, 그 자리에 BlackBoxProxy가 들어갑니다.
 3. V-Ray 재질과 조명을 썼다면 위의 재질·조명 바꾸기도 실행합니다. 장면을 저장하고 BlackBox_Proxies 폴더와 함께 옮깁니다.
 
 CoronaShadowCatcherMtl, Matte surface를 켠 VRayMtlWrapper, 3ds Max의 Matte/Shadow는 <b>BlackBoxMatte</b>로, CoronaRaySwitchMtl과 VRayOverrideMtl은 <b>BlackBoxRaySwitch</b>로 바뀝니다. V-Ray 유리는 반사 Fresnel을 꺼도 유리로 바뀌고, Fog Units Scale이 켜져 있으면 안개 깊이를 cm로 읽습니다.
@@ -1289,7 +1290,7 @@ Customize &gt; Customize User Interface에서 분류 <b>BLACK BOX RENDER</b>를 
 | **BLACK BOX RENDER Render Window** | 렌더 창 열기 |
 | **Convert V-Ray / Corona Scene, Convert Selected Objects** | 장면 전체 또는 선택된 물체의 재질, 조명, 카메라를 한 번에 바꾸기 |
 | **Convert Materials / Convert Lights** | V-Ray·Corona 재질과 조명 바꾸기 |
-| **Convert V-Ray Proxies** | V-Ray 프록시를 BlackBoxProxy로 바꾸기 |
+| **Convert Proxies** | V-Ray·Corona 프록시를 BlackBoxProxy로 바꾸기 |
 | **저장 / BLACK BOX 장면 열기 (Save / Open BLACK BOX Scene)** | 장면을 그림까지 든 .bbscene 파일 하나로 저장하고 다시 열기 |
 | **Objects to Light** | 선택된 물체를 조명으로 |
 | **Objects to Clip** | 선택된 물체를 자르는 모양(BlackBoxClip)으로 |

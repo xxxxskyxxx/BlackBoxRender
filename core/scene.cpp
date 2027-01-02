@@ -133,7 +133,7 @@ void HScene::finalize() {
   if (mats.empty()) { SgMaterial m; sgDefault(m); mats.push_back(m); }
   auto okTex = [&](int& t) { if (t >= (int)texs.size()) t = -1; };
   for (auto& t : texs) { okTex(t.texA); okTex(t.texB); okTex(t.texM); if (t.type == SGT_IMAGE && t.image >= (int)images.size()) t.image = -1; }
-  for (auto& t : texs) if ((t.type == SGT_MULTI || t.type == SGT_LAYERS) && (t.texA < 0 || t.image < 0 || t.texA + t.image > (int)texs.size())) { t.image = 0; t.texA = -1; }
+  for (auto& t : texs) if ((t.type == SGT_MULTI || t.type == SGT_LAYERS) && (t.texA < 0 || t.image <= 0 || t.image > (int)texs.size() - t.texA)) { t.type = SGT_CONST; t.image = 0; t.texA = t.texB = t.texM = -1; }   /* 층이 없거나 범위를 벗어난 묶음은 단색으로 바꾼다. 더해서 견주면 큰 수에서 넘친다 */
   for (auto& t : texs) if (t.type == SGT_LAYERS) { /* 범프의 간격은 아래층부터 처음 나오는 그림이나 노이즈에 맞춘다 */ std::function<int(int, int)> leaf = [&](int i, int d) -> int { if (i < 0 || d > 8) return -1; const SgTexNode& n = texs[i]; if (n.type == SGT_IMAGE || n.type == SGT_NOISE) return i; if (n.type == SGT_MULTI || n.type == SGT_LAYERS) { for (int k = 0; k < n.image; k++) { int r = leaf(texs[n.texA + k].texA, d + 1); if (r >= 0) return r; } for (int k = 0; k < n.image; k++) { int r = leaf(texs[n.texA + k].texM, d + 1); if (r >= 0) return r; } return -1; } int r = leaf(n.texA, d + 1); if (r < 0) r = leaf(n.texB, d + 1); if (r < 0 && n.type == SGT_MIX) r = leaf(n.texM, d + 1); return r; }; t.texB = -1; t.texB = leaf((int)(&t - texs.data()), 0); }
   for (auto& t : texs) if (t.type == SGT_NOISE && t.mode > 0 && (t.texA < 0 || t.mode > 4)) t.mode = 0;   /* 좌표 행렬을 잃은 노이즈는 예전 방식으로 */
   for (auto& t : texs) if ((t.type == SGT_IMAGE || t.type == SGT_NOISE) && t.texM >= 0 && texs[t.texM].type != SGT_UVRAND) t.texM = -1;
@@ -155,13 +155,13 @@ void HScene::finalize() {
   std::function<int(int, int)> mf = [&](int i, int d) { int f = mats[i].flags; if (d < 3 && sgSubN(mats[i]) > 0) for (int k = 0; k < 4; k++) if (mats[i].blendMat[k] >= 0) f |= mf(mats[i].blendMat[k], d + 1) & SGMF_TRANSPARENT; return f; };
   std::vector<int> fl(mats.size()); for (size_t i = 0; i < mats.size(); i++) fl[i] = mf((int)i, 0);
   for (auto& t : matTable) if (t < 0 || t >= (int)mats.size()) t = 0;
-  bmin = V(1e30f); bmax = V(-1e30f); visMask.resize(insts.size()); std::vector<float> w, wce; /* w: 조명의 세기(밝기 표와 트리), wce: 빛줄기 끝 각의 cos(트리) */ for (auto& l : lights) { okTex(l.tex); if (l.ies >= (int)images.size()) l.ies = -1; }
+  bmin = V(1e30f); bmax = V(-1e30f); visMask.resize(insts.size()); std::vector<float> w, wt, wce; /* w: 조명이 내는 빛의 양(밝기 표), wt: 가장 센 방향의 세기(트리), wce: 빛줄기 끝 각의 cos(트리) */ for (auto& l : lights) { okTex(l.tex); if (l.ies >= (int)images.size()) l.ies = -1; }
   // 조명 그룹과 재질 발광 → 조명 목록
-  size_t base = lights.size(); for (size_t i = 0; i < base; i++) { auto& l = lights[i]; float a = l.type == SGL_SPHERE ? 4 * SG_PI * l.radius * l.radius : l.area; if (l.type == SGL_SPHERE) l.area = a; bool sph = l.type == SGL_SPHERE; float pk = 1, ce = sph ? -1.f : 0.f;   // pk: 가장 센 방향을 기준으로 한 세기, ce: 빛줄기 끝 각의 cos(조명 트리용)
-    if (l.ies >= 0) { float av, cut; iesInfo(*this, l.ies, av, cut); pk *= .5f; ce = std::max(ce, cut); }
-    if (l.spotCos0 > -1) ce = std::max(ce, std::min(l.spotCos0, l.spotCos1) - .02f);
-    if (!sph && l.directional > 0) { float e = 1.f / std::max(1.02f - l.directional, .02f) - 1.f; if (e > 0) ce = std::max(ce, powf(.01f, 1 / e) - .02f); }
-    float b = lum(V(l.L)) * a * texAvg(*this, l.tex); w.push_back(b * pk); wce.push_back(ce); }
+  size_t base = lights.size(); for (size_t i = 0; i < base; i++) { auto& l = lights[i]; float a = l.type == SGL_SPHERE ? 4 * SG_PI * l.radius * l.radius : l.area; if (l.type == SGL_SPHERE) l.area = a; bool sph = l.type == SGL_SPHERE; float pk = sph ? .25f : 1.f, fx = 1, ce = sph ? -1.f : 0.f;   // pk: 가장 센 방향의 세기(공은 겉넓이의 1/4만 보인다), fx: 사방으로(면이면 앞쪽으로) 다 낼 때에 견준 빛의 양, ce: 빛줄기 끝 각의 cos(조명 트리용). 좁은 빛줄기를 사방으로 내는 것처럼 세면 표본이 그쪽으로 몰려, 정작 방을 밝히는 조명에 노이즈가 많아진다
+    if (l.ies >= 0) { float av, cut; iesInfo(*this, l.ies, av, cut); fx *= sph ? av : std::min(1.f, 4 * av); ce = std::max(ce, cut); }
+    if (l.spotCos0 > -1) { float c = std::min(1.f, .5f * (l.spotCos0 + l.spotCos1)); fx *= std::max(1e-4f, sph ? .5f * (1 - c) : 1 - c * c * (c > 0)); ce = std::max(ce, std::min(l.spotCos0, l.spotCos1) - .02f); }
+    if (!sph && l.directional > 0) { float e = 1.f / std::max(1.02f - l.directional, .02f) - 1.f; if (e > 0) { ce = std::max(ce, powf(.01f, 1 / e) - .02f); pk *= (e + 2) * .5f; } }
+    float b = lum(V(l.L)) * a * texAvg(*this, l.tex); w.push_back(b * fx); wt.push_back(b * pk); wce.push_back(ce); }
   std::vector<std::pair<v3, v3>> boxes(meshes.size(), {V(1e30f), V(-1e30f)}); // 같은 메시를 수십만 번 놓아도 꼭짓점은 한 번만 훑는다
   for (size_t i = 0; i < insts.size(); i++) {
     SgInstance& I = insts[i]; if (I.mesh < 0 || I.mesh >= (int)meshes.size()) { error = "Instance mesh index error"; return; } if (I.matOffset < 0 || I.matOffset + I.matCount > (int)matTable.size()) { error = "Material table range error"; return; }
@@ -178,7 +178,7 @@ void HScene::finalize() {
       for (uint32_t t = 0; t < M.h.nTris; t++) { int m = matTable[I.matOffset + M.mat[t] % I.matCount]; const SgMaterial& T = mats[m]; SgLight l{}; l.type = SGL_TRI; l.inst = (int)i; l.prim = t; l.tex = l.ies = -1; l.spotCos0 = -2; l.radius = det < 0 ? -1.f : 1.f; l.group = T.group; l.name = I.objName; l.flags = (I.vis >> 3) & (SGLF_NOREFL | SGLF_NOREFR);
         v3 p0 = xfP(x, V(M.P + 3 * M.idx[3 * t])), p1 = xfP(x, V(M.P + 3 * M.idx[3 * t + 1])), p2 = xfP(x, V(M.P + 3 * M.idx[3 * t + 2])); l.area = .5f * length(cross(p1 - p0, p2 - p0)); float L = 0;
         if (T.flags & SGMF_EMISSIVE) { if (!av.count(m)) av[m] = T.emission.tex >= 0 ? texAvg(*this, T.emission.tex) * T.emissionMul : lum(V(T.emission.v)) * T.emissionMul; L = av[m]; if (T.flags & SGMF_THIN) l.flags |= SGLF_TWOSIDED; }
-        w.push_back(l.area > 1e-20f ? L * l.area : 0.f); wce.push_back(0.f); lights.push_back(l); }
+        w.push_back(l.area > 1e-20f ? L * l.area : 0.f); wt.push_back(w.back()); wce.push_back(0.f); lights.push_back(l); }
     }
   }
   if (getenv("SKYGI_LTLOG")) {   // 점검용: 어떤 물체가 조명을 얼마나 만드는지 적는다
@@ -190,7 +190,7 @@ void HScene::finalize() {
   double lw = 0; for (float x : w) lw += x; buildAlias(w, lightAlias); bool local = lw > 0; { auto t0 = std::chrono::steady_clock::now(); lnodes.clear(); lbits.clear(); lord.clear(); lcdf.clear(); lpin.clear(); ltDepth = 0; { // 조명 트리는 조명 고르는 계산을 5~20% 늘린다. 세기가 비슷한 조명이 많고(eff) 장면에 넓게 퍼져 있을 때(spread)만 이득이라 그때만 만든다
       double s2 = 0; for (float x : w) s2 += (double)x * x; double eff = s2 > 0 ? lw * lw / s2 : 0, sd = 0; v3 c = V(0); auto ctr = [&](const SgLight& l) { if (l.type != SGL_TRI) return V(l.p); const SgInstance& I = insts[l.inst]; const HMesh& M = *meshes[I.mesh]; return xfP(I.xform, V(M.P + 3 * M.idx[3 * l.prim])); };
       if (local && eff >= 32) { for (size_t i = 0; i < lights.size(); i++) if (w[i] > 0) c = c + ctr(lights[i]) * (float)(w[i] / lw); for (size_t i = 0; i < lights.size(); i++) if (w[i] > 0) { v3 d = ctr(lights[i]) - c; sd += dot(d, d) * (w[i] / lw); } }
-      double spread = sqrt(sd) / std::max(.5f * length(bmax - bmin), 1e-9f); const char* ev = getenv("SKYGI_TREE"); if (local && (ev ? atoi(ev) != 0 : eff >= 32 && spread >= .05)) buildLightTree(*this, w, wce);
+      double spread = sqrt(sd) / std::max(.5f * length(bmax - bmin), 1e-9f); const char* ev = getenv("SKYGI_TREE"); if (local && (ev ? atoi(ev) != 0 : eff >= 32 && spread >= .05)) buildLightTree(*this, wt, wce);
       if (getenv("SKYGI_LTLOG")) sgLog("LTLOG effective lights %.1f, spread %.3f", eff, spread); } double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); if (sec > .3 || getenv("SKYGI_LTLOG")) sgLog("Light tree: %zu lights, %zu nodes, depth %d, %.2f s", lights.size(), lnodes.size(), ltDepth, sec); }
   // 환경
   v3 sunE = V(0); bool sun = env.sunOn != 0; float rot = env.rotation;

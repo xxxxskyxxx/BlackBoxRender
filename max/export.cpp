@@ -52,13 +52,16 @@ static bool packProxy(const wstr& path, int ch1, float mm, Bytes& o, wstr& err) 
   ProxyData d; if (!loadProxy(path, d, err)) return false; uint32_t nv = (uint32_t)(d.P.size() / 3), nt = (uint32_t)(d.idx.size() / 3); const std::vector<float>*a = nullptr, *b = nullptr; for (auto& c : d.ch) { if (c.first == 1) a = &c.second; else if (c.first == ch1) b = &c.second; }
   float *P, *u0, *u1; uint32_t *I, *N; uint16_t* mt; beginMesh(o, nv, nt, (a ? 1 : 0) | (b ? 2 : 0), P, I, N, u0, u1, mt); float s = d.mm / mm; if (fabsf(s - 1) < 1e-5f) memcpy(P, d.P.data(), d.P.size() * 4); else for (size_t i = 0; i < d.P.size(); i++) P[i] = d.P[i] * s;
   memcpy(I, d.idx.data(), d.idx.size() * 4); memcpy(N, d.N.data(), d.N.size() * 4); if (u0) memcpy(u0, a->data(), a->size() * 4); if (u1) memcpy(u1, b->data(), b->size() * 4); memcpy(mt, d.mat.data(), d.mat.size() * 2); endMesh(o); return true; }
+static void unpackProxy(const Bytes& b, float mm, ProxyData& d) {
+  auto h = (SgMeshHeader*)b.data(); size_t nt = h->nTris; const uint8_t* q = b.data() + sizeof *h; d.mm = mm; d.P.resize((size_t)h->nVerts * 3); memcpy(d.P.data(), q, d.P.size() * 4); q += d.P.size() * 4;
+  d.idx.resize(nt * 3); memcpy(d.idx.data(), q, nt * 12); q += nt * 12; d.N.resize(nt * 3); memcpy(d.N.data(), q, nt * 12); q += nt * 12; if (h->flags & 1) q += nt * 24; if (h->flags & 2) q += nt * 24; /* UV가 둘이면 둘 다 건너뛰어야 재질 번호가 나온다 */ d.mat.resize(nt); memcpy(d.mat.data(), q, nt * 2); }
 static bool toProxy(Mesh& m, float mm, ProxyData& d) {
-  Bytes b; if (!packMesh(m, 1, b)) return false; auto h = (SgMeshHeader*)b.data(); size_t nt = h->nTris; const uint8_t* q = b.data() + sizeof *h; d.mm = mm; d.P.resize((size_t)h->nVerts * 3); memcpy(d.P.data(), q, d.P.size() * 4); q += d.P.size() * 4;
-  d.idx.resize(nt * 3); memcpy(d.idx.data(), q, nt * 12); q += nt * 12; d.N.resize(nt * 3); memcpy(d.N.data(), q, nt * 12); q += nt * 12; if (h->flags & 1) q += nt * 24; d.mat.resize(nt); memcpy(d.mat.data(), q, nt * 2);
+  Bytes b; if (!packMesh(m, 1, b)) return false; unpackProxy(b, mm, d); size_t nt = d.mat.size();
   for (int c = 0; c < m.getNumMaps(); c++) {
     if (!m.mapSupport(c) || !m.mapFaces(c) || m.getNumMapVerts(c) <= 0) continue; d.ch.push_back({c, {}}); auto& u = d.ch.back().second; u.resize(nt * 6);
     for (size_t f = 0; f < nt; f++) for (int k = 0; k < 3; k++) { UVVert v = m.mapVerts(c)[m.mapFaces(c)[f].t[k]]; u[f * 6 + k * 2] = v.x; u[f * 6 + k * 2 + 1] = v.y; } }
   return true; }
+static bool toProxy(const MeshData& m, float mm, ProxyData& d) { Bytes b; if (!packData(m, b)) return false; unpackProxy(b, mm, d); for (int c = 0; c < 2; c++) if (!m.uv[c].empty()) d.ch.push_back({c + 1, m.uv[c]}); return true; } // Corona 프록시(.cgeo)에서 읽은 모양
 // .vrmesh 안에 적힌 전체 면 수. 움직이는 프록시이거나 모르는 형식이면 -1
 static int vrmeshFaces(const wstr& path) {
   std::ifstream f(path, std::ios::binary); if (!f) return -1; char id[7]; uint32_t ver; uint64_t off; f.read(id, 7); f.read((char*)&ver, 4); f.read((char*)&off, 8); if (!f || memcmp(id, "vrmesh", 7)) return -1;
@@ -370,20 +373,22 @@ bool readAnyCam(INode* n, TimeValue t, CamRead& r) {
 bool exportScene(const ExportOpts& o, SharedScene& out, ExportStats& st, wstr& err) { EngCol ec;
   try { Exporter e(o, st); return e.run(out, err); } catch (const std::bad_alloc&) { err = L"Not enough memory"; } catch (const std::exception& x) { err = L"Error while reading the scene: "; for (const char* c = x.what(); *c; c++) err += (wchar_t)*c; } catch (...) { err = L"Unexpected error while reading the scene"; } return false; }
 
-// ---------------------------------------------------------------- V-Ray 프록시를 SkyGI 프록시로 바꾸기
+// ---------------------------------------------------------------- V-Ray와 Corona 프록시를 BlackBoxProxy로 바꾸기
 wstr proxyFolder() { wstr s = GetCOREInterface()->GetCurFilePath().data(); size_t k = s.find_last_of(L"\\/"); return k == wstr::npos ? L"" : s.substr(0, k + 1) + L"BlackBox_Proxies"; }
 wstr convertProxies(bool sel, const wstr& folder) {
   Interface* ip = GetCOREInterface(); if (folder.empty()) return L"Save the scene first, or give a folder for the proxy files.";
   ExportOpts o; o.t = ip->GetTime(); o.w = o.h = 64; ExportStats st; Exporter x(o, st); std::vector<INode*> v; std::function<void(INode*)> walk = [&](INode* n) { for (int i = 0; i < n->NumberOfChildren(); i++) { INode* c = n->GetChildNode(i); if (!sel || c->Selected()) v.push_back(c); walk(c); } }; walk(ip->GetRootNode());
-  std::map<Object*, Object*> made; std::vector<std::pair<INode*, Object*>> todo; std::vector<wstr> bad; std::set<wstr> files; std::set<Object*> failed;
+  std::map<Object*, Object*> made; std::vector<std::pair<INode*, Object*>> todo; std::vector<wstr> bad; std::set<wstr> files; std::set<Object*> failed, other;
   for (INode* n : v) {
-    Object* r = n->GetObjectRef(); Object* b = r ? r->FindBaseObject() : nullptr; if (!b || b->ClassID() != Class_ID(1828010099, 536368280) || failed.count(b)) continue; if (made.count(b)) { todo.push_back({n, b}); continue; }
-    prog::tick(); Props p(b, o.t); auto no = [&](const wstr& s) { bad.push_back(wstr(n->GetName()) + L": " + s); failed.insert(b); }; if (p.missing) { no(L"V-Ray is not installed on this computer"); continue; }
-    wstr f = p.S(L"filename"), src = findFile(f); if (src.empty()) { no(f.empty() ? L"no proxy file is set" : L"file not found, " + f); continue; }
+    Object* r = n->GetObjectRef(); Object* b = r ? r->FindBaseObject() : nullptr; if (!b || b->SuperClassID() != GEOMOBJECT_CLASS_ID || failed.count(b) || other.count(b)) continue; if (made.count(b)) { todo.push_back({n, b}); continue; }
+    bool vr = b->ClassID() == Class_ID(1828010099, 536368280); if (!vr && b->ClassID().PartA() != 0xffffffff && [&] { MSTR s; b->GetClassName(s MX_EN); return wstr(s.data() ? s.data() : L"") != L"CoronaProxy"; }()) { other.insert(b); continue; } Props p(b, o.t); if (!vr && coronaObj(p, GEOMOBJECT_CLASS_ID) != CO_PROXY) { other.insert(b); continue; } prog::tick(); /* Corona가 없는 컴퓨터에서는 Missing 물체로 들어 있다 */ auto no = [&](const wstr& s) { bad.push_back(wstr(n->GetName()) + L": " + s); failed.insert(b); }; ProxyData d; wstr f;
+    if (vr && p.missing) { no(L"V-Ray is not installed on this computer"); continue; }
+    if (vr) f = p.S(L"filename"); else { f = p.S(0); if (f.empty()) f = p.S(9); } wstr src = findFile(f); if (src.empty()) { no(f.empty() ? L"no proxy file is set" : L"file not found, " + f); continue; }
+    if (!vr) { MeshData g; wstr w; if (!loadCgeo(src, g, w) || !toProxy(g, x.mm, d)) { no(L"could not read the mesh" + (w.empty() ? wstr() : L", " + w)); continue; } } else {
     if (_wcsicmp(PathFindExtensionW(src.c_str()), L".vrmesh")) { no(L"only .vrmesh files can be converted"); continue; } if (vrmeshFaces(src) < 0) { no(L"animated, hair, particle or unknown .vrmesh files are not converted"); continue; }
     if (p.I(L"visibility_lists_type") && (p.count(p.find(L"visibility_list_names")) || p.count(p.find(L"visibility_list_ids")))) { no(L"proxies with a visibility list are not converted"); continue; }
-    BOOL del = FALSE; Mesh* m = x.vrayProxy(n, b, (GeomObject*)b, del, true); ProxyData d; bool whole = x.whole, ok = m && whole && toProxy(*m, x.mm, d); if (m && del) m->DeleteThis(); if (!ok) { no(whole ? L"could not read the mesh" : L"V-Ray did not load the whole mesh, try again"); continue; }
-    SHCreateDirectoryExW(nullptr, folder.c_str(), nullptr); wstr stem = PathFindFileNameW(src.c_str()), dst, e; stem.resize(stem.size() - 7); uint64_t h = proxyHashOf(d), have = 0; bool reuse = false;
+    BOOL del = FALSE; Mesh* m = x.vrayProxy(n, b, (GeomObject*)b, del, true); bool whole = x.whole, ok = m && whole && toProxy(*m, x.mm, d); if (m && del) m->DeleteThis(); if (!ok) { no(whole ? L"could not read the mesh" : L"V-Ray did not load the whole mesh, try again"); continue; } }
+    SHCreateDirectoryExW(nullptr, folder.c_str(), nullptr); wstr stem = PathFindFileNameW(src.c_str()), dst, e; PathRemoveExtensionW(&stem[0]); stem.resize(wcslen(stem.c_str())); uint64_t h = proxyHashOf(d), have = 0; bool reuse = false;
     for (int i = 1; i < 10000; i++) { dst = folder + L"\\" + stem + (i > 1 ? L"_" + std::to_wstring(i) : L"") + L".bbproxy"; if (!PathFileExistsW(dst.c_str())) break; if (proxyHash(dst, have) && have == h) { reuse = true; break; } } // 같은 내용이면 다시 쓰고, 다른 파일은 덮어쓰지 않는다
     if (!reuse && !saveProxy(dst, d, e)) { no(e); continue; } files.insert(dst); Object* q = (Object*)ip->CreateInstance(GEOMOBJECT_CLASS_ID, SKYPROXY_CID); if (!q) { no(L"could not create a BlackBoxProxy"); continue; }
     q->GetParamBlock(0)->SetValue(SY_fileName, 0, MaxSDK::AssetManagement::IAssetManager::GetInstance()->GetAsset(dst.c_str(), MaxSDK::AssetManagement::kOtherAsset)); made[b] = q; todo.push_back({n, b}); }
@@ -392,5 +397,5 @@ wstr convertProxies(bool sel, const wstr& folder) {
       Object* r = t.first->GetObjectRef(); if (r == t.second) { t.first->SetObjectRef(made[t.second]); continue; }
       while (r && r->SuperClassID() == GEN_DERIVOB_CLASS_ID) { IDerivedObject* q = (IDerivedObject*)r; Object* z = q->GetObjRef(); if (z == t.second) { q->ReferenceObject(made[t.second]); break; } r = z; } }
     theHold.Accept(L"Convert to BlackBoxProxy"); ip->RedrawViews(o.t); }
-  wstr s = L"V-Ray proxies: " + std::to_wstring(todo.size()) + L" objects converted, " + std::to_wstring(files.size()) + L" files"; if (!files.empty()) s += L"\nFolder: " + folder;
+  wstr s = L"Proxies: " + std::to_wstring(todo.size()) + L" objects converted, " + std::to_wstring(files.size()) + L" files"; if (!files.empty()) s += L"\nFolder: " + folder;
   if (!bad.empty()) { s += L"\n\nNot converted:"; for (size_t i = 0; i < bad.size() && i < 12; i++) s += L"\n" + bad[i]; if (bad.size() > 12) s += L"\n... and " + std::to_wstring(bad.size() - 12) + L" more"; for (auto& z : bad) logMsg(L"Proxy not converted: %s", z.c_str()); } return s; }

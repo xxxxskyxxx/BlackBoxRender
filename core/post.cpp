@@ -129,11 +129,12 @@ void postProcess(const Image3& in, const SgPost& P, float camE, const Lut3* lut,
     if (P.bloom > 0) { Image3 b; blurPyr(br, 3 + (int)(P.bloomSize * 6), P.bloomSize, b); float k = P.bloom * .35f; parallelFor(h, 16, [&](int y) { for (size_t q = (size_t)y * w * 3; q < (size_t)(y + 1) * w * 3; q++) src.d[q] += b.d[q] * k; }); }
     if (P.glare > 0) { // 조리개 빛줄기: 줄인 이미지에서 방향마다 누적
       int f = std::max(1, std::max(w, h) / 1000), gw = std::max(1, w / f), gh = std::max(1, h / f); Image3 s, g; s.init(gw, gh); g.init(gw, gh);
-      parallelFor(gh, 8, [&](int y) { for (int x = 0; x < gw; x++) for (int c = 0; c < 3; c++) { float a = 0; for (int j = 0; j < f; j++) for (int i = 0; i < f; i++) a += br.d[((size_t)(y * f + j) * w + x * f + i) * 3 + c]; s.d[((size_t)y * gw + x) * 3 + c] = a / (f * f); } });
-      int n = std::max(2, std::min(16, P.glareRays)), L = std::max(gw, gh) / 8;
+      parallelFor(gh, 8, [&](int y) { for (int x = 0; x < gw; x++) for (int c = 0; c < 3; c++) { float a = 0; for (int j = 0; j < f; j++) for (int i = 0; i < f; i++) a += br.d[((size_t)(y * f + j) * w + x * f + i) * 3 + c]; s.d[((size_t)y * gw + x) * 3 + c] = a / (f * f); }
+        for (int x = 0; x < gw; x++) { float* q = &s.d[((size_t)y * gw + x) * 3]; float m = maxc(V(q)), e = 1 / (1 + m * .1f); q[0] *= e; q[1] *= e; q[2] *= e; } });   // 아주 밝은 전구도 10배까지만 친다. 그대로 쓰면 슬라이더 맨 앞에서 이미 하얗게 찬다
+      int n = std::max(2, std::min(16, P.glareRays)), L = std::max(gw, gh) / 8; float ks = 0; for (int i = 1; i < L; i += 1 + i / 24) ks += expf(-5.f * i / L) * (1 + i / 24);   /* 줄기 하나의 무게 합. 이걸로 나눠야 이미지 크기가 달라도 세기가 같다 */
       parallelFor(gh, 4, [&](int y) { for (int r = 0; r < n; r++) { float a = (P.glareAngle / 180.f + 2.f * r / n) * SG_PI, dx = cosf(a), dy = sinf(a);
         for (int x = 0; x < gw; x++) for (int i = 1; i < L; i += 1 + i / 24) { int X = (int)floorf(x + dx * i + .5f), Y = (int)floorf(y + dy * i + .5f); if (X < 0 || Y < 0 || X >= gw || Y >= gh) break; float k = expf(-5.f * i / L) * (1 + i / 24); const float* q = &s.d[((size_t)Y * gw + X) * 3]; float* o = &g.d[((size_t)y * gw + x) * 3]; o[0] += q[0] * k; o[1] += q[1] * k; o[2] += q[2] * k; } } });
-      float k = std::min(1.f, P.glare) * 1.2f / n; parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) for (int c = 0; c < 3; c++) src.d[((size_t)y * w + x) * 3 + c] += k * bil(g, (x + .5f) / f - .5f, (y + .5f) / f - .5f, c); });
+      float g1 = std::min(1.f, P.glare), k = g1 * sqrtf(g1) * 4.8f / (n * std::max(ks, 1e-3f)); /* 작은 값에서 은은하게 시작하도록 1.5제곱으로 키운다 */ parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) for (int c = 0; c < 3; c++) src.d[((size_t)y * w + x) * 3 + c] += k * bil(g, (x + .5f) / f - .5f, (y + .5f) / f - .5f, c); });
     }
   }
   if (!plain && P.chroma > 0) { Image3 t = src; float k = P.chroma * .01f; parallelFor(h, 16, [&](int y) { for (int x = 0; x < w; x++) for (int c = 0; c < 3; c += 2) { float s = 1 + (c ? k : -k); src.d[((size_t)y * w + x) * 3 + c] = bil(t, (x - w * .5f) * s + w * .5f, (y - h * .5f) * s + h * .5f, c); } }); }

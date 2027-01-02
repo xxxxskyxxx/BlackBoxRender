@@ -10,10 +10,22 @@
   새 맵 BlackBoxSmoke: 3ds Max의 Smoke 맵과 같은 무늬입니다. 물결, 연기, 얼룩에 씁니다. 변환하면 Smoke 맵이 이 맵으로 바뀝니다. 전에는 그림으로 바뀌어 물결이 늘어지거나 뭉개졌습니다.
 - New map BlackBoxMix: stacks up to 8 maps or colors, each with a mask, an amount and one of 16 blend modes. The 3ds Max Mix, Composite and RGB Multiply maps and the V-Ray and Corona mix maps are converted to it.
   새 맵 BlackBoxMix: 맵이나 색을 8층까지 쌓고 층마다 마스크, 양, 섞는 방식(16가지)을 정합니다. 3ds Max의 Mix, Composite, RGB Multiply와 V-Ray, Corona의 혼합 맵이 이 맵으로 변환됩니다.
+- Corona proxies (.cgeo) are now converted to BlackBoxProxy, also on a computer without Corona. Proxies saved by older Corona versions, which were missing from the render, are now read too.
+  Corona 프록시(.cgeo)도 BlackBoxProxy로 변환됩니다. Corona가 없는 컴퓨터에서도 됩니다. 예전 Corona에서 저장해 렌더에 나오지 않던 프록시도 이제 읽습니다.
+- Less noise in scenes with many spots and IES lights: in a wedding hall with about 550 lights, the time to reach the same noise dropped by 23% and 56% in two views (RTX 4090). Brightness is unchanged.
+  스포트와 IES 조명이 많은 장면의 노이즈가 줄었습니다. 조명이 약 550개인 예식장의 두 시점에서 같은 노이즈까지 걸리는 시간이 23%, 56% 줄었습니다(RTX 4090). 밝기는 그대로입니다.
+- Post: Glare can now be set finely. It starts faint at low values and grows evenly up to 1; before, even 0.01 covered the image with streaks around bright lights. Scenes and presets that use Glare look softer than before, so set the value again if needed.
+  보정: 빛줄기(Glare)를 세밀하게 조절할 수 있습니다. 낮은 값에서는 은은하게 시작해 1까지 고르게 커집니다. 전에는 0.01만 줘도 밝은 조명 주위가 빛줄기로 덮였습니다. 빛줄기를 쓰던 장면과 프리셋은 전보다 약하게 보이니 필요하면 값을 다시 정하세요.
+- IES lights: the shape shown in views is now drawn small at the light instead of stretching toward the target. Set its size with IES View Size under Shape and Visibility (30 cm by default).
+  IES 조명: 뷰에 보이는 배광 모양이 타깃 쪽으로 길게 늘어나지 않고 조명 자리에 작게 그려집니다. 크기는 모양과 보이기의 뷰의 IES 크기에서 정합니다(기본 30cm).
 - Fixed: bump from Noise, Smoke and Gradient maps came out about 100 times too weak after converting V-Ray, Standard and Physical materials, so water looked flat. It now matches V-Ray; image bump is 15% stronger, also to match. Convert the original scene again to get this. Scenes already converted keep their values.
   고침: V-Ray, Standard, Physical 재질을 변환하면 Noise, Smoke, Gradient 맵의 범프가 약 100배 약하게 들어가 물이 평평해 보였습니다. 이제 V-Ray와 같습니다. 그림 범프도 V-Ray에 맞춰 15% 세졌습니다. 적용하려면 원본 장면을 다시 변환하세요. 이미 변환한 장면의 값은 그대로입니다.
 - Fixed: dark streaks on reflective or glass surfaces with strong bump or normal maps.
   고침: 범프나 노멀 맵을 세게 쓴 반사·유리 표면에 생기던 어두운 줄.
+- Fixed: 3ds Max standard lights with Decay turned on came out far too bright.
+  고침: 감쇠(Decay)를 켠 3ds Max 기본 조명이 훨씬 밝게 나오던 문제.
+- Fixed: a Corona proxy with vertex colors used them in place of its UVs, so its textures were wrong.
+  고침: 정점 색이 들어 있는 Corona 프록시가 UV 대신 정점 색을 써서 텍스처가 잘못 나오던 문제.
 
 ## 0.4.4
 

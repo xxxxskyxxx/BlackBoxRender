@@ -319,7 +319,7 @@ HD void surfAt(const KScene& S, const Hit& h, const Geo& g, int mat, v3 wo, floa
     s.N = norm(s.T * (n.x * M.normalAmt * f) + s.B * (n.y * M.normalAmt * g.hand) + s.N * fmax2(n.z, .05f)); // s.B는 뒷면에서 이미 뒤집혀 있다
   }
   if (M.bumpTex >= 0 && M.bumpAmt != 0) {          // 높이 차분. 텍스처 좌표 간격은 이미지 크기에 맞춘다
-    const SgTexNode* tn = &S.texs[M.bumpTex]; for (int i = 0; i < 12 && !isLeafTex(tn->type); i++) { int q = tn->type == SGT_LAYERS ? tn->texB : tn->texA >= 0 || tn->type != SGT_MIX ? tn->texA : tn->texB >= 0 ? tn->texB : tn->texM; if (q < 0) break; tn = &S.texs[q]; } if (tn->type == SGT_MULTI || (tn->type == SGT_CONST && tn->texA >= 0)) tn = &S.texs[tn->texA];
+    const SgTexNode* tn = &S.texs[M.bumpTex]; for (int i = 0; i < 12 && !isLeafTex(tn->type); i++) { int q = tn->type == SGT_LAYERS ? tn->texB : tn->texA >= 0 || tn->type != SGT_MIX ? tn->texA : tn->texB >= 0 ? tn->texB : tn->texM; if (q < 0) break; tn = &S.texs[q]; } if ((tn->type == SGT_MULTI || tn->type == SGT_CONST) && tn->texA >= 0) tn = &S.texs[tn->texA];
     float du = 1.f / 1024, rs = 1; if (tn->type == SGT_IMAGE && tn->image >= 0) { rs = fmax2(fabsf(tn->m[0]) + fabsf(tn->m[1]), 1e-4f); du = 1.f / (S.imgs[tn->image].w * rs); }
     float lu = length(g.dpdu); float e = lu > 0 ? lu * du : 1e-3f / S.unitMeters * .1f; const float st = tn->type == SGT_NOISE && tn->mode > 0 ? .1f : .05f; /* 3ds Max는 무늬 한 칸의 1/10 간격으로 기울기를 잰다. 더 촘촘히 재면 잔물결이 원본보다 거칠어진다 */ if (tn->type == SGT_NOISE) { if (tn->mode > 0 && tn->m[4] > 1.5f) { du = tn->scale * st; if (lu > 0) e = lu * du; } else e = tn->scale * st; }
     TexCtx a = c, b = c; v3 bt = norm(cross(g.ns, s.T));

@@ -214,7 +214,7 @@ To delete results, right-click an image in the Results list and choose <b>Delete
 
 ## Reading lights in the viewport
 
-In the views a BLACK BOX RENDER light shows only its shape and an arrow for its direction. Turn on <b>Show size and angle in views</b> under Shape and Visibility to also see the strength and the spread: at Directional 0 the light fills the whole 180° in front of it, and the higher Directional is, the narrower the beam. The length shows the strength and the lines take the color of the light. With an IES file, the light shows the shape of that file.
+In the views a BLACK BOX RENDER light shows only its shape and an arrow for its direction. Turn on <b>Show size and angle in views</b> under Shape and Visibility to also see the strength and the spread: at Directional 0 the light fills the whole 180° in front of it, and the higher Directional is, the narrower the beam. The length shows the strength and the lines take the color of the light. With an IES file, the light shows the shape of that file at the light itself; set how large it is drawn with <b>IES View Size cm</b> (30 by default). It does not change the light.
 
 Five <b>IES files</b> for interiors come with the renderer, and <b>Choose IES File...</b> opens their folder first: <b>Spot 15</b> (narrow accent spot), <b>Downlight 36</b> (general downlight), <b>Flood 60</b> (wide downlight), <b>Scallop</b> (draws arcs on a near wall) and <b>Wall Up Down</b> (a wall light with a beam up and a beam down). They are computed shapes, not measurements of a real product. Use the file from the maker when you need the exact light of a real fixture.
 
@@ -457,7 +457,7 @@ Real objects never have perfectly sharp edges. In BlackBoxMtl open <b>Caustics a
 
 1. Save the scene first. Proxy files and converted images go into folders next to it.
 2. Right-click an empty spot in the viewport and choose <b>BLACK BOX RENDER</b> &gt; <b>Convert V-Ray / Corona Scene...</b>. To convert only a part, select it and choose <b>Convert Selected Objects...</b>. The same command is in Render Setup under V-Ray and Corona Scenes.
-3. Check the counts and press OK. Materials and their maps, lights, the sun and sky, dome HDRIs, cameras and V-Ray proxies become BLACK BOX RENDER objects, and the renderer changes with them. While it works, a small bar next to the mouse pointer shows what is being converted and how far it is.
+3. Check the counts and press OK. Materials and their maps, lights, the sun and sky, dome HDRIs, cameras and V-Ray and Corona proxies become BLACK BOX RENDER objects, and the renderer changes with them. While it works, a small bar next to the mouse pointer shows what is being converted and how far it is.
 4. Read the result window. It lists everything that could not be matched exactly, and whether the scene still needs V-Ray or Corona.
 
 In a Corona scene, the HDRI set under Scene Environment in the Corona render settings becomes a BlackBoxLight dome with that HDRI as its Texture. If the scene already has a dome light, that light is kept and the result window says so. Convert before you save: if you only switch the renderer, the Corona environment is lost once the scene is saved and reopened. Instanced lights stay instances, so changing one changes them all.
@@ -490,21 +490,21 @@ A <b>V-Ray Clipper</b> becomes a <b>BlackBoxClip</b> when you convert the scene 
 
 | Option | What it does |
 |---|---|
-| **Corona proxy (.cgeo)** | Read without Corona installed. |
+| **Corona proxy (.cgeo)** | Read and converted without Corona installed. |
 | **V-Ray proxy (.vrmesh)** | V-Ray must be installed. To use the scene without V-Ray, convert the proxies as described below. |
 
 
-## BlackBoxProxy: V-Ray proxies without V-Ray
+## BlackBoxProxy: proxies without V-Ray or Corona
 
 ![](../installer/guide_img/p_proxy.png)
 
 *The BlackBoxProxy panel.*
 
-1. On a computer with V-Ray, open the scene and save it.
-2. In Render Setup, press <b>Convert V-Ray Proxies to BlackBoxProxy...</b>. Each proxy is saved as a .bbproxy file in the <b>BlackBox_Proxies</b> folder next to the scene, and a BlackBoxProxy takes its place.
+1. Open the scene and save it. If it has V-Ray proxies, do this on a computer with V-Ray; Corona proxies do not need Corona.
+2. In Render Setup, press <b>Convert Proxies to BlackBoxProxy...</b>. Each proxy is saved as a .bbproxy file in the <b>BlackBox_Proxies</b> folder next to the scene, and a BlackBoxProxy takes its place.
 3. Also run <b>Convert All Materials</b> and <b>Convert All Lights</b> if the scene uses V-Ray materials and lights. Save the scene, and copy it together with the BlackBox_Proxies folder.
 
-Position, instances, modifiers, material IDs and UVs are kept. The .vrmesh files are not changed, and Ctrl+Z brings the V-Ray proxies back. Animated proxies, hair, particles and proxies with a visibility list are not converted; the result window lists them.
+Position, instances, modifiers, material IDs and UVs are kept. The .vrmesh and .cgeo files are not changed, and Ctrl+Z brings the original proxies back. Animated proxies, hair, particles and proxies with a visibility list are not converted; the result window lists them.
 
 When materials and lights are converted, V-Ray bitmaps become standard 3ds Max Bitmaps with the same tiling, cropping, gamma and brightness. The result window then tells you whether anything in the scene <b>still needs V-Ray</b>.
 

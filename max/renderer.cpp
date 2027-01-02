@@ -62,7 +62,7 @@ static bool ask(HWND h, const wchar_t* s) { return MessageBoxW(h, s, L"BLACK BOX
       case IDC_SR_CONVSEL: MessageBoxW(h, (L"Materials: " + std::to_wstring(convertMaterials(true)) + L" converted").c_str(), L"BLACK BOX RENDER", MB_OK); return TRUE;
       case IDC_SR_CONVLIGHT: if (ask(h, L"Converts all lights in the scene to BlackBoxLight and BlackBoxSun. You can undo this with Ctrl+Z.")) MessageBoxW(h, (L"Lights: " + std::to_wstring(convertLights()) + L" converted" + leftMsg()).c_str(), L"BLACK BOX RENDER", MB_OK); return TRUE;
       case IDC_SR_CONVPROXY: {
-        if (!ask(h, L"Saves every V-Ray proxy in the scene as a .bbproxy file and puts a BlackBoxProxy in its place. V-Ray must be installed on this computer. The original .vrmesh files are not changed. You can undo this with Ctrl+Z.")) return TRUE; wstr d = proxyFolder();
+        if (!ask(h, L"Saves every V-Ray and Corona proxy in the scene as a .bbproxy file and puts a BlackBoxProxy in its place. V-Ray proxies need V-Ray on this computer; Corona proxies do not need Corona. The original files are not changed. You can undo this with Ctrl+Z.")) return TRUE; wstr d = proxyFolder();
         if (d.empty()) { BROWSEINFOW b{}; b.hwndOwner = h; b.lpszTitle = TW(L"The scene is not saved yet. Choose a folder for the proxy files"); b.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE; if (PIDLIST_ABSOLUTE q = SHBrowseForFolderW(&b)) { wchar_t f[MAX_PATH]; if (SHGetPathFromIDListW(q, f)) d = f; CoTaskMemFree(q); } if (d.empty()) return TRUE; }
         HCURSOR c = SetCursor(LoadCursor(nullptr, IDC_WAIT)); wstr s = convertProxies(false, d) + leftMsg(); SetCursor(c); MessageBoxW(h, s.c_str(), L"BLACK BOX RENDER", MB_OK); return TRUE; } }
     return FALSE; } };

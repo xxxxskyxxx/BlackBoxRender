@@ -112,157 +112,157 @@
 #define IDS_SL_OBJ 475
 #define IDC_SL_IES 1679
 #define IDD_SL_OPT 2044
-#define IDS_SL_OPT 487
-#define IDC_SL_BGPICK 1685
+#define IDS_SL_OPT 488
+#define IDC_SL_BGPICK 1687
 #define IDD_SL_BG 2045
-#define IDS_SL_BG 488
-#define IDC_SL_SPLINES_LB 1691
-#define IDC_SL_SPLLIST 1694
-#define IDC_SL_SPLCLEAR 1695
+#define IDS_SL_BG 489
+#define IDC_SL_SPLINES_LB 1693
+#define IDC_SL_SPLLIST 1696
+#define IDC_SL_SPLCLEAR 1697
 #define IDD_SL_SPL 2046
-#define IDS_SL_SPL 494
+#define IDS_SL_SPL 495
 #define IDD_SU_MAIN 2047
-#define IDS_SU_MAIN 510
-#define IDC_SU_TGTINFO 1719
-#define IDC_SU_TARGET 1720
-#define IDC_SU_TGTSEL 1721
-#define IDC_SU_TGTPT 1722
-#define IDC_SU_TGTOBJ 1723
+#define IDS_SU_MAIN 511
+#define IDC_SU_TGTINFO 1721
+#define IDC_SU_TARGET 1722
+#define IDC_SU_TGTSEL 1723
+#define IDC_SU_TGTPT 1724
+#define IDC_SU_TGTOBJ 1725
 #define IDD_SU_TGT 2048
-#define IDS_SU_TGT 511
+#define IDS_SU_TGT 512
 #define IDD_SU_LOOK 2049
-#define IDS_SU_LOOK 524
-#define IDC_SU_HDRIPICK 1744
-#define IDC_SU_HDRICLEAR 1745
-#define IDC_SU_HDRIINFO 1750
+#define IDS_SU_LOOK 525
+#define IDC_SU_HDRIPICK 1746
+#define IDC_SU_HDRICLEAR 1747
+#define IDC_SU_HDRIINFO 1752
 #define IDD_SU_HDRI 2050
-#define IDS_SU_HDRI 530
-#define IDC_SU_BGPICK 1765
+#define IDS_SU_HDRI 531
+#define IDC_SU_BGPICK 1767
 #define IDD_SU_BG 2051
-#define IDS_SU_BG 488
-#define IDC_SH_PICK 1777
-#define IDC_SH_ADD 1778
-#define IDC_SH_CLEAR 1779
-#define IDC_SH_INFO 1780
+#define IDS_SU_BG 489
+#define IDC_SH_PICK 1779
+#define IDC_SH_ADD 1780
+#define IDC_SH_CLEAR 1781
+#define IDC_SH_INFO 1782
 #define IDD_SH_MASK 2052
-#define IDS_SH_MASK 537
-#define IDC_SC_SHAPENODES_LB 1789
-#define IDC_SC_SPICK 1792
-#define IDC_SC_SLIST 1793
-#define IDC_SC_BOX 1794
+#define IDS_SH_MASK 538
+#define IDC_SC_SHAPENODES_LB 1791
+#define IDC_SC_SPICK 1794
+#define IDC_SC_SLIST 1795
+#define IDC_SC_BOX 1796
 #define IDD_SC_CLIP 2053
-#define IDS_SC_CLIP 542
-#define IDC_SC_EDIT 1796
-#define IDC_SC_NOMTL 1797
-#define IDC_SC_INFO 1798
+#define IDS_SC_CLIP 543
+#define IDC_SC_EDIT 1798
+#define IDC_SC_NOMTL 1799
+#define IDC_SC_INFO 1800
 #define IDD_SC_CAP 2054
-#define IDS_SC_CAP 544
-#define IDC_SC_NODES_LB 1801
-#define IDC_SC_PICK 1804
-#define IDC_SC_LIST 1805
-#define IDC_SC_CLEAR 1806
+#define IDS_SC_CAP 545
+#define IDC_SC_NODES_LB 1803
+#define IDC_SC_PICK 1806
+#define IDC_SC_LIST 1807
+#define IDC_SC_CLEAR 1808
 #define IDD_SC_ONLY 2055
-#define IDS_SC_ONLY 545
-#define IDC_DC_PLACE 1808
+#define IDS_SC_ONLY 546
+#define IDC_DC_PLACE 1810
 #define IDD_DC_MAIN 2056
-#define IDS_DC_MAIN 549
-#define IDC_DC_EDIT 1821
-#define IDC_DC_PBR 1822
-#define IDC_DC_NOMTL 1823
-#define IDC_DC_INFO 1824
+#define IDS_DC_MAIN 550
+#define IDC_DC_EDIT 1823
+#define IDC_DC_PBR 1824
+#define IDC_DC_NOMTL 1825
+#define IDC_DC_INFO 1826
 #define IDD_DC_MTL 2057
-#define IDS_DC_MTL 554
-#define IDC_DC_NODES_LB 1837
-#define IDC_DC_LIST 1840
+#define IDS_DC_MTL 555
+#define IDC_DC_NODES_LB 1839
+#define IDC_DC_LIST 1842
 #define IDD_DC_WHERE 2058
 #define IDS_DC_WHERE 210
-#define IDC_SR_FRAME 1842
-#define IDC_SR_LANG 1843
-#define IDC_SR_QPRESET 1844
+#define IDC_SR_FRAME 1844
+#define IDC_SR_LANG 1845
+#define IDC_SR_QPRESET 1846
 #define IDD_SR_QUAL 2059
-#define IDS_SR_QUAL 583
+#define IDS_SR_QUAL 584
 #define IDD_SR_ENV 2060
-#define IDS_SR_ENV 600
-#define IDC_SR_CHALL 1888
-#define IDC_SR_CHNONE 1889
+#define IDS_SR_ENV 601
+#define IDC_SR_CHALL 1890
+#define IDC_SR_CHNONE 1891
 #define IDD_SR_CHAN 2061
-#define IDS_SR_CHAN 611
-#define IDC_SR_DIR 1910
-#define IDC_SR_SHOW 1916
+#define IDS_SR_CHAN 612
+#define IDC_SR_DIR 1912
+#define IDC_SR_SHOW 1918
 #define IDD_SR_SAVE 2062
-#define IDS_SR_SAVE 619
-#define IDC_SR_CONVSCENE 1917
-#define IDC_SR_CONVALL 1918
-#define IDC_SR_CONVSEL 1919
-#define IDC_SR_CONVLIGHT 1920
-#define IDC_SR_CONVPROXY 1921
+#define IDS_SR_SAVE 620
+#define IDC_SR_CONVSCENE 1919
+#define IDC_SR_CONVALL 1920
+#define IDC_SR_CONVSEL 1921
+#define IDC_SR_CONVLIGHT 1922
+#define IDC_SR_CONVPROXY 1923
 #define IDD_SR_CONV 2063
-#define IDS_SR_CONV 620
-#define IDC_SR_ANIMINFO 1922
-#define IDC_SR_ANIMDIR 1933
-#define IDC_SR_ANIMGO 1937
+#define IDS_SR_CONV 621
+#define IDC_SR_ANIMINFO 1924
+#define IDC_SR_ANIMDIR 1935
+#define IDC_SR_ANIMGO 1939
 #define IDD_SR_ANIM 2064
-#define IDS_SR_ANIM 628
-#define IDC_SY_INFO 1940
+#define IDS_SR_ANIM 629
+#define IDC_SY_INFO 1942
 #define IDD_SY_MAIN 2065
-#define IDS_SY_MAIN 635
-#define IDC_CA_INFO 1948
-#define IDC_CA_ISO 1949
-#define IDC_CA_TOP 1950
-#define IDC_CA_FRONT 1951
-#define IDC_CA_SIDE 1952
-#define IDC_CA_LOOK 1953
-#define IDC_CA_MATCH 1954
-#define IDC_CA_TARGET 1955
+#define IDS_SY_MAIN 636
+#define IDC_CA_INFO 1950
+#define IDC_CA_ISO 1951
+#define IDC_CA_TOP 1952
+#define IDC_CA_FRONT 1953
+#define IDC_CA_SIDE 1954
+#define IDC_CA_LOOK 1955
+#define IDC_CA_MATCH 1956
+#define IDC_CA_TARGET 1957
 #define IDD_CA_VIEW 2066
-#define IDS_CA_VIEW 641
-#define IDC_CA_LEVEL 1963
+#define IDS_CA_VIEW 642
+#define IDC_CA_LEVEL 1965
 #define IDD_CA_VERT 2067
-#define IDS_CA_VERT 645
-#define IDC_CA_PICK 1969
-#define IDC_CA_RANGE 1979
+#define IDS_CA_VERT 646
+#define IDC_CA_PICK 1971
+#define IDC_CA_RANGE 1981
 #define IDD_CA_DOF 2068
-#define IDS_CA_DOF 656
+#define IDS_CA_DOF 657
 #define IDD_CA_EXPO 2069
-#define IDS_CA_EXPO 584
+#define IDS_CA_EXPO 585
 #define IDD_CA_CLIP 2070
-#define IDS_CA_CLIP 663
-#define IDC_CT_INFO 1995
-#define IDC_CT_SURFACES_LB 1996
-#define IDC_CT_SURFLIST 1999
-#define IDC_CT_SOURCES_LB 2000
-#define IDC_CT_SRCLIST 2003
-#define IDC_CT_SRCAMT_E 2004
-#define IDC_CT_SRCAMT_S 2005
+#define IDS_CA_CLIP 664
+#define IDC_CT_INFO 1997
+#define IDC_CT_SURFACES_LB 1998
+#define IDC_CT_SURFLIST 2001
+#define IDC_CT_SOURCES_LB 2002
+#define IDC_CT_SRCLIST 2005
+#define IDC_CT_SRCAMT_E 2006
+#define IDC_CT_SRCAMT_S 2007
 #define IDD_CT_MAIN 2071
-#define IDS_CT_MAIN 664
-#define IDC_CT_FUREDIT 2035
+#define IDS_CT_MAIN 665
+#define IDC_CT_FUREDIT 2037
 #define IDD_CT_FUR 2072
-#define IDS_CT_FUR 683
-#define IDC_CT_PATPIC 2036
-#define IDC_CT_PATPICK 2038
-#define IDC_CT_SEED 2065
+#define IDS_CT_FUR 684
+#define IDC_CT_PATPIC 2038
+#define IDC_CT_PATPICK 2040
+#define IDC_CT_SEED 2067
 #define IDD_CT_AMOUNT 2073
-#define IDS_CT_AMOUNT 710
-#define IDC_CT_PATHS_LB 2066
-#define IDC_CT_PATHLIST 2069
+#define IDS_CT_AMOUNT 711
+#define IDC_CT_PATHS_LB 2068
+#define IDC_CT_PATHLIST 2071
 #define IDD_CT_PATH 2074
-#define IDS_CT_PATH 711
+#define IDS_CT_PATH 712
 #define IDD_CT_GROUP 2075
-#define IDS_CT_GROUP 731
+#define IDS_CT_GROUP 732
 #define IDD_CT_CUT 2076
-#define IDS_CT_CUT 734
+#define IDS_CT_CUT 735
 #define IDD_CT_VARY 2077
-#define IDS_CT_VARY 753
-#define IDC_CT_AREAS_LB 2128
-#define IDC_CT_AVOID_LB 2131
+#define IDS_CT_VARY 754
+#define IDC_CT_AREAS_LB 2130
+#define IDC_CT_AVOID_LB 2133
 #define IDD_CT_WHERE 2078
 #define IDS_CT_WHERE 210
 #define IDD_CT_EDGE 2079
-#define IDS_CT_EDGE 767
-#define IDC_CT_BAKE 2147
+#define IDS_CT_EDGE 768
+#define IDC_CT_BAKE 2149
 #define IDD_CT_SHOW 2080
-#define IDS_CT_SHOW 774
+#define IDS_CT_SHOW 775
 enum { SM_baseColor = 0, SM_baseMapAmount = 1, SM_baseMap = 2, SM_roughMode = 3, SM_roughness = 4, SM_roughMap = 5, SM_metalness = 6, SM_metalMap = 7, SM_specular = 8, SM_specMap = 9, SM_ior = 10, SM_edgeColor = 11, SM_pbrAO = 200, SM_pbrHeight = 201, SM_tileU = 202, SM_tileV = 203, SM_tileAngle = 204, SM_projection = 205, SM_triSize = 206, SM_varyBy = 220, SM_varyU = 221, SM_varyV = 222, SM_varyRotation = 223, SM_varyRot90 = 224, SM_varySize = 225, SM_varyBlend = 226, SM_varyHue = 227, SM_varySat = 228, SM_varyBright = 229, SM_varyGamma = 230, SM_varySeed = 231, SM_sss = 240, SM_sssMap = 241, SM_sssRadius = 242, SM_sssColor = 243, SM_transparency = 12, SM_transMap = 13, SM_transColor = 14, SM_transColorMap = 15, SM_absorbColor = 16, SM_absorbDist = 17, SM_thin = 18, SM_opacity = 20, SM_opacityMap = 21, SM_translucency = 22, SM_translMap = 23, SM_translColor = 24, SM_translColorMap = 25, SM_coat = 26, SM_coatMap = 27, SM_coatRoughness = 28, SM_coatRoughMap = 29, SM_coatIor = 30, SM_sheen = 31, SM_sheenMap = 32, SM_sheenColor = 33, SM_sheenRoughness = 34, SM_anisotropy = 35, SM_anisoMap = 36, SM_anisoRotation = 37, SM_anisoRotMap = 38, SM_bumpAmount = 39, SM_bumpMap = 40, SM_bumpRelative = 260, SM_normalAmount = 41, SM_normalMap = 42, SM_normalFlipG = 43, SM_normalFlipR = 44, SM_dispOn = 250, SM_dispAmount = 251, SM_dispMap = 252, SM_dispLevel = 253, SM_dispDetail = 290, SM_dispLineWidth = 291, SM_dispSharpness = 292, SM_dispFine = 293, SM_dispShape = 294, SM_dispLow = 295, SM_dispHigh = 296, SM_emission = 45, SM_emissionMap = 46, SM_emissionColor = 47, SM_lightGroup = 48, SM_giGenerate = 280, SM_giReceive = 281, SM_giBleed = 284, SM_caustics = 19, SM_roundRadius = 282, SM_roundMode = 283, SM_layer1 = 49, SM_layerAmount1 = 50, SM_layerMask1 = 51, SM_layer2 = 52, SM_layerAmount2 = 53, SM_layerMask2 = 54, SM_layer3 = 55, SM_layerAmount3 = 56, SM_layerMask3 = 57 };
 enum { SM_NTEX = 22, SM_NMTL = 3, SM_NPAR = 58 };
 #define SM_BLOCK(desc, extra) static ParamBlockDesc2 blkSM(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + extra, 0, 13, \
@@ -771,15 +771,15 @@ enum { SB_NTEX = 0, SB_NMTL = 0, SB_NPAR = 26 };
   SB_rndBright, _T("rndBright"), TYPE_FLOAT, P_ANIMATABLE, 451, p_default, 0.0f, p_range, 0.0f, 1.0f, p_ui, 4, TYPE_SLIDER, EDITTYPE_FLOAT, 1636, 1637, 4, p_end, \
   SB_seed, _T("seed"), TYPE_INT, 0, 133, p_default, 1, p_range, 0, 999999, p_ui, 4, TYPE_SPINNER, EDITTYPE_INT, 1638, 1639, 1.0f, p_end, \
   p_end)
-enum { SL_enabled = 0, SL_shape = 1, SL_width = 2, SL_height = 3, SL_intensity = 4, SL_units = 5, SL_colorMode = 6, SL_color = 7, SL_kelvin = 8, SL_colorMap = 9, SL_nodes = 10, SL_keepMaterial = 11, SL_directional = 12, SL_cone = 13, SL_penumbra = 14, SL_showExtent = 131, SL_twoSided = 15, SL_visible = 16, SL_visibleReflect = 17, SL_visibleRefract = 30, SL_lightGroup = 18, SL_iesFile = 19, SL_iesBrightness = 130, SL_bgMode = 120, SL_bgColor = 121, SL_bgHdri = 122, SL_bgMap = 125, SL_bgRotation = 123, SL_bgExposure = 124, SL_splines = 140, SL_splineThick = 141, SL_splineCaps = 142 };
-enum { SL_NTEX = 2, SL_NMTL = 0, SL_NPAR = 20 };
+enum { SL_enabled = 0, SL_shape = 1, SL_width = 2, SL_height = 3, SL_intensity = 4, SL_units = 5, SL_colorMode = 6, SL_color = 7, SL_kelvin = 8, SL_colorMap = 9, SL_nodes = 10, SL_keepMaterial = 11, SL_directional = 12, SL_cone = 13, SL_penumbra = 14, SL_showExtent = 131, SL_twoSided = 15, SL_visible = 16, SL_visibleReflect = 17, SL_visibleRefract = 30, SL_lightGroup = 18, SL_iesFile = 19, SL_iesBrightness = 130, SL_iesViewSize = 132, SL_bgMode = 120, SL_bgColor = 121, SL_bgHdri = 122, SL_bgMap = 125, SL_bgRotation = 123, SL_bgExposure = 124, SL_splines = 140, SL_splineThick = 141, SL_splineCaps = 142 };
+enum { SL_NTEX = 2, SL_NMTL = 0, SL_NPAR = 131 };
 #define SL_BLOCK(desc, extra) static ParamBlockDesc2 blkSL(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + P_HASCATEGORY + extra, 0, 6, \
   0, 2041, 473, 0, 0, &lightProc, 4000, \
   1, 2042, 474, 0, 0, &lightProc, 4001, \
   2, 2043, 475, 0, 0, &lightProc, 4002, \
-  3, 2044, 487, 0, 0, &lightProc, 4003, \
-  4, 2045, 488, 0, 0, &lightProc, 4004, \
-  5, 2046, 494, 0, 0, &lightProc, 4005, \
+  3, 2044, 488, 0, 0, &lightProc, 4003, \
+  4, 2045, 489, 0, 0, &lightProc, 4004, \
+  5, 2046, 495, 0, 0, &lightProc, 4005, \
   SL_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1640, p_end, \
   SL_shape, _T("shape"), TYPE_INT, 0, 317, p_default, 0, p_range, 0, 6, p_ui, 0, TYPE_INT_COMBOBOX, 1641, 7, 454, 455, 456, 457, 458, 459, 460, p_end, \
   SL_width, _T("width"), TYPE_WORLD, P_ANIMATABLE, 461, p_default, 100.0f, p_range, 0.0f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1642, 1643, 0.1f, p_end, \
@@ -803,327 +803,328 @@ enum { SL_NTEX = 2, SL_NMTL = 0, SL_NPAR = 20 };
   SL_lightGroup, _T("lightGroup"), TYPE_INT, 0, 186, p_default, 1, p_range, 1, 8, p_ui, 3, TYPE_SPINNER, EDITTYPE_INT, 1676, 1677, 1.0f, p_end, \
   SL_iesFile, _T("iesFile"), TYPE_STRING, 0, 485, p_ui, 3, TYPE_EDITBOX, 1678, p_end, \
   SL_iesBrightness, _T("iesBrightness"), TYPE_FLOAT, P_ANIMATABLE, 486, p_default, 1.0f, p_range, 0.0f, 100000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1680, 1681, 0.05f, p_end, \
-  SL_bgMode, _T("bgMode"), TYPE_INT, 0, 488, p_default, 0, p_range, 0, 2, p_ui, 4, TYPE_INT_COMBOBOX, 1682, 3, 489, 490, 100, p_end, \
-  SL_bgColor, _T("bgColor"), TYPE_RGBA, P_ANIMATABLE, 491, p_default, Color(0.8f, 0.8f, 0.8f), p_ui, 4, TYPE_COLORSWATCH, 1683, p_end, \
-  SL_bgHdri, _T("bgHdri"), TYPE_STRING, 0, 492, p_ui, 4, TYPE_EDITBOX, 1684, p_end, \
-  SL_bgMap, _T("bgMap"), TYPE_TEXMAP, 0, 493, p_subtexno, 1, p_ui, 4, TYPE_TEXMAPBUTTON, 1686, p_end, \
-  SL_bgRotation, _T("bgRotation"), TYPE_FLOAT, P_ANIMATABLE, 128, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1687, 1688, 1.0f, p_end, \
-  SL_bgExposure, _T("bgExposure"), TYPE_FLOAT, P_ANIMATABLE, 435, p_default, 0.0f, p_range, -10.0f, 10.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1689, 1690, 0.1f, p_end, \
-  SL_splines, _T("splines"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 494, p_ui, 5, TYPE_NODELISTBOX, 1691, 1692, 0, 1693, p_sclassID, SHAPE_CLASS_ID, p_accessor, &lightAcc, p_end, \
-  SL_splineThick, _T("splineThick"), TYPE_WORLD, P_ANIMATABLE, 495, p_default, 2.0f, p_range, 0.001f, 1000000000.0f, p_ui, 5, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1696, 1697, 0.1f, p_end, \
-  SL_splineCaps, _T("splineCaps"), TYPE_BOOL, 0, 496, p_default, TRUE, p_ui, 5, TYPE_SINGLECHEKBOX, 1698, p_end, \
+  SL_iesViewSize, _T("iesViewSize"), TYPE_FLOAT, P_ANIMATABLE, 487, p_default, 30.0f, p_range, 1.0f, 10000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1682, 1683, 1.0f, p_end, \
+  SL_bgMode, _T("bgMode"), TYPE_INT, 0, 489, p_default, 0, p_range, 0, 2, p_ui, 4, TYPE_INT_COMBOBOX, 1684, 3, 490, 491, 100, p_end, \
+  SL_bgColor, _T("bgColor"), TYPE_RGBA, P_ANIMATABLE, 492, p_default, Color(0.8f, 0.8f, 0.8f), p_ui, 4, TYPE_COLORSWATCH, 1685, p_end, \
+  SL_bgHdri, _T("bgHdri"), TYPE_STRING, 0, 493, p_ui, 4, TYPE_EDITBOX, 1686, p_end, \
+  SL_bgMap, _T("bgMap"), TYPE_TEXMAP, 0, 494, p_subtexno, 1, p_ui, 4, TYPE_TEXMAPBUTTON, 1688, p_end, \
+  SL_bgRotation, _T("bgRotation"), TYPE_FLOAT, P_ANIMATABLE, 128, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1689, 1690, 1.0f, p_end, \
+  SL_bgExposure, _T("bgExposure"), TYPE_FLOAT, P_ANIMATABLE, 435, p_default, 0.0f, p_range, -10.0f, 10.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1691, 1692, 0.1f, p_end, \
+  SL_splines, _T("splines"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 495, p_ui, 5, TYPE_NODELISTBOX, 1693, 1694, 0, 1695, p_sclassID, SHAPE_CLASS_ID, p_accessor, &lightAcc, p_end, \
+  SL_splineThick, _T("splineThick"), TYPE_WORLD, P_ANIMATABLE, 496, p_default, 2.0f, p_range, 0.001f, 1000000000.0f, p_ui, 5, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1698, 1699, 0.1f, p_end, \
+  SL_splineCaps, _T("splineCaps"), TYPE_BOOL, 0, 497, p_default, TRUE, p_ui, 5, TYPE_SINGLECHEKBOX, 1700, p_end, \
   p_end)
 enum { SU_enabled = 0, SU_mode = 1, SU_azimuth = 2, SU_altitude = 3, SU_month = 4, SU_day = 5, SU_hour = 6, SU_latitude = 7, SU_longitude = 8, SU_timezone = 9, SU_north = 10, SU_sunMul = 11, SU_sunSize = 12, SU_sunColor = 13, SU_skyMul = 14, SU_haze = 130, SU_hazeColor = 131, SU_turbidity = 15, SU_ground = 16, SU_sunVisible = 17, SU_skyVisible = 18, SU_sunGroup = 19, SU_skyGroup = 20, SU_hdri = 100, SU_hdriMap = 109, SU_hdriRotation = 101, SU_hdriSun = 102, SU_hdriExposure = 103, SU_hdriGamma = 104, SU_hdriTint = 105, SU_hdriHue = 106, SU_hdriSaturation = 107, SU_hdriBlur = 108, SU_bgMode = 120, SU_bgColor = 121, SU_bgHdri = 122, SU_bgMap = 125, SU_bgRotation = 123, SU_bgExposure = 124 };
 enum { SU_NTEX = 2, SU_NMTL = 0, SU_NPAR = 21 };
 #define SU_BLOCK(desc, extra) static ParamBlockDesc2 blkSU(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + P_HASCATEGORY + extra, 0, 5, \
-  0, 2047, 510, 0, 0, &sunProc, 4000, \
-  1, 2048, 511, 0, 0, &sunProc, 4001, \
-  2, 2049, 524, 0, 0, &koProc, 4002, \
-  3, 2050, 530, 0, 0, &sunProc, 4003, \
-  4, 2051, 488, 0, 0, &sunProc, 4004, \
-  SU_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1699, p_end, \
-  SU_mode, _T("mode"), TYPE_INT, 0, 497, p_default, 0, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1700, 3, 498, 499, 500, p_end, \
-  SU_azimuth, _T("azimuth"), TYPE_FLOAT, P_ANIMATABLE, 501, p_default, 135.0f, p_range, 0.0f, 360.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1701, 1702, 1.0f, p_end, \
-  SU_altitude, _T("altitude"), TYPE_FLOAT, P_ANIMATABLE, 502, p_default, 45.0f, p_range, -10.0f, 90.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1703, 1704, 1.0f, p_end, \
-  SU_month, _T("month"), TYPE_INT, 0, 503, p_default, 6, p_range, 1, 12, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1705, 1706, 1.0f, p_end, \
-  SU_day, _T("day"), TYPE_INT, 0, 504, p_default, 21, p_range, 1, 31, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1707, 1708, 1.0f, p_end, \
-  SU_hour, _T("hour"), TYPE_FLOAT, P_ANIMATABLE, 505, p_default, 15.0f, p_range, 0.0f, 24.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1709, 1710, 0.25f, p_end, \
-  SU_latitude, _T("latitude"), TYPE_FLOAT, P_ANIMATABLE, 506, p_default, 37.57f, p_range, -90.0f, 90.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1711, 1712, 0.1f, p_end, \
-  SU_longitude, _T("longitude"), TYPE_FLOAT, P_ANIMATABLE, 507, p_default, 126.98f, p_range, -180.0f, 180.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1713, 1714, 0.1f, p_end, \
-  SU_timezone, _T("timezone"), TYPE_FLOAT, P_ANIMATABLE, 508, p_default, 9.0f, p_range, -12.0f, 14.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1715, 1716, 0.5f, p_end, \
-  SU_north, _T("north"), TYPE_FLOAT, P_ANIMATABLE, 509, p_default, 0.0f, p_range, 0.0f, 360.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1717, 1718, 1.0f, p_end, \
-  SU_sunMul, _T("sunMul"), TYPE_FLOAT, P_ANIMATABLE, 512, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1724, 1725, 0.05f, p_end, \
-  SU_sunSize, _T("sunSize"), TYPE_FLOAT, P_ANIMATABLE, 513, p_default, 1.0f, p_range, 0.1f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1726, 1727, 0.1f, p_end, \
-  SU_sunColor, _T("sunColor"), TYPE_RGBA, P_ANIMATABLE, 514, p_default, Color(1.0f, 1.0f, 1.0f), p_ui, 2, TYPE_COLORSWATCH, 1728, p_end, \
-  SU_skyMul, _T("skyMul"), TYPE_FLOAT, P_ANIMATABLE, 515, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1729, 1730, 0.05f, p_end, \
-  SU_haze, _T("haze"), TYPE_FLOAT, P_ANIMATABLE, 516, p_default, 0.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1731, 1732, 0.01f, p_end, \
-  SU_hazeColor, _T("hazeColor"), TYPE_RGBA, P_ANIMATABLE, 517, p_default, Color(1.0f, 1.0f, 1.0f), p_ui, 2, TYPE_COLORSWATCH, 1733, p_end, \
-  SU_turbidity, _T("turbidity"), TYPE_FLOAT, P_ANIMATABLE, 518, p_default, 2.5f, p_range, 1.7f, 10.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1734, 1735, 0.1f, p_end, \
-  SU_ground, _T("ground"), TYPE_RGBA, P_ANIMATABLE, 519, p_default, Color(0.25f, 0.25f, 0.25f), p_ui, 2, TYPE_COLORSWATCH, 1736, p_end, \
-  SU_sunVisible, _T("sunVisible"), TYPE_BOOL, 0, 520, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1737, p_end, \
-  SU_skyVisible, _T("skyVisible"), TYPE_BOOL, 0, 521, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1738, p_end, \
-  SU_sunGroup, _T("sunGroup"), TYPE_INT, 0, 522, p_default, 1, p_range, 1, 8, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 1739, 1740, 1.0f, p_end, \
-  SU_skyGroup, _T("skyGroup"), TYPE_INT, 0, 523, p_default, 2, p_range, 1, 8, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 1741, 1742, 1.0f, p_end, \
-  SU_hdri, _T("hdri"), TYPE_STRING, 0, 492, p_ui, 3, TYPE_EDITBOX, 1743, p_accessor, &sunAcc, p_end, \
-  SU_hdriMap, _T("hdriMap"), TYPE_TEXMAP, 0, 493, p_subtexno, 0, p_ui, 3, TYPE_TEXMAPBUTTON, 1746, p_accessor, &sunAcc, p_end, \
-  SU_hdriRotation, _T("hdriRotation"), TYPE_FLOAT, P_ANIMATABLE, 128, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1747, 1748, 1.0f, p_accessor, &sunAcc, p_end, \
-  SU_hdriSun, _T("hdriSun"), TYPE_INT, 0, 525, p_default, 0, p_range, 0, 2, p_ui, 3, TYPE_INT_COMBOBOX, 1749, 3, 526, 527, 528, p_accessor, &sunAcc, p_end, \
-  SU_hdriExposure, _T("hdriExposure"), TYPE_FLOAT, P_ANIMATABLE, 435, p_default, 0.0f, p_range, -10.0f, 10.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1751, 1752, 0.1f, p_end, \
-  SU_hdriGamma, _T("hdriGamma"), TYPE_FLOAT, P_ANIMATABLE, 240, p_default, 1.0f, p_range, 0.1f, 5.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1753, 1754, 0.02f, p_end, \
-  SU_hdriTint, _T("hdriTint"), TYPE_RGBA, P_ANIMATABLE, 100, p_default, Color(1.0f, 1.0f, 1.0f), p_ui, 3, TYPE_COLORSWATCH, 1755, p_end, \
-  SU_hdriHue, _T("hdriHue"), TYPE_FLOAT, P_ANIMATABLE, 236, p_default, 0.0f, p_range, -180.0f, 180.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1756, 1757, 1.0f, p_end, \
-  SU_hdriSaturation, _T("hdriSaturation"), TYPE_FLOAT, P_ANIMATABLE, 237, p_default, 1.0f, p_range, 0.0f, 3.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1758, 1759, 0.02f, p_end, \
-  SU_hdriBlur, _T("hdriBlur"), TYPE_FLOAT, P_ANIMATABLE, 529, p_default, 0.0f, p_range, 0.0f, 90.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1760, 1761, 0.5f, p_end, \
-  SU_bgMode, _T("bgMode"), TYPE_INT, 0, 488, p_default, 0, p_range, 0, 2, p_ui, 4, TYPE_INT_COMBOBOX, 1762, 3, 489, 490, 100, p_end, \
-  SU_bgColor, _T("bgColor"), TYPE_RGBA, P_ANIMATABLE, 100, p_default, Color(0.8f, 0.8f, 0.8f), p_ui, 4, TYPE_COLORSWATCH, 1763, p_end, \
-  SU_bgHdri, _T("bgHdri"), TYPE_STRING, 0, 492, p_ui, 4, TYPE_EDITBOX, 1764, p_end, \
-  SU_bgMap, _T("bgMap"), TYPE_TEXMAP, 0, 531, p_subtexno, 1, p_ui, 4, TYPE_TEXMAPBUTTON, 1766, p_end, \
-  SU_bgRotation, _T("bgRotation"), TYPE_FLOAT, P_ANIMATABLE, 128, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1767, 1768, 1.0f, p_end, \
-  SU_bgExposure, _T("bgExposure"), TYPE_FLOAT, P_ANIMATABLE, 435, p_default, 0.0f, p_range, -10.0f, 10.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1769, 1770, 0.1f, p_end, \
+  0, 2047, 511, 0, 0, &sunProc, 4000, \
+  1, 2048, 512, 0, 0, &sunProc, 4001, \
+  2, 2049, 525, 0, 0, &koProc, 4002, \
+  3, 2050, 531, 0, 0, &sunProc, 4003, \
+  4, 2051, 489, 0, 0, &sunProc, 4004, \
+  SU_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1701, p_end, \
+  SU_mode, _T("mode"), TYPE_INT, 0, 498, p_default, 0, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1702, 3, 499, 500, 501, p_end, \
+  SU_azimuth, _T("azimuth"), TYPE_FLOAT, P_ANIMATABLE, 502, p_default, 135.0f, p_range, 0.0f, 360.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1703, 1704, 1.0f, p_end, \
+  SU_altitude, _T("altitude"), TYPE_FLOAT, P_ANIMATABLE, 503, p_default, 45.0f, p_range, -10.0f, 90.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1705, 1706, 1.0f, p_end, \
+  SU_month, _T("month"), TYPE_INT, 0, 504, p_default, 6, p_range, 1, 12, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1707, 1708, 1.0f, p_end, \
+  SU_day, _T("day"), TYPE_INT, 0, 505, p_default, 21, p_range, 1, 31, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1709, 1710, 1.0f, p_end, \
+  SU_hour, _T("hour"), TYPE_FLOAT, P_ANIMATABLE, 506, p_default, 15.0f, p_range, 0.0f, 24.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1711, 1712, 0.25f, p_end, \
+  SU_latitude, _T("latitude"), TYPE_FLOAT, P_ANIMATABLE, 507, p_default, 37.57f, p_range, -90.0f, 90.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1713, 1714, 0.1f, p_end, \
+  SU_longitude, _T("longitude"), TYPE_FLOAT, P_ANIMATABLE, 508, p_default, 126.98f, p_range, -180.0f, 180.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1715, 1716, 0.1f, p_end, \
+  SU_timezone, _T("timezone"), TYPE_FLOAT, P_ANIMATABLE, 509, p_default, 9.0f, p_range, -12.0f, 14.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1717, 1718, 0.5f, p_end, \
+  SU_north, _T("north"), TYPE_FLOAT, P_ANIMATABLE, 510, p_default, 0.0f, p_range, 0.0f, 360.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1719, 1720, 1.0f, p_end, \
+  SU_sunMul, _T("sunMul"), TYPE_FLOAT, P_ANIMATABLE, 513, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1726, 1727, 0.05f, p_end, \
+  SU_sunSize, _T("sunSize"), TYPE_FLOAT, P_ANIMATABLE, 514, p_default, 1.0f, p_range, 0.1f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1728, 1729, 0.1f, p_end, \
+  SU_sunColor, _T("sunColor"), TYPE_RGBA, P_ANIMATABLE, 515, p_default, Color(1.0f, 1.0f, 1.0f), p_ui, 2, TYPE_COLORSWATCH, 1730, p_end, \
+  SU_skyMul, _T("skyMul"), TYPE_FLOAT, P_ANIMATABLE, 516, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1731, 1732, 0.05f, p_end, \
+  SU_haze, _T("haze"), TYPE_FLOAT, P_ANIMATABLE, 517, p_default, 0.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1733, 1734, 0.01f, p_end, \
+  SU_hazeColor, _T("hazeColor"), TYPE_RGBA, P_ANIMATABLE, 518, p_default, Color(1.0f, 1.0f, 1.0f), p_ui, 2, TYPE_COLORSWATCH, 1735, p_end, \
+  SU_turbidity, _T("turbidity"), TYPE_FLOAT, P_ANIMATABLE, 519, p_default, 2.5f, p_range, 1.7f, 10.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1736, 1737, 0.1f, p_end, \
+  SU_ground, _T("ground"), TYPE_RGBA, P_ANIMATABLE, 520, p_default, Color(0.25f, 0.25f, 0.25f), p_ui, 2, TYPE_COLORSWATCH, 1738, p_end, \
+  SU_sunVisible, _T("sunVisible"), TYPE_BOOL, 0, 521, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1739, p_end, \
+  SU_skyVisible, _T("skyVisible"), TYPE_BOOL, 0, 522, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1740, p_end, \
+  SU_sunGroup, _T("sunGroup"), TYPE_INT, 0, 523, p_default, 1, p_range, 1, 8, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 1741, 1742, 1.0f, p_end, \
+  SU_skyGroup, _T("skyGroup"), TYPE_INT, 0, 524, p_default, 2, p_range, 1, 8, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 1743, 1744, 1.0f, p_end, \
+  SU_hdri, _T("hdri"), TYPE_STRING, 0, 493, p_ui, 3, TYPE_EDITBOX, 1745, p_accessor, &sunAcc, p_end, \
+  SU_hdriMap, _T("hdriMap"), TYPE_TEXMAP, 0, 494, p_subtexno, 0, p_ui, 3, TYPE_TEXMAPBUTTON, 1748, p_accessor, &sunAcc, p_end, \
+  SU_hdriRotation, _T("hdriRotation"), TYPE_FLOAT, P_ANIMATABLE, 128, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1749, 1750, 1.0f, p_accessor, &sunAcc, p_end, \
+  SU_hdriSun, _T("hdriSun"), TYPE_INT, 0, 526, p_default, 0, p_range, 0, 2, p_ui, 3, TYPE_INT_COMBOBOX, 1751, 3, 527, 528, 529, p_accessor, &sunAcc, p_end, \
+  SU_hdriExposure, _T("hdriExposure"), TYPE_FLOAT, P_ANIMATABLE, 435, p_default, 0.0f, p_range, -10.0f, 10.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1753, 1754, 0.1f, p_end, \
+  SU_hdriGamma, _T("hdriGamma"), TYPE_FLOAT, P_ANIMATABLE, 240, p_default, 1.0f, p_range, 0.1f, 5.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1755, 1756, 0.02f, p_end, \
+  SU_hdriTint, _T("hdriTint"), TYPE_RGBA, P_ANIMATABLE, 100, p_default, Color(1.0f, 1.0f, 1.0f), p_ui, 3, TYPE_COLORSWATCH, 1757, p_end, \
+  SU_hdriHue, _T("hdriHue"), TYPE_FLOAT, P_ANIMATABLE, 236, p_default, 0.0f, p_range, -180.0f, 180.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1758, 1759, 1.0f, p_end, \
+  SU_hdriSaturation, _T("hdriSaturation"), TYPE_FLOAT, P_ANIMATABLE, 237, p_default, 1.0f, p_range, 0.0f, 3.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1760, 1761, 0.02f, p_end, \
+  SU_hdriBlur, _T("hdriBlur"), TYPE_FLOAT, P_ANIMATABLE, 530, p_default, 0.0f, p_range, 0.0f, 90.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1762, 1763, 0.5f, p_end, \
+  SU_bgMode, _T("bgMode"), TYPE_INT, 0, 489, p_default, 0, p_range, 0, 2, p_ui, 4, TYPE_INT_COMBOBOX, 1764, 3, 490, 491, 100, p_end, \
+  SU_bgColor, _T("bgColor"), TYPE_RGBA, P_ANIMATABLE, 100, p_default, Color(0.8f, 0.8f, 0.8f), p_ui, 4, TYPE_COLORSWATCH, 1765, p_end, \
+  SU_bgHdri, _T("bgHdri"), TYPE_STRING, 0, 493, p_ui, 4, TYPE_EDITBOX, 1766, p_end, \
+  SU_bgMap, _T("bgMap"), TYPE_TEXMAP, 0, 532, p_subtexno, 1, p_ui, 4, TYPE_TEXMAPBUTTON, 1768, p_end, \
+  SU_bgRotation, _T("bgRotation"), TYPE_FLOAT, P_ANIMATABLE, 128, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1769, 1770, 1.0f, p_end, \
+  SU_bgExposure, _T("bgExposure"), TYPE_FLOAT, P_ANIMATABLE, 435, p_default, 0.0f, p_range, -10.0f, 10.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 1771, 1772, 0.1f, p_end, \
   p_end)
 enum { SH_maskName = 0, SH_nodes = 1, SH_maskOf = 2, SH_fxObject = 3, SH_fxShadow = 4, SH_fxReflect = 5, SH_fxRefract = 6 };
 enum { SH_NTEX = 0, SH_NMTL = 0, SH_NPAR = 7 };
 #define SH_BLOCK(desc, extra) static ParamBlockDesc2 blkSH(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + extra, 0, 1, \
-  0, 2052, 537, 0, 0, &maskProc,  \
-  SH_maskName, _T("maskName"), TYPE_STRING, 0, 532, p_default, _T("Mask"), p_ui, 0, TYPE_EDITBOX, 1771, p_end, \
-  SH_nodes, _T("nodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 533, p_end, \
-  SH_maskOf, _T("maskOf"), TYPE_INT, 0, 534, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1772, 2, 535, 536, p_end, \
-  SH_fxObject, _T("fxObject"), TYPE_BOOL, 0, 274, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1773, p_end, \
-  SH_fxShadow, _T("fxShadow"), TYPE_BOOL, 0, 206, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1774, p_end, \
-  SH_fxReflect, _T("fxReflect"), TYPE_BOOL, 0, 107, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1775, p_end, \
-  SH_fxRefract, _T("fxRefract"), TYPE_BOOL, 0, 204, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1776, p_end, \
+  0, 2052, 538, 0, 0, &maskProc,  \
+  SH_maskName, _T("maskName"), TYPE_STRING, 0, 533, p_default, _T("Mask"), p_ui, 0, TYPE_EDITBOX, 1773, p_end, \
+  SH_nodes, _T("nodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 534, p_end, \
+  SH_maskOf, _T("maskOf"), TYPE_INT, 0, 535, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1774, 2, 536, 537, p_end, \
+  SH_fxObject, _T("fxObject"), TYPE_BOOL, 0, 274, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1775, p_end, \
+  SH_fxShadow, _T("fxShadow"), TYPE_BOOL, 0, 206, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1776, p_end, \
+  SH_fxReflect, _T("fxReflect"), TYPE_BOOL, 0, 107, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1777, p_end, \
+  SH_fxRefract, _T("fxRefract"), TYPE_BOOL, 0, 204, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1778, p_end, \
   p_end)
 enum { SC_enabled = 0, SC_length = 1, SC_width = 2, SC_height = 3, SC_invert = 4, SC_shapeObject = 5, SC_shapeNodes = 40, SC_sectionMtl = 20, SC_mapSize = 21, SC_nodes = 30 };
 enum { SC_NTEX = 0, SC_NMTL = 1, SC_NPAR = 6 };
 #define SC_BLOCK(desc, extra) static ParamBlockDesc2 blkSC(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + extra, 0, 3, \
-  0, 2053, 542, 0, 0, &clipProc,  \
-  1, 2054, 544, 0, 0, &clipProc,  \
-  2, 2055, 545, 0, 0, &clipProc,  \
-  SC_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1781, p_end, \
-  SC_length, _T("length"), TYPE_WORLD, P_ANIMATABLE, 462, p_default, 100.0f, p_range, 0.0f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1782, 1783, 0.1f, p_end, \
-  SC_width, _T("width"), TYPE_WORLD, P_ANIMATABLE, 538, p_default, 100.0f, p_range, 0.0f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1784, 1785, 0.1f, p_end, \
-  SC_height, _T("height"), TYPE_WORLD, P_ANIMATABLE, 539, p_default, 100.0f, p_range, 0.0f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1786, 1787, 0.1f, p_end, \
-  SC_invert, _T("invert"), TYPE_BOOL, 0, 540, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1788, p_end, \
-  SC_shapeObject, _T("shapeObject"), TYPE_INODE, 0, 541, p_end, \
-  SC_shapeNodes, _T("shapeNodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 542, p_ui, 0, TYPE_NODELISTBOX, 1789, 1790, 0, 1791, p_sclassID, GEOMOBJECT_CLASS_ID, p_accessor, &clipAcc, p_end, \
-  SC_sectionMtl, _T("sectionMtl"), TYPE_MTL, 0, 543, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 1795, p_accessor, &mtlAcc, p_end, \
-  SC_mapSize, _T("mapSize"), TYPE_WORLD, P_ANIMATABLE, 257, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1799, 1800, 0.1f, p_end, \
-  SC_nodes, _T("nodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 545, p_ui, 2, TYPE_NODELISTBOX, 1801, 1802, 0, 1803, p_accessor, &clipAcc, p_end, \
+  0, 2053, 543, 0, 0, &clipProc,  \
+  1, 2054, 545, 0, 0, &clipProc,  \
+  2, 2055, 546, 0, 0, &clipProc,  \
+  SC_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1783, p_end, \
+  SC_length, _T("length"), TYPE_WORLD, P_ANIMATABLE, 462, p_default, 100.0f, p_range, 0.0f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1784, 1785, 0.1f, p_end, \
+  SC_width, _T("width"), TYPE_WORLD, P_ANIMATABLE, 539, p_default, 100.0f, p_range, 0.0f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1786, 1787, 0.1f, p_end, \
+  SC_height, _T("height"), TYPE_WORLD, P_ANIMATABLE, 540, p_default, 100.0f, p_range, 0.0f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1788, 1789, 0.1f, p_end, \
+  SC_invert, _T("invert"), TYPE_BOOL, 0, 541, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 1790, p_end, \
+  SC_shapeObject, _T("shapeObject"), TYPE_INODE, 0, 542, p_end, \
+  SC_shapeNodes, _T("shapeNodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 543, p_ui, 0, TYPE_NODELISTBOX, 1791, 1792, 0, 1793, p_sclassID, GEOMOBJECT_CLASS_ID, p_accessor, &clipAcc, p_end, \
+  SC_sectionMtl, _T("sectionMtl"), TYPE_MTL, 0, 544, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 1797, p_accessor, &mtlAcc, p_end, \
+  SC_mapSize, _T("mapSize"), TYPE_WORLD, P_ANIMATABLE, 257, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1801, 1802, 0.1f, p_end, \
+  SC_nodes, _T("nodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 546, p_ui, 2, TYPE_NODELISTBOX, 1803, 1804, 0, 1805, p_accessor, &clipAcc, p_end, \
   p_end)
 enum { SR_superSample = 0, SR_noiseLimit = 1, SR_maxSamples = 2, SR_timeLimit = 3, SR_maxDepth = 4, SR_denoise = 5, SR_denoiseAmount = 6, SR_denoiseChannels = 7, SR_device = 8, SR_clamp = 9, SR_giSat = 330, SR_caustics = 10, SR_showWindow = 11, SR_giCache = 342, SR_fastCaustics = 331, SR_causticPhotons = 332, SR_renderMode = 303, SR_exposureMode = 12, SR_ev = 13, SR_iso = 300, SR_fstop = 301, SR_shutter = 302, SR_envMul = 14, SR_envMap = 15, SR_envRotation = 16, SR_envVisible = 17, SR_lightGroups = 305, SR_overrideMtl = 18, SR_aoDist = 19, SR_chDiffuse = 310, SR_chSpecular = 311, SR_chReflection = 312, SR_chRefraction = 313, SR_chTranslucency = 314, SR_chSSS = 315, SR_chEmission = 316, SR_chBackground = 317, SR_chShadow = 318, SR_chColor = 319, SR_chRaw = 320, SR_chLights = 321, SR_chAlbedo = 322, SR_chNormal = 323, SR_chDepth = 324, SR_chAO = 325, SR_chObjectID = 326, SR_chMaterialID = 327, SR_autoSave = 20, SR_outDir = 21, SR_baseName = 22, SR_savePng = 23, SR_savePsd = 24, SR_saveExr = 25, SR_save16 = 26, SR_animStart = 333, SR_animEnd = 334, SR_animStep = 335, SR_animGi = 336, SR_animGiStep = 337, SR_animDir = 338, SR_animName = 339, SR_animExt = 340, SR_animVideo = 341 };
 enum { SR_NTEX = 1, SR_NMTL = 1, SR_NPAR = 27 };
 #define SR_BLOCK(desc, extra) static ParamBlockDesc2 blkSR(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + extra, 0, 6, \
-  0, 2059, 583, 0, 0, &rendProc,  \
-  1, 2060, 600, 0, 0, &koProc,  \
-  2, 2061, 611, 0, 0, &rendProc,  \
-  3, 2062, 619, 0, 0, &rendProc,  \
-  4, 2063, 620, 0, 0, &rendProc,  \
-  5, 2064, 628, 0, 0, &rendProc,  \
-  SR_superSample, _T("superSample"), TYPE_INT, 0, 558, p_default, 1, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1845, 2, 559, 560, p_end, \
-  SR_noiseLimit, _T("noiseLimit"), TYPE_FLOAT, P_ANIMATABLE, 561, p_default, 15.0f, p_range, 0.0f, 100.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1846, 1847, 1.0f, p_end, \
-  SR_maxSamples, _T("maxSamples"), TYPE_INT, 0, 562, p_default, 512, p_range, 1, 1000000, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1848, 1849, 1.0f, p_end, \
-  SR_timeLimit, _T("timeLimit"), TYPE_FLOAT, P_ANIMATABLE, 563, p_default, 0.0f, p_range, 0.0f, 1000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1850, 1851, 10.0f, p_end, \
-  SR_maxDepth, _T("maxDepth"), TYPE_INT, 0, 564, p_default, 12, p_range, 1, 64, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1852, 1853, 1.0f, p_end, \
-  SR_denoise, _T("denoise"), TYPE_INT, 0, 565, p_default, 2, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1854, 3, 121, 566, 567, p_end, \
-  SR_denoiseAmount, _T("denoiseAmount"), TYPE_FLOAT, P_ANIMATABLE, 198, p_default, 0.85f, p_range, 0.0f, 1.0f, p_ui, 0, TYPE_SLIDER, EDITTYPE_FLOAT, 1855, 1856, 4, p_end, \
-  SR_denoiseChannels, _T("denoiseChannels"), TYPE_BOOL, 0, 568, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1857, p_end, \
-  SR_device, _T("device"), TYPE_INT, 0, 569, p_default, 0, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1858, 3, 570, 571, 572, p_end, \
-  SR_clamp, _T("clamp"), TYPE_FLOAT, P_ANIMATABLE, 573, p_default, 20.0f, p_range, 0.0f, 1000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1859, 1860, 1.0f, p_end, \
-  SR_giSat, _T("giSat"), TYPE_FLOAT, P_ANIMATABLE, 574, p_default, 70.0f, p_range, 0.0f, 100.0f, p_ui, 0, TYPE_SLIDER, EDITTYPE_FLOAT, 1861, 1862, 4, p_end, \
-  SR_caustics, _T("caustics"), TYPE_BOOL, 0, 575, p_default, FALSE, p_end, \
-  SR_showWindow, _T("showWindow"), TYPE_BOOL, 0, 576, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1863, p_end, \
-  SR_giCache, _T("giCache"), TYPE_BOOL, 0, 577, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1864, p_end, \
-  SR_fastCaustics, _T("fastCaustics"), TYPE_BOOL, 0, 578, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1865, p_end, \
-  SR_causticPhotons, _T("causticPhotons"), TYPE_FLOAT, P_ANIMATABLE, 579, p_default, 16.0f, p_range, 1.0f, 512.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1866, 1867, 1.0f, p_end, \
-  SR_renderMode, _T("renderMode"), TYPE_INT, 0, 580, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1868, 2, 581, 582, p_end, \
-  SR_exposureMode, _T("exposureMode"), TYPE_INT, 0, 584, p_default, 2, p_range, 0, 3, p_ui, 1, TYPE_INT_COMBOBOX, 1869, 4, 585, 586, 587, 588, p_end, \
-  SR_ev, _T("ev"), TYPE_FLOAT, P_ANIMATABLE, 589, p_default, 0.0f, p_range, -20.0f, 20.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1870, 1871, 0.1f, p_end, \
-  SR_iso, _T("iso"), TYPE_FLOAT, P_ANIMATABLE, 590, p_default, 100.0f, p_range, 1.0f, 1000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1872, 1873, 10.0f, p_end, \
-  SR_fstop, _T("fstop"), TYPE_FLOAT, P_ANIMATABLE, 590, p_default, 8.0f, p_range, 0.1f, 1000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1874, 1875, 0.1f, p_end, \
-  SR_shutter, _T("shutter"), TYPE_FLOAT, P_ANIMATABLE, 591, p_default, 60.0f, p_range, 0.0001f, 1000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1876, 1877, 1.0f, p_end, \
-  SR_envMul, _T("envMul"), TYPE_FLOAT, P_ANIMATABLE, 592, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1878, 1879, 0.1f, p_end, \
-  SR_envMap, _T("envMap"), TYPE_TEXMAP, 0, 592, p_subtexno, 0, p_ui, 1, TYPE_TEXMAPBUTTON, 1880, p_end, \
-  SR_envRotation, _T("envRotation"), TYPE_FLOAT, P_ANIMATABLE, 593, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1881, 1882, 1.0f, p_end, \
-  SR_envVisible, _T("envVisible"), TYPE_BOOL, 0, 594, p_default, TRUE, p_ui, 1, TYPE_SINGLECHEKBOX, 1883, p_end, \
-  SR_lightGroups, _T("lightGroups"), TYPE_INT, 0, 595, p_default, 0, p_range, 0, 1, p_ui, 1, TYPE_INT_COMBOBOX, 1884, 2, 596, 597, p_end, \
-  SR_overrideMtl, _T("overrideMtl"), TYPE_MTL, 0, 598, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 1885, p_end, \
-  SR_aoDist, _T("aoDist"), TYPE_WORLD, P_ANIMATABLE, 599, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1886, 1887, 0.1f, p_end, \
-  SR_chDiffuse, _T("chDiffuse"), TYPE_BOOL, 0, 601, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1890, p_end, \
-  SR_chSpecular, _T("chSpecular"), TYPE_BOOL, 0, 602, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1891, p_end, \
-  SR_chReflection, _T("chReflection"), TYPE_BOOL, 0, 107, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1892, p_end, \
-  SR_chRefraction, _T("chRefraction"), TYPE_BOOL, 0, 204, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1893, p_end, \
-  SR_chTranslucency, _T("chTranslucency"), TYPE_BOOL, 0, 149, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1894, p_end, \
-  SR_chSSS, _T("chSSS"), TYPE_BOOL, 0, 135, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1895, p_end, \
-  SR_chEmission, _T("chEmission"), TYPE_BOOL, 0, 183, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1896, p_end, \
-  SR_chBackground, _T("chBackground"), TYPE_BOOL, 0, 488, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1897, p_end, \
-  SR_chShadow, _T("chShadow"), TYPE_BOOL, 0, 206, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1898, p_end, \
-  SR_chColor, _T("chColor"), TYPE_BOOL, 0, 603, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1899, p_end, \
-  SR_chRaw, _T("chRaw"), TYPE_BOOL, 0, 604, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1900, p_end, \
-  SR_chLights, _T("chLights"), TYPE_BOOL, 0, 605, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1901, p_end, \
-  SR_chAlbedo, _T("chAlbedo"), TYPE_BOOL, 0, 606, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1902, p_end, \
-  SR_chNormal, _T("chNormal"), TYPE_BOOL, 0, 607, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1903, p_end, \
-  SR_chDepth, _T("chDepth"), TYPE_BOOL, 0, 546, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1904, p_end, \
-  SR_chAO, _T("chAO"), TYPE_BOOL, 0, 608, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1905, p_end, \
-  SR_chObjectID, _T("chObjectID"), TYPE_BOOL, 0, 609, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1906, p_end, \
-  SR_chMaterialID, _T("chMaterialID"), TYPE_BOOL, 0, 610, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1907, p_end, \
-  SR_autoSave, _T("autoSave"), TYPE_BOOL, 0, 612, p_default, FALSE, p_ui, 3, TYPE_SINGLECHEKBOX, 1908, p_end, \
-  SR_outDir, _T("outDir"), TYPE_STRING, 0, 613, p_ui, 3, TYPE_EDITBOX, 1909, p_end, \
-  SR_baseName, _T("baseName"), TYPE_STRING, 0, 614, p_default, _T("BLACK BOX RENDER"), p_ui, 3, TYPE_EDITBOX, 1911, p_end, \
-  SR_savePng, _T("savePng"), TYPE_BOOL, 0, 615, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 1912, p_end, \
-  SR_savePsd, _T("savePsd"), TYPE_BOOL, 0, 616, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 1913, p_end, \
-  SR_saveExr, _T("saveExr"), TYPE_BOOL, 0, 617, p_default, FALSE, p_ui, 3, TYPE_SINGLECHEKBOX, 1914, p_end, \
-  SR_save16, _T("save16"), TYPE_BOOL, 0, 618, p_default, FALSE, p_ui, 3, TYPE_SINGLECHEKBOX, 1915, p_end, \
-  SR_animStart, _T("animStart"), TYPE_INT, 0, 621, p_default, 0, p_range, -1000000, 1000000, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1923, 1924, 1.0f, p_end, \
-  SR_animEnd, _T("animEnd"), TYPE_INT, 0, 622, p_default, 100, p_range, -1000000, 1000000, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1925, 1926, 1.0f, p_end, \
-  SR_animStep, _T("animStep"), TYPE_INT, 0, 623, p_default, 1, p_range, 1, 1000, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1927, 1928, 1.0f, p_end, \
-  SR_animGi, _T("animGi"), TYPE_BOOL, 0, 624, p_default, TRUE, p_ui, 5, TYPE_SINGLECHEKBOX, 1929, p_end, \
-  SR_animGiStep, _T("animGiStep"), TYPE_INT, 0, 625, p_default, 3, p_range, 1, 100, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1930, 1931, 1.0f, p_end, \
-  SR_animDir, _T("animDir"), TYPE_STRING, 0, 613, p_ui, 5, TYPE_EDITBOX, 1932, p_end, \
-  SR_animName, _T("animName"), TYPE_STRING, 0, 614, p_default, _T("frame_"), p_ui, 5, TYPE_EDITBOX, 1934, p_end, \
-  SR_animExt, _T("animExt"), TYPE_STRING, 0, 626, p_default, _T("png"), p_ui, 5, TYPE_EDITBOX, 1935, p_end, \
-  SR_animVideo, _T("animVideo"), TYPE_BOOL, 0, 627, p_default, FALSE, p_ui, 5, TYPE_SINGLECHEKBOX, 1936, p_end, \
+  0, 2059, 584, 0, 0, &rendProc,  \
+  1, 2060, 601, 0, 0, &koProc,  \
+  2, 2061, 612, 0, 0, &rendProc,  \
+  3, 2062, 620, 0, 0, &rendProc,  \
+  4, 2063, 621, 0, 0, &rendProc,  \
+  5, 2064, 629, 0, 0, &rendProc,  \
+  SR_superSample, _T("superSample"), TYPE_INT, 0, 559, p_default, 1, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1847, 2, 560, 561, p_end, \
+  SR_noiseLimit, _T("noiseLimit"), TYPE_FLOAT, P_ANIMATABLE, 562, p_default, 15.0f, p_range, 0.0f, 100.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1848, 1849, 1.0f, p_end, \
+  SR_maxSamples, _T("maxSamples"), TYPE_INT, 0, 563, p_default, 512, p_range, 1, 1000000, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1850, 1851, 1.0f, p_end, \
+  SR_timeLimit, _T("timeLimit"), TYPE_FLOAT, P_ANIMATABLE, 564, p_default, 0.0f, p_range, 0.0f, 1000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1852, 1853, 10.0f, p_end, \
+  SR_maxDepth, _T("maxDepth"), TYPE_INT, 0, 565, p_default, 12, p_range, 1, 64, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1854, 1855, 1.0f, p_end, \
+  SR_denoise, _T("denoise"), TYPE_INT, 0, 566, p_default, 2, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1856, 3, 121, 567, 568, p_end, \
+  SR_denoiseAmount, _T("denoiseAmount"), TYPE_FLOAT, P_ANIMATABLE, 198, p_default, 0.85f, p_range, 0.0f, 1.0f, p_ui, 0, TYPE_SLIDER, EDITTYPE_FLOAT, 1857, 1858, 4, p_end, \
+  SR_denoiseChannels, _T("denoiseChannels"), TYPE_BOOL, 0, 569, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1859, p_end, \
+  SR_device, _T("device"), TYPE_INT, 0, 570, p_default, 0, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1860, 3, 571, 572, 573, p_end, \
+  SR_clamp, _T("clamp"), TYPE_FLOAT, P_ANIMATABLE, 574, p_default, 20.0f, p_range, 0.0f, 1000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1861, 1862, 1.0f, p_end, \
+  SR_giSat, _T("giSat"), TYPE_FLOAT, P_ANIMATABLE, 575, p_default, 70.0f, p_range, 0.0f, 100.0f, p_ui, 0, TYPE_SLIDER, EDITTYPE_FLOAT, 1863, 1864, 4, p_end, \
+  SR_caustics, _T("caustics"), TYPE_BOOL, 0, 576, p_default, FALSE, p_end, \
+  SR_showWindow, _T("showWindow"), TYPE_BOOL, 0, 577, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1865, p_end, \
+  SR_giCache, _T("giCache"), TYPE_BOOL, 0, 578, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1866, p_end, \
+  SR_fastCaustics, _T("fastCaustics"), TYPE_BOOL, 0, 579, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1867, p_end, \
+  SR_causticPhotons, _T("causticPhotons"), TYPE_FLOAT, P_ANIMATABLE, 580, p_default, 16.0f, p_range, 1.0f, 512.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1868, 1869, 1.0f, p_end, \
+  SR_renderMode, _T("renderMode"), TYPE_INT, 0, 581, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1870, 2, 582, 583, p_end, \
+  SR_exposureMode, _T("exposureMode"), TYPE_INT, 0, 585, p_default, 2, p_range, 0, 3, p_ui, 1, TYPE_INT_COMBOBOX, 1871, 4, 586, 587, 588, 589, p_end, \
+  SR_ev, _T("ev"), TYPE_FLOAT, P_ANIMATABLE, 590, p_default, 0.0f, p_range, -20.0f, 20.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1872, 1873, 0.1f, p_end, \
+  SR_iso, _T("iso"), TYPE_FLOAT, P_ANIMATABLE, 591, p_default, 100.0f, p_range, 1.0f, 1000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1874, 1875, 10.0f, p_end, \
+  SR_fstop, _T("fstop"), TYPE_FLOAT, P_ANIMATABLE, 591, p_default, 8.0f, p_range, 0.1f, 1000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1876, 1877, 0.1f, p_end, \
+  SR_shutter, _T("shutter"), TYPE_FLOAT, P_ANIMATABLE, 592, p_default, 60.0f, p_range, 0.0001f, 1000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1878, 1879, 1.0f, p_end, \
+  SR_envMul, _T("envMul"), TYPE_FLOAT, P_ANIMATABLE, 593, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1880, 1881, 0.1f, p_end, \
+  SR_envMap, _T("envMap"), TYPE_TEXMAP, 0, 593, p_subtexno, 0, p_ui, 1, TYPE_TEXMAPBUTTON, 1882, p_end, \
+  SR_envRotation, _T("envRotation"), TYPE_FLOAT, P_ANIMATABLE, 594, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1883, 1884, 1.0f, p_end, \
+  SR_envVisible, _T("envVisible"), TYPE_BOOL, 0, 595, p_default, TRUE, p_ui, 1, TYPE_SINGLECHEKBOX, 1885, p_end, \
+  SR_lightGroups, _T("lightGroups"), TYPE_INT, 0, 596, p_default, 0, p_range, 0, 1, p_ui, 1, TYPE_INT_COMBOBOX, 1886, 2, 597, 598, p_end, \
+  SR_overrideMtl, _T("overrideMtl"), TYPE_MTL, 0, 599, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 1887, p_end, \
+  SR_aoDist, _T("aoDist"), TYPE_WORLD, P_ANIMATABLE, 600, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1888, 1889, 0.1f, p_end, \
+  SR_chDiffuse, _T("chDiffuse"), TYPE_BOOL, 0, 602, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1892, p_end, \
+  SR_chSpecular, _T("chSpecular"), TYPE_BOOL, 0, 603, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1893, p_end, \
+  SR_chReflection, _T("chReflection"), TYPE_BOOL, 0, 107, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1894, p_end, \
+  SR_chRefraction, _T("chRefraction"), TYPE_BOOL, 0, 204, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1895, p_end, \
+  SR_chTranslucency, _T("chTranslucency"), TYPE_BOOL, 0, 149, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1896, p_end, \
+  SR_chSSS, _T("chSSS"), TYPE_BOOL, 0, 135, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1897, p_end, \
+  SR_chEmission, _T("chEmission"), TYPE_BOOL, 0, 183, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1898, p_end, \
+  SR_chBackground, _T("chBackground"), TYPE_BOOL, 0, 489, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1899, p_end, \
+  SR_chShadow, _T("chShadow"), TYPE_BOOL, 0, 206, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1900, p_end, \
+  SR_chColor, _T("chColor"), TYPE_BOOL, 0, 604, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1901, p_end, \
+  SR_chRaw, _T("chRaw"), TYPE_BOOL, 0, 605, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1902, p_end, \
+  SR_chLights, _T("chLights"), TYPE_BOOL, 0, 606, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1903, p_end, \
+  SR_chAlbedo, _T("chAlbedo"), TYPE_BOOL, 0, 607, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1904, p_end, \
+  SR_chNormal, _T("chNormal"), TYPE_BOOL, 0, 608, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1905, p_end, \
+  SR_chDepth, _T("chDepth"), TYPE_BOOL, 0, 547, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1906, p_end, \
+  SR_chAO, _T("chAO"), TYPE_BOOL, 0, 609, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1907, p_end, \
+  SR_chObjectID, _T("chObjectID"), TYPE_BOOL, 0, 610, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1908, p_end, \
+  SR_chMaterialID, _T("chMaterialID"), TYPE_BOOL, 0, 611, p_default, TRUE, p_ui, 2, TYPE_SINGLECHEKBOX, 1909, p_end, \
+  SR_autoSave, _T("autoSave"), TYPE_BOOL, 0, 613, p_default, FALSE, p_ui, 3, TYPE_SINGLECHEKBOX, 1910, p_end, \
+  SR_outDir, _T("outDir"), TYPE_STRING, 0, 614, p_ui, 3, TYPE_EDITBOX, 1911, p_end, \
+  SR_baseName, _T("baseName"), TYPE_STRING, 0, 615, p_default, _T("BLACK BOX RENDER"), p_ui, 3, TYPE_EDITBOX, 1913, p_end, \
+  SR_savePng, _T("savePng"), TYPE_BOOL, 0, 616, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 1914, p_end, \
+  SR_savePsd, _T("savePsd"), TYPE_BOOL, 0, 617, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 1915, p_end, \
+  SR_saveExr, _T("saveExr"), TYPE_BOOL, 0, 618, p_default, FALSE, p_ui, 3, TYPE_SINGLECHEKBOX, 1916, p_end, \
+  SR_save16, _T("save16"), TYPE_BOOL, 0, 619, p_default, FALSE, p_ui, 3, TYPE_SINGLECHEKBOX, 1917, p_end, \
+  SR_animStart, _T("animStart"), TYPE_INT, 0, 622, p_default, 0, p_range, -1000000, 1000000, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1925, 1926, 1.0f, p_end, \
+  SR_animEnd, _T("animEnd"), TYPE_INT, 0, 623, p_default, 100, p_range, -1000000, 1000000, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1927, 1928, 1.0f, p_end, \
+  SR_animStep, _T("animStep"), TYPE_INT, 0, 624, p_default, 1, p_range, 1, 1000, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1929, 1930, 1.0f, p_end, \
+  SR_animGi, _T("animGi"), TYPE_BOOL, 0, 625, p_default, TRUE, p_ui, 5, TYPE_SINGLECHEKBOX, 1931, p_end, \
+  SR_animGiStep, _T("animGiStep"), TYPE_INT, 0, 626, p_default, 3, p_range, 1, 100, p_ui, 5, TYPE_SPINNER, EDITTYPE_INT, 1932, 1933, 1.0f, p_end, \
+  SR_animDir, _T("animDir"), TYPE_STRING, 0, 614, p_ui, 5, TYPE_EDITBOX, 1934, p_end, \
+  SR_animName, _T("animName"), TYPE_STRING, 0, 615, p_default, _T("frame_"), p_ui, 5, TYPE_EDITBOX, 1936, p_end, \
+  SR_animExt, _T("animExt"), TYPE_STRING, 0, 627, p_default, _T("png"), p_ui, 5, TYPE_EDITBOX, 1937, p_end, \
+  SR_animVideo, _T("animVideo"), TYPE_BOOL, 0, 628, p_default, FALSE, p_ui, 5, TYPE_SINGLECHEKBOX, 1938, p_end, \
   p_end)
 enum { SY_fileName = 0, SY_display = 1 };
 enum { SY_NTEX = 0, SY_NMTL = 0, SY_NPAR = 2 };
 #define SY_BLOCK(desc, extra) static ParamBlockDesc2 blkSY(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + extra, 0, 1, \
-  0, 2065, 635, 0, 0, &proxyProc,  \
-  SY_fileName, _T("fileName"), TYPE_FILENAME, 0, 629, p_ui, 0, TYPE_FILEOPENBUTTON, 1938, p_caption, 630, p_file_types, 631, p_assetTypeID, MaxSDK::AssetManagement::kOtherAsset, p_end, \
-  SY_display, _T("display"), TYPE_INT, 0, 632, p_default, 0, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1939, 3, 633, 321, 634, p_end, \
+  0, 2065, 636, 0, 0, &proxyProc,  \
+  SY_fileName, _T("fileName"), TYPE_FILENAME, 0, 630, p_ui, 0, TYPE_FILEOPENBUTTON, 1940, p_caption, 631, p_file_types, 632, p_assetTypeID, MaxSDK::AssetManagement::kOtherAsset, p_end, \
+  SY_display, _T("display"), TYPE_INT, 0, 633, p_default, 0, p_range, 0, 2, p_ui, 0, TYPE_INT_COMBOBOX, 1941, 3, 634, 321, 635, p_end, \
   p_end)
 enum { CA_type = 0, CA_focal = 1, CA_film = 2, CA_orthoWidth = 3, CA_autoVertical = 4, CA_verticalAmount = 5, CA_shiftY = 6, CA_shiftX = 7, CA_dof = 8, CA_focusMode = 9, CA_focusDist = 10, CA_focusNode = 11, CA_blurMode = 12, CA_blurSize = 13, CA_blurMul = 14, CA_blades = 15, CA_bladeRot = 16, CA_useExposure = 17, CA_iso = 18, CA_fstop = 19, CA_shutter = 20, CA_ev = 21, CA_clip = 22, CA_nearClip = 23, CA_farClip = 24 };
 enum { CA_NTEX = 0, CA_NMTL = 0, CA_NPAR = 25 };
 #define CA_BLOCK(desc, extra) static ParamBlockDesc2 blkCA(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + extra, 0, 5, \
-  0, 2066, 641, 0, 0, &camProc,  \
-  1, 2067, 645, 0, 0, &camProc,  \
-  2, 2068, 656, 0, 0, &camProc,  \
-  3, 2069, 584, 0, 0, &camProc,  \
-  4, 2070, 663, 0, APPENDROLL_CLOSED, &koProc,  \
-  CA_type, _T("type"), TYPE_INT, 0, 259, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1941, 2, 636, 637, p_accessor, &camAcc, p_end, \
-  CA_focal, _T("focal"), TYPE_FLOAT, P_ANIMATABLE, 638, p_default, 28.0f, p_range, 1.0f, 5000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1942, 1943, 1.0f, p_end, \
-  CA_film, _T("film"), TYPE_FLOAT, P_ANIMATABLE, 639, p_default, 36.0f, p_range, 1.0f, 1000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1944, 1945, 1.0f, p_end, \
-  CA_orthoWidth, _T("orthoWidth"), TYPE_WORLD, P_ANIMATABLE, 640, p_default, 1000.0f, p_range, 0.001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1946, 1947, 0.1f, p_end, \
-  CA_autoVertical, _T("autoVertical"), TYPE_BOOL, 0, 642, p_default, FALSE, p_ui, 1, TYPE_SINGLECHEKBOX, 1956, p_end, \
-  CA_verticalAmount, _T("verticalAmount"), TYPE_FLOAT, P_ANIMATABLE, 198, p_default, 1.0f, p_range, 0.0f, 1.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1957, 1958, 0.05f, p_end, \
-  CA_shiftY, _T("shiftY"), TYPE_FLOAT, P_ANIMATABLE, 643, p_default, 0.0f, p_range, -500.0f, 500.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1959, 1960, 1.0f, p_end, \
-  CA_shiftX, _T("shiftX"), TYPE_FLOAT, P_ANIMATABLE, 644, p_default, 0.0f, p_range, -500.0f, 500.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1961, 1962, 1.0f, p_end, \
-  CA_dof, _T("dof"), TYPE_BOOL, 0, 646, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 1964, p_end, \
-  CA_focusMode, _T("focusMode"), TYPE_INT, 0, 647, p_default, 0, p_range, 0, 2, p_ui, 2, TYPE_INT_COMBOBOX, 1965, 3, 648, 214, 274, p_end, \
-  CA_focusDist, _T("focusDist"), TYPE_WORLD, P_ANIMATABLE, 214, p_default, 1000.0f, p_range, 0.001f, 1000000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1966, 1967, 0.1f, p_end, \
-  CA_focusNode, _T("focusNode"), TYPE_INODE, 0, 274, p_ui, 2, TYPE_PICKNODEBUTTON, 1968, p_end, \
-  CA_blurMode, _T("blurMode"), TYPE_INT, 0, 649, p_default, 1, p_range, 0, 1, p_ui, 2, TYPE_INT_COMBOBOX, 1970, 2, 650, 651, p_end, \
-  CA_blurSize, _T("blurSize"), TYPE_FLOAT, P_ANIMATABLE, 652, p_default, 2.0f, p_range, 0.0f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1971, 1972, 0.1f, p_end, \
-  CA_blurMul, _T("blurMul"), TYPE_FLOAT, P_ANIMATABLE, 653, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1973, 1974, 0.1f, p_end, \
-  CA_blades, _T("blades"), TYPE_INT, 0, 654, p_default, 0, p_range, 0, 20, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 1975, 1976, 1.0f, p_end, \
-  CA_bladeRot, _T("bladeRot"), TYPE_FLOAT, P_ANIMATABLE, 655, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1977, 1978, 1.0f, p_end, \
-  CA_useExposure, _T("useExposure"), TYPE_BOOL, 0, 657, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 1980, p_end, \
-  CA_iso, _T("iso"), TYPE_FLOAT, P_ANIMATABLE, 658, p_default, 100.0f, p_range, 1.0f, 1000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1981, 1982, 10.0f, p_end, \
-  CA_fstop, _T("fstop"), TYPE_FLOAT, P_ANIMATABLE, 659, p_default, 8.0f, p_range, 0.1f, 1000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1983, 1984, 0.1f, p_end, \
-  CA_shutter, _T("shutter"), TYPE_FLOAT, P_ANIMATABLE, 591, p_default, 60.0f, p_range, 0.0001f, 1000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1985, 1986, 1.0f, p_end, \
-  CA_ev, _T("ev"), TYPE_FLOAT, P_ANIMATABLE, 589, p_default, 0.0f, p_range, -20.0f, 20.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1987, 1988, 0.1f, p_end, \
-  CA_clip, _T("clip"), TYPE_BOOL, 0, 660, p_default, FALSE, p_ui, 4, TYPE_SINGLECHEKBOX, 1989, p_end, \
-  CA_nearClip, _T("nearClip"), TYPE_WORLD, P_ANIMATABLE, 661, p_default, 1.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1990, 1991, 0.1f, p_end, \
-  CA_farClip, _T("farClip"), TYPE_WORLD, P_ANIMATABLE, 662, p_default, 100000.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1992, 1993, 0.1f, p_end, \
+  0, 2066, 642, 0, 0, &camProc,  \
+  1, 2067, 646, 0, 0, &camProc,  \
+  2, 2068, 657, 0, 0, &camProc,  \
+  3, 2069, 585, 0, 0, &camProc,  \
+  4, 2070, 664, 0, APPENDROLL_CLOSED, &koProc,  \
+  CA_type, _T("type"), TYPE_INT, 0, 259, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1943, 2, 637, 638, p_accessor, &camAcc, p_end, \
+  CA_focal, _T("focal"), TYPE_FLOAT, P_ANIMATABLE, 639, p_default, 28.0f, p_range, 1.0f, 5000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1944, 1945, 1.0f, p_end, \
+  CA_film, _T("film"), TYPE_FLOAT, P_ANIMATABLE, 640, p_default, 36.0f, p_range, 1.0f, 1000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1946, 1947, 1.0f, p_end, \
+  CA_orthoWidth, _T("orthoWidth"), TYPE_WORLD, P_ANIMATABLE, 641, p_default, 1000.0f, p_range, 0.001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1948, 1949, 0.1f, p_end, \
+  CA_autoVertical, _T("autoVertical"), TYPE_BOOL, 0, 643, p_default, FALSE, p_ui, 1, TYPE_SINGLECHEKBOX, 1958, p_end, \
+  CA_verticalAmount, _T("verticalAmount"), TYPE_FLOAT, P_ANIMATABLE, 198, p_default, 1.0f, p_range, 0.0f, 1.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1959, 1960, 0.05f, p_end, \
+  CA_shiftY, _T("shiftY"), TYPE_FLOAT, P_ANIMATABLE, 644, p_default, 0.0f, p_range, -500.0f, 500.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1961, 1962, 1.0f, p_end, \
+  CA_shiftX, _T("shiftX"), TYPE_FLOAT, P_ANIMATABLE, 645, p_default, 0.0f, p_range, -500.0f, 500.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1963, 1964, 1.0f, p_end, \
+  CA_dof, _T("dof"), TYPE_BOOL, 0, 647, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 1966, p_end, \
+  CA_focusMode, _T("focusMode"), TYPE_INT, 0, 648, p_default, 0, p_range, 0, 2, p_ui, 2, TYPE_INT_COMBOBOX, 1967, 3, 649, 214, 274, p_end, \
+  CA_focusDist, _T("focusDist"), TYPE_WORLD, P_ANIMATABLE, 214, p_default, 1000.0f, p_range, 0.001f, 1000000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1968, 1969, 0.1f, p_end, \
+  CA_focusNode, _T("focusNode"), TYPE_INODE, 0, 274, p_ui, 2, TYPE_PICKNODEBUTTON, 1970, p_end, \
+  CA_blurMode, _T("blurMode"), TYPE_INT, 0, 650, p_default, 1, p_range, 0, 1, p_ui, 2, TYPE_INT_COMBOBOX, 1972, 2, 651, 652, p_end, \
+  CA_blurSize, _T("blurSize"), TYPE_FLOAT, P_ANIMATABLE, 653, p_default, 2.0f, p_range, 0.0f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1973, 1974, 0.1f, p_end, \
+  CA_blurMul, _T("blurMul"), TYPE_FLOAT, P_ANIMATABLE, 654, p_default, 1.0f, p_range, 0.0f, 1000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1975, 1976, 0.1f, p_end, \
+  CA_blades, _T("blades"), TYPE_INT, 0, 655, p_default, 0, p_range, 0, 20, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 1977, 1978, 1.0f, p_end, \
+  CA_bladeRot, _T("bladeRot"), TYPE_FLOAT, P_ANIMATABLE, 656, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1979, 1980, 1.0f, p_end, \
+  CA_useExposure, _T("useExposure"), TYPE_BOOL, 0, 658, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 1982, p_end, \
+  CA_iso, _T("iso"), TYPE_FLOAT, P_ANIMATABLE, 659, p_default, 100.0f, p_range, 1.0f, 1000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1983, 1984, 10.0f, p_end, \
+  CA_fstop, _T("fstop"), TYPE_FLOAT, P_ANIMATABLE, 660, p_default, 8.0f, p_range, 0.1f, 1000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1985, 1986, 0.1f, p_end, \
+  CA_shutter, _T("shutter"), TYPE_FLOAT, P_ANIMATABLE, 592, p_default, 60.0f, p_range, 0.0001f, 1000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1987, 1988, 1.0f, p_end, \
+  CA_ev, _T("ev"), TYPE_FLOAT, P_ANIMATABLE, 590, p_default, 0.0f, p_range, -20.0f, 20.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_FLOAT, 1989, 1990, 0.1f, p_end, \
+  CA_clip, _T("clip"), TYPE_BOOL, 0, 661, p_default, FALSE, p_ui, 4, TYPE_SINGLECHEKBOX, 1991, p_end, \
+  CA_nearClip, _T("nearClip"), TYPE_WORLD, P_ANIMATABLE, 662, p_default, 1.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1992, 1993, 0.1f, p_end, \
+  CA_farClip, _T("farClip"), TYPE_WORLD, P_ANIMATABLE, 663, p_default, 100000.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1994, 1995, 0.1f, p_end, \
   p_end)
 enum { CT_enabled = 0, CT_surfaces = 1, CT_sources = 2, CT_ratios = 3, CT_emptyOn = 200, CT_emptyAmount = 201, CT_furOn = 210, CT_furLength = 211, CT_furThick = 212, CT_furTaper = 213, CT_furGravity = 214, CT_furLean = 215, CT_furCurl = 216, CT_furLenVar = 217, CT_furThickVar = 218, CT_furGravVar = 219, CT_furKnots = 220, CT_furSides = 221, CT_furShapes = 222, CT_furMtl = 223, CT_pattern = 4, CT_countMode = 5, CT_count = 6, CT_density = 7, CT_rowX = 8, CT_rowY = 9, CT_rowAngle = 10, CT_rowShift = 11, CT_rowJitter = 12, CT_patShape = 150, CT_noOverlap = 13, CT_spacing = 14, CT_overlap = 151, CT_maxCount = 15, CT_seed = 16, CT_paths = 160, CT_pathStep = 161, CT_pathOffset = 162, CT_pathSpread = 163, CT_pathDir = 164, CT_pathSnap = 165, CT_groupOn = 110, CT_groupSize = 111, CT_groupEdge = 112, CT_groupMix = 113, CT_groupEmpty = 114, CT_groupShape = 180, CT_groupNoise = 181, CT_groupSoft = 182, CT_groupAngle = 183, CT_cutEdge = 120, CT_cutAreas = 121, CT_sizeMin = 17, CT_sizeMax = 18, CT_turn = 19, CT_turnMode = 190, CT_turnStep = 191, CT_turnList = 192, CT_tilt = 20, CT_align = 21, CT_base = 22, CT_raise = 23, CT_tallMin = 130, CT_tallMax = 131, CT_sizes = 132, CT_slopeMax = 24, CT_slopeMin = 25, CT_levelOn = 140, CT_levelMin = 141, CT_levelMax = 142, CT_densityMap = 26, CT_areas = 27, CT_avoid = 28, CT_margin = 29, CT_edgeOn = 170, CT_edgeFrom = 171, CT_edgeDist = 172, CT_edgeSize = 173, CT_edgeAmount = 174, CT_display = 30, CT_showMax = 31 };
 enum { CT_NTEX = 1, CT_NMTL = 1, CT_NPAR = 32 };
 #define CT_BLOCK(desc, extra) static ParamBlockDesc2 blkCT(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + P_HASCATEGORY + extra, 0, 10, \
-  0, 2071, 664, 0, 0, &scatProc, 4000, \
-  1, 2072, 683, 0, 0, &scatProc, 4001, \
-  2, 2073, 710, 0, 0, &scatProc, 4001, \
-  3, 2074, 711, 0, 0, &scatProc, 4001, \
-  4, 2075, 731, 0, 0, &scatProc, 4002, \
-  5, 2076, 734, 0, 0, &scatProc, 4003, \
-  6, 2077, 753, 0, 0, &koProc, 4004, \
+  0, 2071, 665, 0, 0, &scatProc, 4000, \
+  1, 2072, 684, 0, 0, &scatProc, 4001, \
+  2, 2073, 711, 0, 0, &scatProc, 4001, \
+  3, 2074, 712, 0, 0, &scatProc, 4001, \
+  4, 2075, 732, 0, 0, &scatProc, 4002, \
+  5, 2076, 735, 0, 0, &scatProc, 4003, \
+  6, 2077, 754, 0, 0, &koProc, 4004, \
   7, 2078, 210, 0, 0, &koProc, 4005, \
-  8, 2079, 767, 0, 0, &koProc, 4005, \
-  9, 2080, 774, 0, 0, &scatProc, 4006, \
-  CT_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1994, p_end, \
-  CT_surfaces, _T("surfaces"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 664, p_ui, 0, TYPE_NODELISTBOX, 1996, 1997, 0, 1998, p_accessor, &scatAcc, p_end, \
-  CT_sources, _T("sources"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 664, p_ui, 0, TYPE_NODELISTBOX, 2000, 2001, 0, 2002, p_accessor, &scatAcc, p_end, \
-  CT_ratios, _T("ratios"), TYPE_STRING, 0, 665, p_ui, 0, TYPE_EDITBOX, 2006, p_end, \
-  CT_emptyOn, _T("emptyOn"), TYPE_BOOL, 0, 666, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 2007, p_end, \
-  CT_emptyAmount, _T("emptyAmount"), TYPE_FLOAT, P_ANIMATABLE, 667, p_default, 1.0f, p_range, 0.0f, 1000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 2008, 2009, 0.1f, p_end, \
-  CT_furOn, _T("furOn"), TYPE_BOOL, 0, 668, p_default, FALSE, p_ui, 1, TYPE_SINGLECHEKBOX, 2010, p_end, \
-  CT_furLength, _T("furLength"), TYPE_WORLD, P_ANIMATABLE, 462, p_default, 50.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2011, 2012, 0.1f, p_end, \
-  CT_furThick, _T("furThick"), TYPE_WORLD, P_ANIMATABLE, 495, p_default, 2.0f, p_range, 1e-05f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2013, 2014, 0.1f, p_end, \
-  CT_furTaper, _T("furTaper"), TYPE_FLOAT, P_ANIMATABLE, 669, p_default, 0.8f, p_range, 0.0f, 1.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2015, 2016, 0.05f, p_end, \
-  CT_furGravity, _T("furGravity"), TYPE_FLOAT, P_ANIMATABLE, 670, p_default, 1.0f, p_range, -10.0f, 10.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2017, 2018, 0.1f, p_end, \
-  CT_furLean, _T("furLean"), TYPE_FLOAT, P_ANIMATABLE, 671, p_default, 0.2f, p_range, 0.0f, 2.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2019, 2020, 0.05f, p_end, \
-  CT_furCurl, _T("furCurl"), TYPE_FLOAT, P_ANIMATABLE, 672, p_default, 0.0f, p_range, -1440.0f, 1440.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2021, 2022, 10.0f, p_end, \
-  CT_furLenVar, _T("furLenVar"), TYPE_FLOAT, P_ANIMATABLE, 673, p_default, 20.0f, p_range, 0.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2023, 2024, 5.0f, p_end, \
-  CT_furThickVar, _T("furThickVar"), TYPE_FLOAT, P_ANIMATABLE, 674, p_default, 20.0f, p_range, 0.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2025, 2026, 5.0f, p_end, \
-  CT_furGravVar, _T("furGravVar"), TYPE_FLOAT, P_ANIMATABLE, 675, p_default, 20.0f, p_range, 0.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2027, 2028, 5.0f, p_end, \
-  CT_furKnots, _T("furKnots"), TYPE_INT, 0, 676, p_default, 6, p_range, 1, 32, p_ui, 1, TYPE_SPINNER, EDITTYPE_INT, 2029, 2030, 1.0f, p_end, \
-  CT_furSides, _T("furSides"), TYPE_INT, 0, 677, p_default, 0, p_range, 0, 3, p_ui, 1, TYPE_INT_COMBOBOX, 2031, 4, 678, 679, 680, 681, p_end, \
-  CT_furShapes, _T("furShapes"), TYPE_INT, 0, 682, p_default, 12, p_range, 1, 64, p_ui, 1, TYPE_SPINNER, EDITTYPE_INT, 2032, 2033, 1.0f, p_end, \
-  CT_furMtl, _T("furMtl"), TYPE_MTL, 0, 543, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 2034, p_end, \
-  CT_pattern, _T("pattern"), TYPE_INT, 0, 684, p_default, 0, p_range, 0, 13, p_ui, 2, TYPE_INT_COMBOBOX, 2037, 14, 416, 685, 686, 687, 688, 689, 690, 691, 692, 693, 694, 325, 695, 696, p_end, \
-  CT_countMode, _T("countMode"), TYPE_INT, 0, 697, p_default, 0, p_range, 0, 1, p_ui, 2, TYPE_INT_COMBOBOX, 2039, 2, 698, 699, p_end, \
-  CT_count, _T("count"), TYPE_INT, 0, 700, p_default, 500, p_range, 0, 5000000, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 2040, 2041, 1.0f, p_end, \
-  CT_density, _T("density"), TYPE_FLOAT, P_ANIMATABLE, 701, p_default, 1.0f, p_range, 0.0f, 1000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2042, 2043, 0.1f, p_end, \
-  CT_rowX, _T("rowX"), TYPE_WORLD, P_ANIMATABLE, 702, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2044, 2045, 0.1f, p_end, \
-  CT_rowY, _T("rowY"), TYPE_WORLD, P_ANIMATABLE, 703, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2046, 2047, 0.1f, p_end, \
-  CT_rowAngle, _T("rowAngle"), TYPE_FLOAT, P_ANIMATABLE, 279, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2048, 2049, 1.0f, p_end, \
-  CT_rowShift, _T("rowShift"), TYPE_FLOAT, P_ANIMATABLE, 423, p_default, 0.0f, p_range, 0.0f, 1.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2050, 2051, 0.01f, p_end, \
-  CT_rowJitter, _T("rowJitter"), TYPE_FLOAT, P_ANIMATABLE, 704, p_default, 0.0f, p_range, 0.0f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2052, 2053, 1.0f, p_end, \
-  CT_patShape, _T("patShape"), TYPE_FLOAT, P_ANIMATABLE, 705, p_default, 1.0f, p_range, 0.0f, 4.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2054, 2055, 0.05f, p_end, \
-  CT_noOverlap, _T("noOverlap"), TYPE_BOOL, 0, 706, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 2056, p_end, \
-  CT_spacing, _T("spacing"), TYPE_FLOAT, P_ANIMATABLE, 707, p_default, 1.0f, p_range, 0.01f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2057, 2058, 0.05f, p_end, \
-  CT_overlap, _T("overlap"), TYPE_FLOAT, P_ANIMATABLE, 708, p_default, 0.0f, p_range, 0.0f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2059, 2060, 5.0f, p_end, \
-  CT_maxCount, _T("maxCount"), TYPE_INT, 0, 709, p_default, 1000000, p_range, 1, 10000000, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 2061, 2062, 1.0f, p_end, \
-  CT_seed, _T("seed"), TYPE_INT, 0, 133, p_default, 1, p_range, 0, 999999, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 2063, 2064, 1.0f, p_end, \
-  CT_paths, _T("paths"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 711, p_ui, 3, TYPE_NODELISTBOX, 2066, 2067, 0, 2068, p_sclassID, SHAPE_CLASS_ID, p_accessor, &scatAcc, p_end, \
-  CT_pathStep, _T("pathStep"), TYPE_WORLD, P_ANIMATABLE, 712, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2070, 2071, 0.1f, p_end, \
-  CT_pathOffset, _T("pathOffset"), TYPE_WORLD, P_ANIMATABLE, 713, p_default, 0.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2072, 2073, 0.1f, p_end, \
-  CT_pathSpread, _T("pathSpread"), TYPE_WORLD, P_ANIMATABLE, 714, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2074, 2075, 0.1f, p_end, \
-  CT_pathDir, _T("pathDir"), TYPE_INT, 0, 715, p_default, 0, p_range, 0, 2, p_ui, 3, TYPE_INT_COMBOBOX, 2076, 3, 716, 717, 718, p_end, \
-  CT_pathSnap, _T("pathSnap"), TYPE_BOOL, 0, 719, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 2077, p_end, \
-  CT_groupOn, _T("groupOn"), TYPE_BOOL, 0, 720, p_default, FALSE, p_ui, 4, TYPE_SINGLECHEKBOX, 2078, p_end, \
-  CT_groupSize, _T("groupSize"), TYPE_WORLD, P_ANIMATABLE, 721, p_default, 300.0f, p_range, 0.001f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2079, 2080, 0.1f, p_end, \
-  CT_groupEdge, _T("groupEdge"), TYPE_FLOAT, P_ANIMATABLE, 722, p_default, 0.6f, p_range, 0.0f, 1.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2081, 2082, 0.05f, p_end, \
-  CT_groupMix, _T("groupMix"), TYPE_FLOAT, P_ANIMATABLE, 330, p_default, 0.1f, p_range, 0.0f, 1.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2083, 2084, 0.05f, p_end, \
-  CT_groupEmpty, _T("groupEmpty"), TYPE_FLOAT, P_ANIMATABLE, 723, p_default, 0.0f, p_range, 0.0f, 95.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2085, 2086, 5.0f, p_end, \
-  CT_groupShape, _T("groupShape"), TYPE_INT, 0, 724, p_default, 0, p_range, 0, 2, p_ui, 4, TYPE_INT_COMBOBOX, 2087, 3, 725, 726, 727, p_end, \
-  CT_groupNoise, _T("groupNoise"), TYPE_WORLD, P_ANIMATABLE, 728, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2088, 2089, 0.1f, p_end, \
-  CT_groupSoft, _T("groupSoft"), TYPE_WORLD, P_ANIMATABLE, 729, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2090, 2091, 0.1f, p_end, \
-  CT_groupAngle, _T("groupAngle"), TYPE_FLOAT, P_ANIMATABLE, 730, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2092, 2093, 5.0f, p_end, \
-  CT_cutEdge, _T("cutEdge"), TYPE_BOOL, 0, 732, p_default, FALSE, p_ui, 5, TYPE_SINGLECHEKBOX, 2094, p_end, \
-  CT_cutAreas, _T("cutAreas"), TYPE_BOOL, 0, 733, p_default, FALSE, p_ui, 5, TYPE_SINGLECHEKBOX, 2095, p_end, \
-  CT_sizeMin, _T("sizeMin"), TYPE_FLOAT, P_ANIMATABLE, 735, p_default, 0.8f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2096, 2097, 0.05f, p_end, \
-  CT_sizeMax, _T("sizeMax"), TYPE_FLOAT, P_ANIMATABLE, 736, p_default, 1.2f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2098, 2099, 0.05f, p_end, \
-  CT_turn, _T("turn"), TYPE_FLOAT, P_ANIMATABLE, 737, p_default, 180.0f, p_range, 0.0f, 180.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2100, 2101, 5.0f, p_end, \
-  CT_turnMode, _T("turnMode"), TYPE_INT, 0, 738, p_default, 0, p_range, 0, 2, p_ui, 6, TYPE_INT_COMBOBOX, 2102, 3, 739, 740, 741, p_end, \
-  CT_turnStep, _T("turnStep"), TYPE_FLOAT, P_ANIMATABLE, 742, p_default, 90.0f, p_range, 0.01f, 360.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2103, 2104, 5.0f, p_end, \
-  CT_turnList, _T("turnList"), TYPE_STRING, 0, 743, p_default, _T("0, 90, 180, 270"), p_ui, 6, TYPE_EDITBOX, 2105, p_end, \
-  CT_tilt, _T("tilt"), TYPE_FLOAT, P_ANIMATABLE, 744, p_default, 0.0f, p_range, 0.0f, 180.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2106, 2107, 1.0f, p_end, \
-  CT_align, _T("align"), TYPE_FLOAT, P_ANIMATABLE, 745, p_default, 0.0f, p_range, 0.0f, 1.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2108, 2109, 0.1f, p_end, \
-  CT_base, _T("base"), TYPE_INT, 0, 746, p_default, 0, p_range, 0, 1, p_ui, 6, TYPE_INT_COMBOBOX, 2110, 2, 747, 748, p_end, \
-  CT_raise, _T("raise"), TYPE_WORLD, P_ANIMATABLE, 749, p_default, 0.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2111, 2112, 0.1f, p_end, \
-  CT_tallMin, _T("tallMin"), TYPE_FLOAT, P_ANIMATABLE, 750, p_default, 1.0f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2113, 2114, 0.05f, p_end, \
-  CT_tallMax, _T("tallMax"), TYPE_FLOAT, P_ANIMATABLE, 751, p_default, 1.0f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2115, 2116, 0.05f, p_end, \
-  CT_sizes, _T("sizes"), TYPE_STRING, 0, 752, p_ui, 6, TYPE_EDITBOX, 2117, p_end, \
-  CT_slopeMax, _T("slopeMax"), TYPE_FLOAT, P_ANIMATABLE, 754, p_default, 80.0f, p_range, 0.0f, 180.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_FLOAT, 2118, 2119, 1.0f, p_end, \
-  CT_slopeMin, _T("slopeMin"), TYPE_FLOAT, P_ANIMATABLE, 755, p_default, 0.0f, p_range, 0.0f, 180.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_FLOAT, 2120, 2121, 1.0f, p_end, \
-  CT_levelOn, _T("levelOn"), TYPE_BOOL, 0, 756, p_default, FALSE, p_ui, 7, TYPE_SINGLECHEKBOX, 2122, p_end, \
-  CT_levelMin, _T("levelMin"), TYPE_WORLD, P_ANIMATABLE, 757, p_default, 0.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2123, 2124, 0.1f, p_end, \
-  CT_levelMax, _T("levelMax"), TYPE_WORLD, P_ANIMATABLE, 758, p_default, 1000.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2125, 2126, 0.1f, p_end, \
-  CT_densityMap, _T("densityMap"), TYPE_TEXMAP, 0, 759, p_subtexno, 0, p_ui, 7, TYPE_TEXMAPBUTTON, 2127, p_end, \
-  CT_areas, _T("areas"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 210, p_ui, 7, TYPE_NODELISTBOX, 2128, 2129, 0, 2130, p_accessor, &scatAcc, p_end, \
-  CT_avoid, _T("avoid"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 210, p_ui, 7, TYPE_NODELISTBOX, 2131, 2132, 0, 2133, p_accessor, &scatAcc, p_end, \
-  CT_margin, _T("margin"), TYPE_WORLD, P_ANIMATABLE, 760, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2134, 2135, 0.1f, p_end, \
-  CT_edgeOn, _T("edgeOn"), TYPE_BOOL, 0, 761, p_default, FALSE, p_ui, 8, TYPE_SINGLECHEKBOX, 2136, p_end, \
-  CT_edgeFrom, _T("edgeFrom"), TYPE_INT, 0, 762, p_default, 0, p_range, 0, 2, p_ui, 8, TYPE_INT_COMBOBOX, 2137, 3, 763, 764, 765, p_end, \
-  CT_edgeDist, _T("edgeDist"), TYPE_WORLD, P_ANIMATABLE, 214, p_default, 200.0f, p_range, 0.001f, 1000000000.0f, p_ui, 8, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2138, 2139, 0.1f, p_end, \
-  CT_edgeSize, _T("edgeSize"), TYPE_FLOAT, P_ANIMATABLE, 766, p_default, 1.0f, p_range, 0.0f, 100.0f, p_ui, 8, TYPE_SPINNER, EDITTYPE_FLOAT, 2140, 2141, 0.05f, p_end, \
-  CT_edgeAmount, _T("edgeAmount"), TYPE_FLOAT, P_ANIMATABLE, 290, p_default, 100.0f, p_range, 0.0f, 1000.0f, p_ui, 8, TYPE_SPINNER, EDITTYPE_FLOAT, 2142, 2143, 5.0f, p_end, \
-  CT_display, _T("display"), TYPE_INT, 0, 768, p_default, 1, p_range, 0, 3, p_ui, 9, TYPE_INT_COMBOBOX, 2144, 4, 769, 770, 771, 772, p_end, \
-  CT_showMax, _T("showMax"), TYPE_INT, 0, 773, p_default, 2000, p_range, 0, 200000, p_ui, 9, TYPE_SPINNER, EDITTYPE_INT, 2145, 2146, 1.0f, p_end, \
+  8, 2079, 768, 0, 0, &koProc, 4005, \
+  9, 2080, 775, 0, 0, &scatProc, 4006, \
+  CT_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1996, p_end, \
+  CT_surfaces, _T("surfaces"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 665, p_ui, 0, TYPE_NODELISTBOX, 1998, 1999, 0, 2000, p_accessor, &scatAcc, p_end, \
+  CT_sources, _T("sources"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 665, p_ui, 0, TYPE_NODELISTBOX, 2002, 2003, 0, 2004, p_accessor, &scatAcc, p_end, \
+  CT_ratios, _T("ratios"), TYPE_STRING, 0, 666, p_ui, 0, TYPE_EDITBOX, 2008, p_end, \
+  CT_emptyOn, _T("emptyOn"), TYPE_BOOL, 0, 667, p_default, FALSE, p_ui, 0, TYPE_SINGLECHEKBOX, 2009, p_end, \
+  CT_emptyAmount, _T("emptyAmount"), TYPE_FLOAT, P_ANIMATABLE, 668, p_default, 1.0f, p_range, 0.0f, 1000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 2010, 2011, 0.1f, p_end, \
+  CT_furOn, _T("furOn"), TYPE_BOOL, 0, 669, p_default, FALSE, p_ui, 1, TYPE_SINGLECHEKBOX, 2012, p_end, \
+  CT_furLength, _T("furLength"), TYPE_WORLD, P_ANIMATABLE, 462, p_default, 50.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2013, 2014, 0.1f, p_end, \
+  CT_furThick, _T("furThick"), TYPE_WORLD, P_ANIMATABLE, 496, p_default, 2.0f, p_range, 1e-05f, 1000000000.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2015, 2016, 0.1f, p_end, \
+  CT_furTaper, _T("furTaper"), TYPE_FLOAT, P_ANIMATABLE, 670, p_default, 0.8f, p_range, 0.0f, 1.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2017, 2018, 0.05f, p_end, \
+  CT_furGravity, _T("furGravity"), TYPE_FLOAT, P_ANIMATABLE, 671, p_default, 1.0f, p_range, -10.0f, 10.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2019, 2020, 0.1f, p_end, \
+  CT_furLean, _T("furLean"), TYPE_FLOAT, P_ANIMATABLE, 672, p_default, 0.2f, p_range, 0.0f, 2.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2021, 2022, 0.05f, p_end, \
+  CT_furCurl, _T("furCurl"), TYPE_FLOAT, P_ANIMATABLE, 673, p_default, 0.0f, p_range, -1440.0f, 1440.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2023, 2024, 10.0f, p_end, \
+  CT_furLenVar, _T("furLenVar"), TYPE_FLOAT, P_ANIMATABLE, 674, p_default, 20.0f, p_range, 0.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2025, 2026, 5.0f, p_end, \
+  CT_furThickVar, _T("furThickVar"), TYPE_FLOAT, P_ANIMATABLE, 675, p_default, 20.0f, p_range, 0.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2027, 2028, 5.0f, p_end, \
+  CT_furGravVar, _T("furGravVar"), TYPE_FLOAT, P_ANIMATABLE, 676, p_default, 20.0f, p_range, 0.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 2029, 2030, 5.0f, p_end, \
+  CT_furKnots, _T("furKnots"), TYPE_INT, 0, 677, p_default, 6, p_range, 1, 32, p_ui, 1, TYPE_SPINNER, EDITTYPE_INT, 2031, 2032, 1.0f, p_end, \
+  CT_furSides, _T("furSides"), TYPE_INT, 0, 678, p_default, 0, p_range, 0, 3, p_ui, 1, TYPE_INT_COMBOBOX, 2033, 4, 679, 680, 681, 682, p_end, \
+  CT_furShapes, _T("furShapes"), TYPE_INT, 0, 683, p_default, 12, p_range, 1, 64, p_ui, 1, TYPE_SPINNER, EDITTYPE_INT, 2034, 2035, 1.0f, p_end, \
+  CT_furMtl, _T("furMtl"), TYPE_MTL, 0, 544, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 2036, p_end, \
+  CT_pattern, _T("pattern"), TYPE_INT, 0, 685, p_default, 0, p_range, 0, 13, p_ui, 2, TYPE_INT_COMBOBOX, 2039, 14, 416, 686, 687, 688, 689, 690, 691, 692, 693, 694, 695, 325, 696, 697, p_end, \
+  CT_countMode, _T("countMode"), TYPE_INT, 0, 698, p_default, 0, p_range, 0, 1, p_ui, 2, TYPE_INT_COMBOBOX, 2041, 2, 699, 700, p_end, \
+  CT_count, _T("count"), TYPE_INT, 0, 701, p_default, 500, p_range, 0, 5000000, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 2042, 2043, 1.0f, p_end, \
+  CT_density, _T("density"), TYPE_FLOAT, P_ANIMATABLE, 702, p_default, 1.0f, p_range, 0.0f, 1000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2044, 2045, 0.1f, p_end, \
+  CT_rowX, _T("rowX"), TYPE_WORLD, P_ANIMATABLE, 703, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2046, 2047, 0.1f, p_end, \
+  CT_rowY, _T("rowY"), TYPE_WORLD, P_ANIMATABLE, 704, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2048, 2049, 0.1f, p_end, \
+  CT_rowAngle, _T("rowAngle"), TYPE_FLOAT, P_ANIMATABLE, 279, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2050, 2051, 1.0f, p_end, \
+  CT_rowShift, _T("rowShift"), TYPE_FLOAT, P_ANIMATABLE, 423, p_default, 0.0f, p_range, 0.0f, 1.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2052, 2053, 0.01f, p_end, \
+  CT_rowJitter, _T("rowJitter"), TYPE_FLOAT, P_ANIMATABLE, 705, p_default, 0.0f, p_range, 0.0f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2054, 2055, 1.0f, p_end, \
+  CT_patShape, _T("patShape"), TYPE_FLOAT, P_ANIMATABLE, 706, p_default, 1.0f, p_range, 0.0f, 4.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2056, 2057, 0.05f, p_end, \
+  CT_noOverlap, _T("noOverlap"), TYPE_BOOL, 0, 707, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 2058, p_end, \
+  CT_spacing, _T("spacing"), TYPE_FLOAT, P_ANIMATABLE, 708, p_default, 1.0f, p_range, 0.01f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2059, 2060, 0.05f, p_end, \
+  CT_overlap, _T("overlap"), TYPE_FLOAT, P_ANIMATABLE, 709, p_default, 0.0f, p_range, 0.0f, 100.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 2061, 2062, 5.0f, p_end, \
+  CT_maxCount, _T("maxCount"), TYPE_INT, 0, 710, p_default, 1000000, p_range, 1, 10000000, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 2063, 2064, 1.0f, p_end, \
+  CT_seed, _T("seed"), TYPE_INT, 0, 133, p_default, 1, p_range, 0, 999999, p_ui, 2, TYPE_SPINNER, EDITTYPE_INT, 2065, 2066, 1.0f, p_end, \
+  CT_paths, _T("paths"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 712, p_ui, 3, TYPE_NODELISTBOX, 2068, 2069, 0, 2070, p_sclassID, SHAPE_CLASS_ID, p_accessor, &scatAcc, p_end, \
+  CT_pathStep, _T("pathStep"), TYPE_WORLD, P_ANIMATABLE, 713, p_default, 100.0f, p_range, 0.001f, 1000000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2072, 2073, 0.1f, p_end, \
+  CT_pathOffset, _T("pathOffset"), TYPE_WORLD, P_ANIMATABLE, 714, p_default, 0.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2074, 2075, 0.1f, p_end, \
+  CT_pathSpread, _T("pathSpread"), TYPE_WORLD, P_ANIMATABLE, 715, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 3, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2076, 2077, 0.1f, p_end, \
+  CT_pathDir, _T("pathDir"), TYPE_INT, 0, 716, p_default, 0, p_range, 0, 2, p_ui, 3, TYPE_INT_COMBOBOX, 2078, 3, 717, 718, 719, p_end, \
+  CT_pathSnap, _T("pathSnap"), TYPE_BOOL, 0, 720, p_default, TRUE, p_ui, 3, TYPE_SINGLECHEKBOX, 2079, p_end, \
+  CT_groupOn, _T("groupOn"), TYPE_BOOL, 0, 721, p_default, FALSE, p_ui, 4, TYPE_SINGLECHEKBOX, 2080, p_end, \
+  CT_groupSize, _T("groupSize"), TYPE_WORLD, P_ANIMATABLE, 722, p_default, 300.0f, p_range, 0.001f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2081, 2082, 0.1f, p_end, \
+  CT_groupEdge, _T("groupEdge"), TYPE_FLOAT, P_ANIMATABLE, 723, p_default, 0.6f, p_range, 0.0f, 1.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2083, 2084, 0.05f, p_end, \
+  CT_groupMix, _T("groupMix"), TYPE_FLOAT, P_ANIMATABLE, 330, p_default, 0.1f, p_range, 0.0f, 1.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2085, 2086, 0.05f, p_end, \
+  CT_groupEmpty, _T("groupEmpty"), TYPE_FLOAT, P_ANIMATABLE, 724, p_default, 0.0f, p_range, 0.0f, 95.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2087, 2088, 5.0f, p_end, \
+  CT_groupShape, _T("groupShape"), TYPE_INT, 0, 725, p_default, 0, p_range, 0, 2, p_ui, 4, TYPE_INT_COMBOBOX, 2089, 3, 726, 727, 728, p_end, \
+  CT_groupNoise, _T("groupNoise"), TYPE_WORLD, P_ANIMATABLE, 729, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2090, 2091, 0.1f, p_end, \
+  CT_groupSoft, _T("groupSoft"), TYPE_WORLD, P_ANIMATABLE, 730, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2092, 2093, 0.1f, p_end, \
+  CT_groupAngle, _T("groupAngle"), TYPE_FLOAT, P_ANIMATABLE, 731, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 4, TYPE_SPINNER, EDITTYPE_FLOAT, 2094, 2095, 5.0f, p_end, \
+  CT_cutEdge, _T("cutEdge"), TYPE_BOOL, 0, 733, p_default, FALSE, p_ui, 5, TYPE_SINGLECHEKBOX, 2096, p_end, \
+  CT_cutAreas, _T("cutAreas"), TYPE_BOOL, 0, 734, p_default, FALSE, p_ui, 5, TYPE_SINGLECHEKBOX, 2097, p_end, \
+  CT_sizeMin, _T("sizeMin"), TYPE_FLOAT, P_ANIMATABLE, 736, p_default, 0.8f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2098, 2099, 0.05f, p_end, \
+  CT_sizeMax, _T("sizeMax"), TYPE_FLOAT, P_ANIMATABLE, 737, p_default, 1.2f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2100, 2101, 0.05f, p_end, \
+  CT_turn, _T("turn"), TYPE_FLOAT, P_ANIMATABLE, 738, p_default, 180.0f, p_range, 0.0f, 180.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2102, 2103, 5.0f, p_end, \
+  CT_turnMode, _T("turnMode"), TYPE_INT, 0, 739, p_default, 0, p_range, 0, 2, p_ui, 6, TYPE_INT_COMBOBOX, 2104, 3, 740, 741, 742, p_end, \
+  CT_turnStep, _T("turnStep"), TYPE_FLOAT, P_ANIMATABLE, 743, p_default, 90.0f, p_range, 0.01f, 360.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2105, 2106, 5.0f, p_end, \
+  CT_turnList, _T("turnList"), TYPE_STRING, 0, 744, p_default, _T("0, 90, 180, 270"), p_ui, 6, TYPE_EDITBOX, 2107, p_end, \
+  CT_tilt, _T("tilt"), TYPE_FLOAT, P_ANIMATABLE, 745, p_default, 0.0f, p_range, 0.0f, 180.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2108, 2109, 1.0f, p_end, \
+  CT_align, _T("align"), TYPE_FLOAT, P_ANIMATABLE, 746, p_default, 0.0f, p_range, 0.0f, 1.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2110, 2111, 0.1f, p_end, \
+  CT_base, _T("base"), TYPE_INT, 0, 747, p_default, 0, p_range, 0, 1, p_ui, 6, TYPE_INT_COMBOBOX, 2112, 2, 748, 749, p_end, \
+  CT_raise, _T("raise"), TYPE_WORLD, P_ANIMATABLE, 750, p_default, 0.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2113, 2114, 0.1f, p_end, \
+  CT_tallMin, _T("tallMin"), TYPE_FLOAT, P_ANIMATABLE, 751, p_default, 1.0f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2115, 2116, 0.05f, p_end, \
+  CT_tallMax, _T("tallMax"), TYPE_FLOAT, P_ANIMATABLE, 752, p_default, 1.0f, p_range, 0.001f, 1000.0f, p_ui, 6, TYPE_SPINNER, EDITTYPE_FLOAT, 2117, 2118, 0.05f, p_end, \
+  CT_sizes, _T("sizes"), TYPE_STRING, 0, 753, p_ui, 6, TYPE_EDITBOX, 2119, p_end, \
+  CT_slopeMax, _T("slopeMax"), TYPE_FLOAT, P_ANIMATABLE, 755, p_default, 80.0f, p_range, 0.0f, 180.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_FLOAT, 2120, 2121, 1.0f, p_end, \
+  CT_slopeMin, _T("slopeMin"), TYPE_FLOAT, P_ANIMATABLE, 756, p_default, 0.0f, p_range, 0.0f, 180.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_FLOAT, 2122, 2123, 1.0f, p_end, \
+  CT_levelOn, _T("levelOn"), TYPE_BOOL, 0, 757, p_default, FALSE, p_ui, 7, TYPE_SINGLECHEKBOX, 2124, p_end, \
+  CT_levelMin, _T("levelMin"), TYPE_WORLD, P_ANIMATABLE, 758, p_default, 0.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2125, 2126, 0.1f, p_end, \
+  CT_levelMax, _T("levelMax"), TYPE_WORLD, P_ANIMATABLE, 759, p_default, 1000.0f, p_range, -1000000000.0f, 1000000000.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2127, 2128, 0.1f, p_end, \
+  CT_densityMap, _T("densityMap"), TYPE_TEXMAP, 0, 760, p_subtexno, 0, p_ui, 7, TYPE_TEXMAPBUTTON, 2129, p_end, \
+  CT_areas, _T("areas"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 210, p_ui, 7, TYPE_NODELISTBOX, 2130, 2131, 0, 2132, p_accessor, &scatAcc, p_end, \
+  CT_avoid, _T("avoid"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 210, p_ui, 7, TYPE_NODELISTBOX, 2133, 2134, 0, 2135, p_accessor, &scatAcc, p_end, \
+  CT_margin, _T("margin"), TYPE_WORLD, P_ANIMATABLE, 761, p_default, 0.0f, p_range, 0.0f, 1000000000.0f, p_ui, 7, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2136, 2137, 0.1f, p_end, \
+  CT_edgeOn, _T("edgeOn"), TYPE_BOOL, 0, 762, p_default, FALSE, p_ui, 8, TYPE_SINGLECHEKBOX, 2138, p_end, \
+  CT_edgeFrom, _T("edgeFrom"), TYPE_INT, 0, 763, p_default, 0, p_range, 0, 2, p_ui, 8, TYPE_INT_COMBOBOX, 2139, 3, 764, 765, 766, p_end, \
+  CT_edgeDist, _T("edgeDist"), TYPE_WORLD, P_ANIMATABLE, 214, p_default, 200.0f, p_range, 0.001f, 1000000000.0f, p_ui, 8, TYPE_SPINNER, EDITTYPE_UNIVERSE, 2140, 2141, 0.1f, p_end, \
+  CT_edgeSize, _T("edgeSize"), TYPE_FLOAT, P_ANIMATABLE, 767, p_default, 1.0f, p_range, 0.0f, 100.0f, p_ui, 8, TYPE_SPINNER, EDITTYPE_FLOAT, 2142, 2143, 0.05f, p_end, \
+  CT_edgeAmount, _T("edgeAmount"), TYPE_FLOAT, P_ANIMATABLE, 290, p_default, 100.0f, p_range, 0.0f, 1000.0f, p_ui, 8, TYPE_SPINNER, EDITTYPE_FLOAT, 2144, 2145, 5.0f, p_end, \
+  CT_display, _T("display"), TYPE_INT, 0, 769, p_default, 1, p_range, 0, 3, p_ui, 9, TYPE_INT_COMBOBOX, 2146, 4, 770, 771, 772, 773, p_end, \
+  CT_showMax, _T("showMax"), TYPE_INT, 0, 774, p_default, 2000, p_range, 0, 200000, p_ui, 9, TYPE_SPINNER, EDITTYPE_INT, 2147, 2148, 1.0f, p_end, \
   p_end)
 enum { DC_enabled = 0, DC_width = 1, DC_length = 2, DC_depth = 3, DC_order = 4, DC_bend = 5, DC_bendAxis = 6, DC_decalMtl = 20, DC_color = 21, DC_colorMap = 22, DC_maskMap = 23, DC_maskInvert = 24, DC_opacity = 25, DC_useDisp = 26, DC_dispMul = 27, DC_angleMax = 40, DC_bothSides = 41, DC_nodes = 42, DC_excludeNodes = 43 };
 enum { DC_NTEX = 2, DC_NMTL = 1, DC_NPAR = 7 };
 #define DC_BLOCK(desc, extra) static ParamBlockDesc2 blkDC(0, _T("params"), 0, desc, P_AUTO_CONSTRUCT + P_AUTO_UI + P_MULTIMAP + extra, 0, 3, \
-  0, 2056, 549, 0, 0, &decalProc,  \
-  1, 2057, 554, 0, 0, &decalProc,  \
+  0, 2056, 550, 0, 0, &decalProc,  \
+  1, 2057, 555, 0, 0, &decalProc,  \
   2, 2058, 210, 0, 0, &decalProc,  \
-  DC_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1807, p_end, \
-  DC_width, _T("width"), TYPE_WORLD, P_ANIMATABLE, 538, p_default, 50.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1809, 1810, 0.1f, p_end, \
-  DC_length, _T("length"), TYPE_WORLD, P_ANIMATABLE, 462, p_default, 50.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1811, 1812, 0.1f, p_end, \
-  DC_depth, _T("depth"), TYPE_WORLD, P_ANIMATABLE, 546, p_default, 20.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1813, 1814, 0.1f, p_end, \
-  DC_order, _T("order"), TYPE_INT, 0, 415, p_default, 1, p_range, 1, 9999, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1815, 1816, 1.0f, p_end, \
-  DC_bend, _T("bend"), TYPE_FLOAT, P_ANIMATABLE, 547, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1817, 1818, 5.0f, p_end, \
-  DC_bendAxis, _T("bendAxis"), TYPE_INT, 0, 548, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1819, 2, 538, 462, p_end, \
-  DC_decalMtl, _T("decalMtl"), TYPE_MTL, 0, 543, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 1820, p_accessor, &mtlAcc, p_end, \
-  DC_color, _T("color"), TYPE_RGBA, P_ANIMATABLE, 100, p_default, Color(0.8f, 0.1f, 0.05f), p_ui, 1, TYPE_COLORSWATCH, 1825, p_end, \
-  DC_colorMap, _T("colorMap"), TYPE_TEXMAP, 0, 550, p_subtexno, 0, p_ui, 1, TYPE_TEXMAPBUTTON, 1826, p_end, \
-  DC_maskMap, _T("maskMap"), TYPE_TEXMAP, 0, 551, p_subtexno, 1, p_ui, 1, TYPE_TEXMAPBUTTON, 1827, p_end, \
-  DC_maskInvert, _T("maskInvert"), TYPE_BOOL, 0, 552, p_default, FALSE, p_ui, 1, TYPE_SINGLECHEKBOX, 1828, p_end, \
-  DC_opacity, _T("opacity"), TYPE_FLOAT, P_ANIMATABLE, 146, p_default, 1.0f, p_range, 0.0f, 1.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1829, 1830, 0.05f, p_end, \
-  DC_useDisp, _T("useDisp"), TYPE_BOOL, 0, 173, p_default, TRUE, p_ui, 1, TYPE_SINGLECHEKBOX, 1831, p_end, \
-  DC_dispMul, _T("dispMul"), TYPE_FLOAT, P_ANIMATABLE, 553, p_default, 1.0f, p_range, -100.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1832, 1833, 0.1f, p_end, \
-  DC_angleMax, _T("angleMax"), TYPE_FLOAT, P_ANIMATABLE, 555, p_default, 80.0f, p_range, 1.0f, 90.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1834, 1835, 1.0f, p_end, \
-  DC_bothSides, _T("bothSides"), TYPE_BOOL, 0, 556, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 1836, p_end, \
-  DC_nodes, _T("nodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 210, p_ui, 2, TYPE_NODELISTBOX, 1837, 1838, 0, 1839, p_accessor, &decalAcc, p_end, \
-  DC_excludeNodes, _T("excludeNodes"), TYPE_BOOL, 0, 557, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 1841, p_end, \
+  DC_enabled, _T("enabled"), TYPE_BOOL, 0, 453, p_default, TRUE, p_ui, 0, TYPE_SINGLECHEKBOX, 1809, p_end, \
+  DC_width, _T("width"), TYPE_WORLD, P_ANIMATABLE, 539, p_default, 50.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1811, 1812, 0.1f, p_end, \
+  DC_length, _T("length"), TYPE_WORLD, P_ANIMATABLE, 462, p_default, 50.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1813, 1814, 0.1f, p_end, \
+  DC_depth, _T("depth"), TYPE_WORLD, P_ANIMATABLE, 547, p_default, 20.0f, p_range, 0.0001f, 1000000000.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_UNIVERSE, 1815, 1816, 0.1f, p_end, \
+  DC_order, _T("order"), TYPE_INT, 0, 415, p_default, 1, p_range, 1, 9999, p_ui, 0, TYPE_SPINNER, EDITTYPE_INT, 1817, 1818, 1.0f, p_end, \
+  DC_bend, _T("bend"), TYPE_FLOAT, P_ANIMATABLE, 548, p_default, 0.0f, p_range, -360.0f, 360.0f, p_ui, 0, TYPE_SPINNER, EDITTYPE_FLOAT, 1819, 1820, 5.0f, p_end, \
+  DC_bendAxis, _T("bendAxis"), TYPE_INT, 0, 549, p_default, 0, p_range, 0, 1, p_ui, 0, TYPE_INT_COMBOBOX, 1821, 2, 539, 462, p_end, \
+  DC_decalMtl, _T("decalMtl"), TYPE_MTL, 0, 544, p_submtlno, 0, p_ui, 1, TYPE_MTLBUTTON, 1822, p_accessor, &mtlAcc, p_end, \
+  DC_color, _T("color"), TYPE_RGBA, P_ANIMATABLE, 100, p_default, Color(0.8f, 0.1f, 0.05f), p_ui, 1, TYPE_COLORSWATCH, 1827, p_end, \
+  DC_colorMap, _T("colorMap"), TYPE_TEXMAP, 0, 551, p_subtexno, 0, p_ui, 1, TYPE_TEXMAPBUTTON, 1828, p_end, \
+  DC_maskMap, _T("maskMap"), TYPE_TEXMAP, 0, 552, p_subtexno, 1, p_ui, 1, TYPE_TEXMAPBUTTON, 1829, p_end, \
+  DC_maskInvert, _T("maskInvert"), TYPE_BOOL, 0, 553, p_default, FALSE, p_ui, 1, TYPE_SINGLECHEKBOX, 1830, p_end, \
+  DC_opacity, _T("opacity"), TYPE_FLOAT, P_ANIMATABLE, 146, p_default, 1.0f, p_range, 0.0f, 1.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1831, 1832, 0.05f, p_end, \
+  DC_useDisp, _T("useDisp"), TYPE_BOOL, 0, 173, p_default, TRUE, p_ui, 1, TYPE_SINGLECHEKBOX, 1833, p_end, \
+  DC_dispMul, _T("dispMul"), TYPE_FLOAT, P_ANIMATABLE, 554, p_default, 1.0f, p_range, -100.0f, 100.0f, p_ui, 1, TYPE_SPINNER, EDITTYPE_FLOAT, 1834, 1835, 0.1f, p_end, \
+  DC_angleMax, _T("angleMax"), TYPE_FLOAT, P_ANIMATABLE, 556, p_default, 80.0f, p_range, 1.0f, 90.0f, p_ui, 2, TYPE_SPINNER, EDITTYPE_FLOAT, 1836, 1837, 1.0f, p_end, \
+  DC_bothSides, _T("bothSides"), TYPE_BOOL, 0, 557, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 1838, p_end, \
+  DC_nodes, _T("nodes"), TYPE_INODE_TAB, 0, P_VARIABLE_SIZE, 210, p_ui, 2, TYPE_NODELISTBOX, 1839, 1840, 0, 1841, p_accessor, &decalAcc, p_end, \
+  DC_excludeNodes, _T("excludeNodes"), TYPE_BOOL, 0, 558, p_default, FALSE, p_ui, 2, TYPE_SINGLECHEKBOX, 1843, p_end, \
   p_end)
 enum { SW_cameraMtl = 0, SW_giMtl = 1, SW_reflectMtl = 2, SW_refractMtl = 3 };
 enum { SW_NTEX = 0, SW_NMTL = 4, SW_NPAR = 4 };
