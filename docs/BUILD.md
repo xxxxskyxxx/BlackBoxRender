@@ -6,7 +6,7 @@
 
 | What | Version | Notes |
 |---|---|---|
-| Visual Studio (Desktop development with C++) | MSVC tools 14.44 and 14.29 | 14.29 builds the plug-in for 3ds Max 2023 and 2024; 14.44 builds the engine and the plug-in for 2025 and later. CMake and Ninja come with Visual Studio |
+| Visual Studio (Desktop development with C++) | MSVC tools 14.44 and 14.29 | 14.29 builds the plug-in for 3ds Max 2018 to 2024; 14.44 builds the engine and the plug-in for 2025 and later. CMake and Ninja come with Visual Studio |
 | NVIDIA CUDA Toolkit | 12.6 | The `CUDA_PATH` environment variable must be set |
 | .NET Framework | 4.x | The setup program is compiled with `csc.exe` (part of Windows) |
 | Python | 3.10 or newer | For the tools. Some test tools use `numpy` and `Pillow` |
@@ -24,7 +24,7 @@ third_party/
   oidn/oidn-2.5.1.x64.windows/          Intel Open Image Denoise 2.5.1 (Windows x64)
   imgui/imgui-1.93.1/                   Dear ImGui 1.93.1 source
   maxsdk/<year>/Program Files/Autodesk/3ds Max <year> SDK/maxsdk/
-                                        3ds Max SDK 2023, 2025, 2026, 2027
+                                        3ds Max SDK 2018 to 2023, 2025, 2026, 2027
 ```
 
 Only the 3ds Max 2024 SDK is looked for in its default install location, `C:\Program Files\Autodesk\3ds Max 2024 SDK\maxsdk`. You can install just the years you need (`tools\bmall.ps1 -Years 2024`).

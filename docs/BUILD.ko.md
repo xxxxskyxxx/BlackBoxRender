@@ -6,7 +6,7 @@
 
 | 무엇 | 버전 | 비고 |
 |---|---|---|
-| Visual Studio (C++ 데스크톱 개발) | MSVC 도구 14.44와 14.29 | 14.29는 3ds Max 2023·2024 플러그인, 14.44는 엔진과 2025 이상 플러그인에 씁니다. CMake와 Ninja는 Visual Studio에 든 것을 씁니다 |
+| Visual Studio (C++ 데스크톱 개발) | MSVC 도구 14.44와 14.29 | 14.29는 3ds Max 2018~2024 플러그인, 14.44는 엔진과 2025 이상 플러그인에 씁니다. CMake와 Ninja는 Visual Studio에 든 것을 씁니다 |
 | NVIDIA CUDA Toolkit | 12.6 | 환경 변수 `CUDA_PATH`가 있어야 합니다 |
 | .NET Framework | 4.x | 설치 프로그램을 `csc.exe`로 컴파일합니다(Windows에 들어 있음) |
 | Python | 3.10 이상 | 도구용. 일부 시험 도구는 `numpy`, `Pillow`를 씁니다 |
@@ -24,7 +24,7 @@ third_party/
   oidn/oidn-2.5.1.x64.windows/          Intel Open Image Denoise 2.5.1 (Windows x64)
   imgui/imgui-1.93.1/                   Dear ImGui 1.93.1 소스
   maxsdk/<연도>/Program Files/Autodesk/3ds Max <연도> SDK/maxsdk/
-                                        3ds Max SDK 2023, 2025, 2026, 2027
+                                        3ds Max SDK 2018~2023, 2025, 2026, 2027
 ```
 
 3ds Max 2024 SDK만은 기본 설치 위치 `C:\Program Files\Autodesk\3ds Max 2024 SDK\maxsdk`에서 찾습니다. 필요한 연도만 받아도 됩니다(`tools\bmall.ps1 -Years 2024`).

@@ -28,7 +28,7 @@ wstr findFile(const wstr& p0) {
 
 // ---------------------------------------------------------------- Props
 Props::Props(ReferenceTarget* r, TimeValue tm, bool names) : t(tm) {
-  if (!r) return; MSTR cn; r->GetClassName(cn, false); cls = cn.data(); Class_ID c = r->ClassID(); missing = c.PartA() == 0xffffffff || cls.rfind(L"Missing", 0) == 0;
+  if (!r) return; MSTR cn; r->GetClassName(cn MX_EN); cls = cn.data(); Class_ID c = r->ClassID(); missing = c.PartA() == 0xffffffff || cls.rfind(L"Missing", 0) == 0;
   // 플러그인이 없는 객체(Missing)는 NumParamBlocks()가 0이라서 참조 목록에서도 찾는다
   std::vector<IParamBlock2*> pbs; auto add = [&](IParamBlock2* q) { if (q && std::find(pbs.begin(), pbs.end(), q) == pbs.end()) pbs.push_back(q); };
   for (int b = 0; b < r->NumParamBlocks(); b++) add(r->GetParamBlock(b));
@@ -143,8 +143,13 @@ Texmap* stripNormal(Texmap* t, TimeValue tm, float& amt, bool& fr, bool& fg, Tex
 static void setBump(XMtl& x, Texmap* t, TimeValue tm, float mm) { // 요철 칸에 법선 맵이 들어 있으면 나눠 담는다
   if (!t) return; float a = 1, b = 1; bool fr = false, fg = false; Texmap* bm = nullptr; Texmap* n = stripNormal(t, tm, a, fr, fg, bm, b);
   if (n || bm) { if (n) { x.normal = n; x.normalAmt = a; x.flipR = fr; x.flipG = fg; } if (bm) { x.bump = bm; x.bumpAmt = b * mm; } } else { x.bump = t; x.bumpAmt = mm; } }
-static const float kRel = .0087f; // V-Ray 범프 100 = 텍스처 한 장 크기의 0.87%(V-Ray 7로 잰 값. 물체 크기, 반복 수, 그림 해상도와 상관없다)
-static void setBumpV(XMtl& x, Texmap* t, TimeValue tm, float k) { setBump(x, t, tm, k * kRel); if (x.bump) x.bumpRel = true; if (x.normal && t->ClassID() == Class_ID(1912237649, 1912962095)) x.normalAmt *= k; }
+static const float kRel = .01f; // V-Ray 범프 100 = 텍스처 한 장 크기의 1%(V-Ray 7로 기울기를 잰 값. 물체 크기, 반복 수, 그림 해상도와 상관없다)
+// 요철 칸의 맵에 따라 V-Ray와 3ds Max의 세기 단위가 다르다(V-Ray 7로 기울기를 잰 값). 그림은 위의 값, 그라디언트는 한 장 크기 그대로, 물체 공간의 노이즈와 연기 무늬는 무늬 한 칸의 크기이고 흰 곳이 들어간다
+static float bumpUnit(Texmap* t, int d = 0) {
+  if (!t || d > 8) return 0; const Class_ID c = t->ClassID(); if (c == Class_ID(NOISE_CLASS_ID, 0) || c == Class_ID(SMOKE_CLASS_ID, 0) || c == SKYNOISE_CID || c == SKYSMOKE_CID) return -1; if (c == Class_ID(GRADIENT_CLASS_ID, 0) || c == SKYGRAD_CID) return 1; MSTR cn; t->GetClassName(cn MX_EN); if (!_tcsncmp(cn.data(), _T("Gradient"), 8)) return 1;
+  for (int i = 0; i < t->NumSubTexmaps(); i++) if (t->SubTexmapOn(i)) if (float u = bumpUnit(t->GetSubTexmap(i), d + 1)) return u; return kRel; }
+static void relBump(XMtl& x, Texmap* t, TimeValue tm, float k) { setBump(x, t, tm, k); if (x.bump) { x.bumpAmt *= bumpUnit(x.bump); x.bumpRel = true; } }
+static void setBumpV(XMtl& x, Texmap* t, TimeValue tm, float k) { relBump(x, t, tm, k); if (x.normal && t->ClassID() == Class_ID(1912237649, 1912962095)) x.normalAmt *= k; }
 static void vrayDisp(const Props& p, float& amt, bool& rel) { amt = 1; rel = false; Renderer* r = GetCOREInterface()->GetRenderer(RS_Production); if (!r) return; Props q(r, p.t); if (q.has(L"displacement_amount")) { amt = q.F(L"displacement_amount", 1); rel = q.I(L"displacement_relative") != 0; } }
 static float useSize(Mtl* m, TimeValue t) { // 이 재질을 쓰는 첫 물체의 상자 대각선
   struct E : DependentEnumProc { INode* n = nullptr; int proc(ReferenceMaker* r) override { if (r->SuperClassID() == BASENODE_CLASS_ID && ((INode*)r)->GetObjectRef()) { n = (INode*)r; return DEP_ENUM_HALT; } return DEP_ENUM_CONTINUE; } } e; m->DoEnumDependents(&e); if (!e.n) return 0;
@@ -264,11 +269,11 @@ static void physical(const Props& p, XMtl& x) {
   x.coat = xp(p.F(L"coating"), L"coat_map"); x.coatRough = XP(p.I(L"coat_roughness_inv") ? 1 - p.F(L"coat_roughness") : p.F(L"coat_roughness")); x.coatRough.t = mp(L"coat_rough_map"); x.coatIor = p.F(L"coat_ior", 1.52f);
   x.aniso = XP(fabsf(1 - p.F(L"anisotropy", 1))); x.anisoRot = XP(p.F(L"anisoangle"));
   Color ec = p.C(L"emit_color", Color(1, 1, 1)); float e = p.F(L"emission"); if (e > 0 && mxc(ec) > 0) { x.emission = XP(ec * (p.F(L"emit_kelvin") > 0 ? kelCol(p.F(L"emit_kelvin", 6500)) : Color(1, 1, 1))); x.emission.t = mp(L"emit_color_map"); x.emissionMul = e * p.F(L"emit_luminance", 1500) / 683; }
-  x.opacity = XP(1.f); x.opacity.t = mp(L"cutout_map"); if (p.I(L"bump_map_on", 1)) { float k = p.F(L"bump_map_amt", .3f); setBump(x, p.T(L"bump_map"), p.t, k * kRel); x.bumpRel = x.bump != nullptr; } if (!x.bump && !x.normal) { x.bumpRel = false; x.bump = mp(L"displacement_map"); x.bumpAmt = p.F(L"displacement_map_amt", 1) * mmPerUnit(); } }
+  x.opacity = XP(1.f); x.opacity.t = mp(L"cutout_map"); if (p.I(L"bump_map_on", 1)) { float k = p.F(L"bump_map_amt", .3f); relBump(x, p.T(L"bump_map"), p.t, k); } if (!x.bump && !x.normal) { x.bumpRel = false; x.bump = mp(L"displacement_map"); x.bumpAmt = p.F(L"displacement_map_amt", 1) * mmPerUnit(); } }
 static void standard(Mtl* m, TimeValue t, XMtl& x) {
   StdMat2* s = (StdMat2*)m; auto mp = [&](int id, float& a) -> Texmap* { if (!s->MapEnabled(id)) return nullptr; a = s->GetTexmapAmt(id, t); return s->GetSubTexmap(id); };
   x.base = XP(engCol(s->GetDiffuse(t))); x.base.t = mp(ID_DI, x.base.amt); float ss = s->GetShinStr(t), gl = s->GetShininess(t); x.spec = XP(std::min(1.f, ss * 1.2f)); x.rough = XP(1 - std::min(.98f, powf(std::max(gl, 0.f), .7f))); if (ss <= .001f) { x.spec = XP(.3f); x.rough = XP(.7f); }
-  float a = 1; Texmap* q = mp(ID_OP, a); x.opacity = XP(s->GetOpacity(t)); x.opacity.t = q; x.opacity.amt = q ? a : 1; if (Texmap* b = mp(ID_BU, a)) { setBump(x, b, t, a * kRel); x.bumpRel = x.bump != nullptr; }
+  float a = 1; Texmap* q = mp(ID_OP, a); x.opacity = XP(s->GetOpacity(t)); x.opacity.t = q; x.opacity.amt = q ? a : 1; if (Texmap* b = mp(ID_BU, a)) relBump(x, b, t, a);
   if (s->GetSelfIllumColorOn()) { Color si = engCol(s->GetSelfIllumColor(t)); if (mxc(si) > 0) x.emission = XP(si); } else { float si = s->GetSelfIllum(t); if (si > 0) x.emission = XP(engCol(s->GetDiffuse(t)) * si); }
   if (mp(ID_RL, a)) { x.metal = XP(std::min(1.f, a)); x.rough = XP(.05f); } }
 MtlKind readMtl(Mtl* m, TimeValue t, XMtl& x) {
@@ -288,7 +293,7 @@ MtlKind readMtl(Mtl* m, TimeValue t, XMtl& x) {
     x.normal = p.T(L"norm_map"); x.normalAmt = p.F(L"bump_map_amt", 1); if (x.normal) { float a = 1, b = 1; bool r = false, g = false; Texmap* bm = nullptr; if (Texmap* n = stripNormal(x.normal, t, a, r, g, bm, b)) x.normal = n; } x.opacity.t = p.T(L"opacity_map"); x.emission.t = p.T(L"emit_color_map"); if (x.emission.t) x.emission.v[0] = 1; return MK_STD; }
   for (int i = 0; i < m->NumSubMtls(); i++) if (m->GetSubMtl(i)) { x.under = m->GetSubMtl(i); return MK_WRAP; }
   x.base = XP(engCol(m->GetDiffuse())); x.rough = XP(1 - std::min(.95f, m->GetShininess())); x.opacity = XP(1 - m->GetXParency());
-  for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { wstr s = low(m->GetSubTexmapSlotName(i, false).data()); if (s.find(L"diff") != wstr::npos || s.find(L"base") != wstr::npos || s.find(L"color") != wstr::npos) { x.base.t = q; break; } }
+  for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { wstr s = low(m->GetSubTexmapSlotName(i MX_EN).data()); if (s.find(L"diff") != wstr::npos || s.find(L"base") != wstr::npos || s.find(L"color") != wstr::npos) { x.base.t = q; break; } }
   return MK_UNKNOWN; }
 Mtl* unwrapMtl(Mtl* m, TimeValue t) { for (int i = 0; i < 8 && m; i++) { XMtl x; if (readMtl(m, t, x) != MK_WRAP || !x.lay.empty() || !x.under) return m; m = x.under; } return m; }
 

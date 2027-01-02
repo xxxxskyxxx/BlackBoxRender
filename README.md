@@ -1,16 +1,16 @@
 # BLACK BOX RENDER
 
-A GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card, or on the CPU when no supported card is available.
+A GI renderer for 3ds Max 2018 to 2027. It renders on an NVIDIA RTX graphics card, or on the CPU when no supported card is available.
 
-3ds Max 2023~2027용 GI 렌더러입니다. NVIDIA RTX 그래픽카드로 렌더하고, 쓸 수 있는 카드가 없으면 CPU로 렌더합니다.
+3ds Max 2018~2027용 GI 렌더러입니다. NVIDIA RTX 그래픽카드로 렌더하고, 쓸 수 있는 카드가 없으면 CPU로 렌더합니다.
 
 [User guide](docs/GUIDE.md) · [사용 설명서](docs/GUIDE.ko.md) · [Build and release](docs/BUILD.md) · [빌드와 배포](docs/BUILD.ko.md) · [Changes / 바뀐 점](CHANGELOG.md)
 
 ![BLACK BOX RENDER](installer/art/banner.jpg)
 
-The current version is **0.4.4**, still a work in progress.
+The current version is **0.4.5**, still a work in progress.
 
-지금 버전은 **0.4.4**이며 아직 만드는 중입니다.
+지금 버전은 **0.4.5**이며 아직 만드는 중입니다.
 
 ![The render window / 렌더 창](installer/guide_img/w_main_ko.jpg)
 
@@ -55,7 +55,7 @@ The current version is **0.4.4**, still a work in progress.
 
 - **BlackBoxMtl.** Metal, glass, subsurface scattering, translucency, coat, sheen and emission in one material, with a whole PBR map set loaded in one step.
   금속·유리·속 산란·반투과·코팅·천 광택·발광을 한 재질에서 다루고, PBR 맵 한 벌을 한 번에 넣습니다.
-- **Smart maps / 스마트 맵.** BlackBoxBitmap, BlackBoxAO, BlackBoxDirt, BlackBoxColorCorrect, BlackBoxUVRandom, BlackBoxAutoTile, BlackBoxMultiTex, BlackBoxNoise, BlackBoxGradient.
+- **Smart maps / 스마트 맵.** BlackBoxBitmap, BlackBoxAO, BlackBoxDirt, BlackBoxColorCorrect, BlackBoxUVRandom, BlackBoxAutoTile, BlackBoxMultiTex, BlackBoxNoise, BlackBoxSmoke, BlackBoxGradient, BlackBoxMix.
 - **Special materials / 특수 재질.** BlackBoxRaySwitch (a different material for each kind of ray), BlackBoxMatte (a floor that only takes shadows), layered materials and displacement.
   BlackBoxRaySwitch(광선마다 다른 재질), BlackBoxMatte(그림자만 받는 바닥), 겹친 재질, 변위.
 
@@ -101,7 +101,9 @@ The current version is **0.4.4**, still a work in progress.
 ## Requirements / 필요한 것
 
 - Windows 10 or 11, 64-bit / Windows 10 또는 11 (64비트)
-- 3ds Max 2023, 2024, 2025, 2026 or 2027 / 이 가운데 하나
+- 3ds Max 2018 to 2027 / 3ds Max 2018~2027
+  3ds Max 2018 to 2022 are new and have been tested less. In these versions the Full preview of BlackBoxScatter draws simpler shapes, and very large scatters redraw more slowly.
+  2018~2022는 새로 지원하는 버전이라 시험이 적습니다. 이 버전에서는 BlackBoxScatter의 전체 미리보기가 단순한 모양으로 그려지고, 아주 많이 뿌리면 화면이 느려집니다.
 - For GPU rendering: an NVIDIA RTX graphics card with driver 555 or newer. Without one, rendering uses the CPU.
   GPU 렌더: NVIDIA RTX 그래픽카드와 드라이버 555 이상. 없으면 CPU로 렌더합니다.
 
@@ -123,9 +125,9 @@ The window lists the 3ds Max versions it found. Press **Install** (설치), wait
 
 설치 창에는 컴퓨터에서 찾은 3ds Max 버전이 나옵니다. **설치**를 누르고 막대가 다 차면 **닫기**를 누릅니다. 몇 초면 끝나고 관리자 권한은 필요 없습니다.
 
-Setup installs for every 3ds Max from 2023 to 2027 it finds. To remove it, use the Windows list of installed apps.
+Setup installs for every 3ds Max from 2018 to 2027 it finds. To remove it, use the Windows list of installed apps.
 
-설치 프로그램은 컴퓨터에 있는 3ds Max 2023~2027 모두에 한 번에 설치합니다. 제거는 Windows의 설치된 앱 목록에서 합니다.
+설치 프로그램은 컴퓨터에 있는 3ds Max 2018~2027 모두에 한 번에 설치합니다. 제거는 Windows의 설치된 앱 목록에서 합니다.
 
 ## Good to know / 알아 둘 점
 

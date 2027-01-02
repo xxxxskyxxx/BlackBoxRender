@@ -26,7 +26,7 @@ static float mxc(Color c) { return std::max(c.r, std::max(c.g, c.b)); }
 static Point3 axisZ(INode* n, TimeValue t) { return Normalize(n->GetObjTMAfterWSM(t).GetRow(2)); }
 static void walk(INode* n, const std::function<void(INode*)>& f) { for (int i = 0; i < n->NumberOfChildren(); i++) { f(n->GetChildNode(i)); walk(n->GetChildNode(i), f); } }
 static Object* baseObj(INode* n) { Object* o = n ? n->GetObjectRef() : nullptr; return o ? o->FindBaseObject() : nullptr; }
-static wstr clsOf(ReferenceTarget* r) { MSTR s; if (r) r->GetClassName(s, false); return s.data() ? s.data() : L""; }
+static wstr clsOf(ReferenceTarget* r) { MSTR s; if (r) r->GetClassName(s MX_EN); return s.data() ? s.data() : L""; }
 static wstr nameOf(MtlBase* m) { MSTR s = m->GetName(); return s.data() ? s.data() : L""; }
 static bool foreign(const Props& p) { return p.missing || !_wcsnicmp(p.cls.c_str(), L"VRay", 4) || !_wcsnicmp(p.cls.c_str(), L"Corona", 6); }
 // 똑같이 옮길 수 없던 것들. 변환이 끝난 뒤 한 번에 보여 준다
@@ -37,7 +37,7 @@ struct Keep { Keep() { g_keepN++; } ~Keep() { if (--g_keepN) return; theHold.Sus
 static Texmap* keep(Texmap* m) { if (m && g_keepN) { theHold.Suspend(); g_keep.emplace_back(new SingleRefMaker); g_keep.back()->SetRef(m); theHold.Resume(); } return m; }
 wstr runMxs(const wstr& s) {
   FPValue r; bool ok = false; try {
-    ok = ExecuteMAXScriptScript(s.c_str(), MAXScript::ScriptSource::NonEmbedded, TRUE, &r) != FALSE; } catch (...) {}
+    ok = ExecuteMAXScriptScript(s.c_str(), MX_SRC TRUE, &r) != FALSE; } catch (...) {}
   const MCHAR* h = !ok ? nullptr : r.type == TYPE_STRING ? r.s : r.type == TYPE_TSTR_BV && r.tstr ? r.tstr->data() : nullptr; return h ? h : L""; }
 static unsigned long long hnd(Animatable* a) { return a ? (unsigned long long)Animatable::GetHandleByAnim(a) : 0; }
 static Texmap* texOf(const wstr& h) { Animatable* a = h.empty() ? nullptr : Animatable::GetAnimByHandle((AnimHandle)_wcstoui64(h.c_str(), nullptr, 10)); return a && a->SuperClassID() == TEXMAP_CLASS_ID ? keep((Texmap*)a) : nullptr; }
@@ -72,7 +72,6 @@ static const Class_ID kVrBmp(1734939723, 46203261), kVrRand(677264549, 159076600
 static Texmap* newTex(Class_ID c, Texmap* from) { Texmap* m = (Texmap*)GetCOREInterface()->CreateInstance(TEXMAP_CLASS_ID, c); if (m && from) m->SetName(from->GetName()); return keep(m); }
 struct Put { IParamBlock2* b; void F(int i, float v) { b->SetValue(i, 0, v); } void I(int i, int v) { b->SetValue(i, 0, v); } void C(int i, Color c) { b->SetValue(i, 0, c); } void T(int i, Texmap* t) { b->SetValue(i, 0, t); } void S(int i, const wstr& s) { b->SetValue(i, 0, s.c_str()); } };
 static Texmap* colTex(Color c, Texmap* from) { Texmap* m = newTex(SKYCC_CID, from); if (m) Put{m->GetParamBlock(0)}.C(SK_color, c); return m; } // 한 가지 색만 있는 맵
-static Texmap* mulTex(Texmap* in, float k) { if (!in || k == 1) return in; Texmap* m = newTex(SKYCC_CID, in); if (!m) return in; Put p{m->GetParamBlock(0)}; p.T(SK_map, in); p.C(SK_tint, Color(k, k, k)); return m; }
 static Texmap* freeRand(Texmap* r, Texmap* in) { // VRayUVWRandomizer → BlackBoxUVRandom
   Texmap* s = newTex(SKYUVR_CID, r); if (!s) return in; Props p(r, GetCOREInterface()->GetTime()); Put b{s->GetParamBlock(0)};
   b.T(SV_map, in); b.I(SV_varyBy, p.I(L"mode_by_uv_tile") ? 3 : p.I(L"mode_by_element") ? 1 : p.I(L"mode_by_face_id") ? 2 : 0); b.F(SV_shiftU, p.F(L"variance_u_max", 1) - p.F(L"variance_u_min")); b.F(SV_shiftV, p.F(L"variance_v_max", 1) - p.F(L"variance_v_min")); b.F(SV_rotation, (p.Deg(L"variance_rot_max") - p.Deg(L"variance_rot_min")) / 2);
@@ -127,13 +126,25 @@ static Texmap* corBitmap(Texmap* m, const Props& p, bool env) {
   StdUVGen* s = (StdUVGen*)((BitmapTex*)b)->GetUVGen(); if (!s) return b; Color til = p.C(105, Color(1, 1, 1)), off = p.C(106, Color(0, 0, 0)); float W = p.F(129), cw = cosf(W), sw = sinf(W), q[6] = {};
   s->SetMapChannel(std::max(1, p.I(103, 1))); if (p.I(114)) { float iu = 1 / std::max(1e-6f, til.r), iv = 1 / std::max(1e-6f, til.g); q[0] = iu * cw; q[1] = -iu * sw; q[3] = iv * sw; q[4] = iv * cw; q[2] = q[0] * off.r + q[1] * off.g; q[5] = q[3] * off.r + q[4] * off.g; } /* 실제 크기로 입힌 맵도 돌린 각도를 지킨다(모서리 기준) */ else { q[0] = til.r * cw; q[1] = -til.r * sw; q[3] = til.g * sw; q[4] = til.g * cw; q[2] = .5f - q[0] * (.5f + off.r) - q[1] * (.5f + off.g); q[5] = .5f - q[3] * (.5f + off.r) - q[4] * (.5f + off.g); }
   if (!fitUV(s, q, p.t)) why(L"Turned texture with different U and V repeats, check its placement: " + nameOf(m)); return b; }
-static Texmap* blendTex(Texmap* from, Texmap* a, Color ca, Texmap* b, Color cb, Texmap* k, float amt, int mode) { // mode: 3ds Max Composite의 혼합 번호(0은 섞기)
-  if (!mode) {
-    Texmap* x = texOf(runMxs(fmt(L"(local m = Mix(); m.mixAmount = %g; (getHandleByAnim m) as string)", k ? 100.f : amt * 100))); if (!x) return a ? a : b; x->SetName(from->GetName()); Props p(x, 0);
-    auto col = [&](const wchar_t* n, Color c) { if (auto e = p.find(n)) { if ((int)base_type((ParamType2)e->type) == TYPE_FRGBA) e->pb->SetValue(e->id, 0, AColor(c.r, c.g, c.b, 1.f)); else e->pb->SetValue(e->id, 0, c); } }; auto tx = [&](const wchar_t* n, Texmap* q) { if (auto e = p.find(n)) e->pb->SetValue(e->id, 0, q); };
-    col(L"color1", ca); col(L"color2", cb); tx(L"map1", a); tx(L"map2", b); tx(L"mask", mulTex(k, amt)); return x; }
-  if (!a) a = colTex(ca, from); if (!b) b = colTex(cb, from);
-  Texmap* x = texOf(runMxs(fmt(L"(local c = CompositeTexturemap(); c.mapList.count = 2; c.mapList[1] = getAnimByHandle %llu; c.mapList[2] = getAnimByHandle %llu; c.blendMode[2] = %d; c.opacity[2] = %g; local h = %llu; if h != 0 do c.mask[2] = getAnimByHandle h; (getHandleByAnim c) as string)", hnd(a), hnd(b), mode, amt * 100, hnd(k)))); if (!x) { why(L"Could not make a Composite map: " + nameOf(from)); return a; } x->SetName(from->GetName()); return x; }
+static bool linOut(Texmap* m, TimeValue t, float& mu, float& ad);
+// 3ds Max Composite의 혼합 번호를 BlackBoxMix의 번호로. 없는 방식이면 -1
+static int mixNo(int m) { switch (m) { case 0: return SGM_MIX; case 1: return SGM_AVERAGE; case 2: case 11: return SGM_ADD; case 3: return SGM_SUBTRACT; case 4: return SGM_DARKEN; case 5: return SGM_MULTIPLY; case 6: return SGM_COLORBURN; case 7: return SGM_LINEARBURN; case 8: return SGM_LIGHTEN; case 9: return SGM_SCREEN; case 10: return SGM_COLORDODGE; case 14: return SGM_OVERLAY; case 15: return SGM_SOFTLIGHT; case 16: return SGM_HARDLIGHT; case 19: return SGM_DIFFERENCE; case 20: return SGM_EXCLUSION; } return -1; }
+struct MixLay { Texmap* map; Color c; Texmap* mask; float amt; int mode; };
+// 색이나 맵 하나 위에 층을 쌓은 BlackBoxMix
+static Texmap* mixTex(Texmap* from, Texmap* base, Color cb, const std::vector<MixLay>& v, bool alpha) {
+  if (v.size() > MIX_LAYERS) return nullptr; Texmap* z = newTex(SKYMIX_CID, from); if (!z) return nullptr; Put b{z->GetParamBlock(0)}; b.T(LX_baseMap, base); b.C(LX_baseColor, cb); b.I(LX_useAlpha, alpha);
+  for (int i = 0; i < MIX_LAYERS; i++) { const int j = lxOf(i); const bool on = i < (int)v.size(); b.I(j, on); if (!on) continue; b.C(j + LXO_COLOR, v[i].c); b.T(j + LXO_MAP, v[i].map); b.T(j + LXO_MASK, v[i].mask); b.F(j + LXO_AMOUNT, v[i].amt * 100); b.I(j + LXO_MODE, v[i].mode); } return z; }
+static Texmap* blendTex(Texmap* from, Texmap* a, Color ca, Texmap* b, Color cb, Texmap* k, float amt, int mode) { Texmap* x = mixTex(from, a, ca, {{b, cb, k, amt, std::max(0, mixNo(mode))}}, false); return x ? x : a ? a : b; } // mode: 3ds Max Composite의 혼합 번호(0은 섞기)
+// 3ds Max의 Mix, RGB Multiply, Composite를 BlackBoxMix로. 똑같이 옮길 수 없으면 nullptr
+static Texmap* mixProc(Texmap* m, TimeValue t) {
+  const Class_ID c = m->ClassID(); const bool mi = c == Class_ID(MIX_CLASS_ID, 0), rm = c == Class_ID(RGBMULT_CLASS_ID, 0), co = c == Class_ID(COMPOSITE_CLASS_ID, 0); if (!mi && !rm && !co) return nullptr; Props p(m, t); float mu, ad; if (!linOut(m, t, mu, ad)) return nullptr; Texmap* z = nullptr;
+  if (co) { auto e = p.find(L"maplist"), k = p.find(L"mask"), o = p.find(L"opacity"), b = p.find(L"blendmode"), en = p.find(L"mapenabled"), ko = p.find(L"maskenabled"); std::vector<MixLay> v;
+    for (int i = 0; i < p.count(e); i++) { Texmap* q = (Texmap*)p.ref(e, i); const float w = p.fAt(o, i, 100) / 100; if (!q || !p.fAt(en, i, 1) || w <= 0) continue; const int md = v.empty() ? 0 : mixNo((int)p.fAt(b, i, 0)); if (md < 0) return nullptr; v.push_back({q, Color(0, 0, 0), p.fAt(ko, i, 1) ? (Texmap*)p.ref(k, i) : nullptr, w, md}); }
+    if (v.empty()) return nullptr; z = mixTex(m, nullptr, Color(0, 0, 0), v, true); }
+  else { Texmap *a = p.I(L"map1enabled", 1) ? p.T(L"map1") : nullptr, *b = p.I(L"map2enabled", 1) ? p.T(L"map2") : nullptr; Color c1 = p.C(L"color1", rm ? Color(1, 1, 1) : Color(0, 0, 0)), c2 = p.C(L"color2", Color(1, 1, 1));
+    if (rm) z = mixTex(m, a, c1, {{b, c2, nullptr, 1, SGM_MULTIPLY}}, false);
+    else { if (p.I(L"usecurve")) return nullptr; Texmap* k = p.I(L"maskenabled", 1) ? p.T(L"mask") : nullptr; float w = p.F(L"mixamount"); z = mixTex(m, a, c1, {{b, c2, k, k ? 1.f : std::min(1.f, std::max(0.f, w > 1 ? w / 100 : w)), SGM_MIX}}, false); } }
+  if (z) { Put b{z->GetParamBlock(0)}; b.F(LX_outMul, mu); b.F(LX_outAdd, ad); } return z; }
 // 열 개가 넘으면 묶음을 겹쳐 같은 확률로 고른다
 static Texmap* manyTex(Texmap* from, const std::vector<std::pair<Texmap*, Color>>& v, int by, bool seq, float hue, float sat, float gam, int seed, int lo = 0, int n = -1, int dep = 0) {
   if (n < 0) n = (int)v.size(); if (n == 1 && dep) return v[lo].first ? v[lo].first : colTex(v[lo].second, from); Texmap* m = newTex(SKYMULTI_CID, from); if (!m) return nullptr; Put b{m->GetParamBlock(0)}; if (n > SKY_SLOTS && seq) { why(L"Only the first 10 maps in order are used: " + nameOf(from)); n = SKY_SLOTS; } int g = std::min(n, (int)SKY_SLOTS);
@@ -162,7 +173,11 @@ static bool rampKeys(Texmap* m, TimeValue t, float mu, float ad, Put& b) { // Gr
     for (size_t i = 1; i + 1 < cut.size();) { int x = cut[i - 1], y = cut[i + 1]; bool need = false; for (int k = x + 1; k < y && !need; k++) need = off(x, y, k) > tol; if (need) i++; else cut.erase(cut.begin() + i); } if (cut.size() <= 16) break; }
   if (cut.size() > 16) return false; for (int i = 0; i < 16; i++) { int j = GradMap::gdKey(i); bool on = i < (int)cut.size(); b.I(j, on); if (on) { b.C(j + 1, v[cut[i]]); b.F(j + 2, cut[i] * 100.f / N); } } return true; }
 static Texmap* bbProc1(Texmap* m, TimeValue t) {
-  if (!m) return nullptr; const Class_ID c = m->ClassID(); const bool nz = c == Class_ID(NOISE_CLASS_ID, 0), gr = c == Class_ID(GRADIENT_CLASS_ID, 0); wstr cl = clsOf(m); const bool ra = cl == L"Gradient Ramp" || cl == L"Gradient_Ramp"; if (!nz && !gr && !ra) return nullptr; Props p(m, t); float mu, ad; if (!linOut(m, t, mu, ad)) return nullptr;
+  if (!m) return nullptr; const Class_ID c = m->ClassID(); const bool nz = c == Class_ID(NOISE_CLASS_ID, 0), sk = c == Class_ID(SMOKE_CLASS_ID, 0), gr = c == Class_ID(GRADIENT_CLASS_ID, 0); wstr cl = clsOf(m); const bool ra = cl == L"Gradient Ramp" || cl == L"Gradient_Ramp"; if (!nz && !sk && !gr && !ra) return nullptr; Props p(m, t); float mu, ad; if (!linOut(m, t, mu, ad)) return nullptr;
+  if (sk) { // 원본에는 Output 롤아웃이 없다
+    XYZGen* g = m->GetTheXYZGen(); int co = g && g->IsStdXYZGen() ? ((StdXYZGen*)g)->GetCoordSystem() : UVW2_COORDS; if (co == UVW2_COORDS) return nullptr; StdXYZGen* s = (StdXYZGen*)g; Texmap* z = newTex(SKYSMOKE_CID, m); if (!z) return nullptr; Put b{z->GetParamBlock(0)};
+    b.F(SF_size, p.F(L"size", 40)); b.I(SF_iterations, std::min(20, std::max(1, p.I(L"iterations", 5)))); b.F(SF_exponent, p.F(L"exponent", 1.5f)); b.F(SF_phase, p.F(L"phase")); b.C(SF_color1, p.C(L"color1")); b.C(SF_color2, p.C(L"color2", Color(1, 1, 1))); b.I(SF_map1On, p.I(L"map1on", 1)); b.I(SF_map2On, p.I(L"map2on", 1)); b.T(SF_map1, p.T(L"map1")); b.T(SF_map2, p.T(L"map2"));
+    b.I(SF_coord, co == UVW_COORDS ? 2 : co == XYZ_WORLD_COORDS ? 1 : 0); b.I(SF_mapChannel, std::max(1, s->GetMapChannel())); for (int i = 0; i < 3; i++) { b.F(SF_offsetX + i, s->GetOffs(i, t)); b.F(SF_tileX + i, s->GetScl(i, t)); b.F(SF_angleX + i, s->GetAng(i, t) * 180 / PI); } return z; }
   if (nz) {
     XYZGen* g = m->GetTheXYZGen(); int co = g && g->IsStdXYZGen() ? ((StdXYZGen*)g)->GetCoordSystem() : UVW2_COORDS; if (co == UVW2_COORDS) return nullptr; StdXYZGen* s = (StdXYZGen*)g; Texmap* z = newTex(SKYNOISE_CID, m); if (!z) return nullptr; Put b{z->GetParamBlock(0)};
     b.I(NZ_type, p.I(L"type")); b.F(NZ_size, p.F(L"size", 25)); b.F(NZ_levels, p.F(L"levels", 3)); b.F(NZ_phase, p.F(L"phase")); b.F(NZ_low, p.F(L"thresholdlow")); b.F(NZ_high, p.F(L"thresholdhigh", 1)); b.C(NZ_color1, p.C(L"color1")); b.C(NZ_color2, p.C(L"color2", Color(1, 1, 1))); b.I(NZ_map1On, p.I(L"map1enabled", 1)); b.I(NZ_map2On, p.I(L"map2enabled", 1)); b.T(NZ_map1, p.T(L"map1")); b.T(NZ_map2, p.T(L"map2"));
@@ -225,7 +240,8 @@ static Texmap* freeMap(Texmap* m, Memo& memo, int depth = 0, bool env = false) {
   if (m->ClassID() == kForestEdge) { Texmap* a = first(); why(L"Forest Edge is not supported, only the map inside was kept: " + nm); return done(a); }
   if (p.missing) { Texmap* a = first(); why((a ? L"Plugin not installed, only the map inside was kept: " : L"Plugin not installed, map removed: ") + nm); return done(a); }
   for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { Texmap* z = sub(q); if (z != q) m->SetSubTexmap(i, z); }
-  if (Texmap* z = bbProc(m, t)) return done(z);   /* 3ds Max의 Noise와 Gradient: 같은 무늬의 우리 맵으로 */
+  if (Texmap* z = bbProc(m, t)) return done(z);   /* 3ds Max의 Noise, Smoke, Gradient: 같은 무늬의 우리 맵으로 */
+  if (Texmap* z = mixProc(m, t)) return done(z);   /* Mix, RGB Multiply, Composite: 장면 파일로 저장할 때는 바꾸지 않는다(JOYCG 3D가 이 맵들을 직접 읽는다) */
   if (foreign(p) && !(env && p.cls.find(L"Sky") != wstr::npos)) return done(bakeTex(m)); return m; }
 static void freeMaps(Mtl* m, Memo& memo, std::set<Mtl*>& seen) {
   if (!m || !seen.insert(m).second) return; if (m->ClassID() == SKYMTL_CID) { for (int i = 0; i < m->NumSubTexmaps(); i++) if (Texmap* q = m->GetSubTexmap(i)) { Texmap* z = freeMap(q, memo); if (z != q) m->SetSubTexmap(i, z); } takeTiling(m); }

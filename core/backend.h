@@ -23,6 +23,8 @@ struct Backend {
   virtual bool regain(HScene& s) = 0;                           // 조명별로 모은 합계에 새 믹스를 곱해 필름을 다시 만든다. 표본은 그대로 이어 쓴다. 조명별 합계가 없거나 슈퍼샘플이면 false
   virtual void gcSet(int which, std::vector<KGc>* tab) = 0;     // 표를 올린다(null이면 내린다). which 0 = GI 저장소, 1 = caustics 광자. 그 뒤 load나 updateCamera를 불러야 쓰인다
   virtual void gcGet(int which, std::vector<KGc>& tab) = 0;     // 모은 표를 내려받는다
+  virtual bool gcNew(int which, size_t n) { return false; }       // 표를 장치 안에서 0으로 만든다. 정지 그림은 모은 장치에서 바로 쓰므로 128~256MB를 올리고 내려받지 않아도 된다. 못 하면 false
+  virtual size_t gcUsed(int which) { return 0; }                  // gcNew로 만든 표에서 찬 칸 수(어림)
   virtual std::string name() = 0;
   virtual bool isGpu() = 0;
   virtual bool memInfo(size_t& free, size_t& total) { return false; }   // 그래픽카드 메모리(바이트). CPU는 false

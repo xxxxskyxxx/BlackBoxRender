@@ -2,6 +2,7 @@
 #pragma once
 #include <max.h>
 #include <maxversion.h>
+#include "oldmax.h"
 #include <iparamb2.h>
 #include <iparamm2.h>
 #include <ifnpub.h>
@@ -50,17 +51,19 @@ std::vector<INode*> clipShapes(IParamBlock2* p, TimeValue t); void helperMtlFrom
 #define SKYTILE_CID Class_ID(0x53674d2a, 0x51ab102a)
 #define SKYNOISE_CID Class_ID(0x53674d2b, 0x51ab102b)
 #define SKYGRAD_CID Class_ID(0x53674d2c, 0x51ab102c)
+#define SKYSMOKE_CID Class_ID(0x53674d2d, 0x51ab102d)
+#define SKYMIX_CID Class_ID(0x53674d2e, 0x51ab102e)
 #define SKYBMP_CID Class_ID(0x53674d26, 0x51ab1026)
 enum { SKY_SLOTS = 10 };
 // 재질/맵 브라우저에서 SkyGI 묶음으로 보이고, SkyGI가 렌더러일 때만 나오게 한다
 struct SkyEntry : IMaterialBrowserEntryInfo { ClassDesc* d = nullptr; const MCHAR* cat = nullptr; const MCHAR* GetEntryName() const override { return d->ClassName(); } const MCHAR* GetEntryCategory() const override { return cat; } Bitmap* GetEntryThumbnail() const override { return nullptr; } };
 struct SkyCompat : IMtlRender_Compatibility_MtlBase { bool IsCompatibleWithRenderer(ClassDesc& r) override { return r.ClassID() == SKYREND_CID; } };
 extern bool g_started; void vfbSync(bool fresh); void vfbHide(Bitmap* bm); // renderer.cpp: SkyGI를 쓰는 동안 3ds Max 렌더 창을 끈다
-ClassDesc2* descSkyTex(int i);                          // maps.cpp: 스마트 맵 여덟 가지
+ClassDesc2* descSkyTex(int i);                          // maps.cpp: 스마트 맵 열 가지
 ClassDesc2* descSkyBmp();                               // bmpmap.cpp: BlackBoxBitmap
 ClassDesc2 *descSkySwitch(), *descSkyMatte();            // mtl2.cpp: 광선별 재질, Matte
 int loadPbr(Mtl* m, const std::wstring& path, bool hold = true); // maps.cpp: 파일 하나로 PBR 묶음을 찾아 넣는다. 넣은 맵 수
-void setTiling(Mtl* m); void setTilingWith(Mtl* m, int id, float v); void mapsTiling(Mtl* m, float v[3], bool ok[3]); void takeTiling(Mtl* m); Texmap* bbProc(Texmap* m, TimeValue t); /* sceneconv.cpp: 3ds Max의 Noise, Gradient, Gradient Ramp와 같은 우리 맵. 똑같이 옮길 수 없으면 nullptr */ Texmap* bmpTex(const std::wstring& f, bool data); bool quickMap(Mtl* m, int kind); // kind 0 AO, 1 때, 2 닳은 모서리, 3 색 보정
+void setTiling(Mtl* m); void setTilingWith(Mtl* m, int id, float v); void mapsTiling(Mtl* m, float v[3], bool ok[3]); void takeTiling(Mtl* m); Texmap* bbProc(Texmap* m, TimeValue t); /* sceneconv.cpp: 3ds Max의 Noise, Smoke, Gradient, Gradient Ramp, Mix, Composite, RGB Multiply와 같은 우리 맵. 똑같이 옮길 수 없으면 nullptr */ Texmap* bmpTex(const std::wstring& f, bool data); bool quickMap(Mtl* m, int kind); // kind 0 AO, 1 때, 2 닳은 모서리, 3 색 보정
 bool pickImages(HWND h, const wchar_t* title, std::vector<std::wstring>& out, bool multi, const wchar_t* dir = nullptr);
 bool pickFiles(HWND owner, const wchar_t* title, const wchar_t* filter, std::vector<std::wstring>& out, bool multi = false, const wchar_t* dir = nullptr);   // filedlg.cpp: 북마크가 달린 파일 선택 창. filter는 "이름\0*.a;*.b\0...\0"(영어), dir은 처음 열 폴더
 void fileBtn(HWND h, int id, const std::wstring& path);   // uilang.cpp: 파일 단추에 파일 이름을 적는다(3ds Max는 스스로 적지 않는다). 풍선말은 전체 경로

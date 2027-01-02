@@ -1,4 +1,4 @@
-﻿// BlackBoxNoise와 BlackBoxGradient의 계산. 맵(maps.cpp), 내보내기(texexport.h), 변환(sceneconv.cpp)이 함께 쓴다
+﻿// BlackBoxNoise, BlackBoxSmoke, BlackBoxGradient, BlackBoxMix의 계산. 맵(maps.cpp), 내보내기(texexport.h), 변환(sceneconv.cpp)이 함께 쓴다
 #pragma once
 #include "sky.h"
 #include <texutil.h>
@@ -23,16 +23,29 @@ inline Matrix3 xyzMat(XYZGen* g, TimeValue t) {
 struct HoldOff { HoldOff() { theHold.Suspend(); } ~HoldOff() { theHold.Resume(); } };
 
 struct NoiseMap { // 3ds Max의 Noise 맵과 같은 식
-  int kind = 0, coord = 0, ch = 1; float levels = 3, lo = 0, hi = 1, phase = 0, size = 25; Matrix3 M{1};
+  int kind = 0, coord = 0, ch = 1; float levels = 3, lo = 0, hi = 1, phase = 0, size = 25, power = 1.5f; /* kind 3 = Smoke 맵: levels 겹 수, power 지수 */ Matrix3 M{1};
   void place(const Matrix3& a, float s) { size = std::max(1e-6f, s); M = a; for (int i = 0; i < 4; i++) M.SetRow(i, a.GetRow(i) / size); }
   float at(Point3 q) const {
-    Point3 p = q * M; float r = 0; if (kind == 0) r = .5f * (1 + noise4(p, phase)); else { float f = 1, l = levels; for (int i = 0; i < 12 && l > 0; i++) { float k = noise4(p * f, phase) / f; if (kind == 2) k = fabsf(k); r += l >= 1 ? k : l * k; l -= 1; f *= 2; } if (kind == 1) r = .5f * (r + 1); }
+    Point3 p = q * M; float r = 0; if (kind == 3) { float s = 1, k = phase; for (int i = 0; i < (int)levels && i < 20; i++) { r += fabsf(noise3(p + vel(i) * k)) * s; p = p * 2.f; s *= .5f; k *= 2.4f; } return r >= 1 ? 1.f : powf(r, power); }
+    if (kind == 0) r = .5f * (1 + noise4(p, phase)); else { float f = 1, l = levels; for (int i = 0; i < 12 && l > 0; i++) { float k = noise4(p * f, phase) / f; if (kind == 2) k = fabsf(k); r += l >= 1 ? k : l * k; l -= 1; f *= 2; } if (kind == 1) r = .5f * (r + 1); }
     if (lo < hi) r = (r - lo) / (hi - lo); return std::min(1.f, std::max(0.f, r)); }
   float span() const { float m = 0; for (int i = 0; i < 3; i++) m = std::max(m, Length(M.GetRow(i))); return m > 1e-9f ? 1 / m : size; }   // 무늬 한 칸의 크기(맵에 들어오는 좌표의 단위)
+  static Point3 vel(int i) { static const std::vector<Point3> v = [] { std::vector<Point3> a; unsigned s = 0x8563; auto f = [&] { s = s * 214013u + 2531011u; return ((int)((s >> 16) & 0x7fff) - 16384) / 16384.f; }; for (int k = 0; k < 20; k++) { float x = f(), y = f(), z = f(); a.push_back(Point3(x, y, z)); } return a; }(); return v[i]; }   // Phase가 바뀔 때 겹마다 흘러가는 방향(3ds Max와 같은 난수)
+  void pos(IParamBlock2* b, TimeValue t, int of, int ti, int an, int sz) { XYZGen* g = GetNewDefaultXYZGen(); if (g && g->IsStdXYZGen()) { StdXYZGen* s = (StdXYZGen*)g; s->SetCoordSystem(coord == 0 ? XYZ_COORDS : coord == 1 ? XYZ_WORLD_COORDS : UVW_COORDS); for (int i = 0; i < 3; i++) { s->SetOffs(i, b->GetFloat(of + i, t), t); s->SetScl(i, b->GetFloat(ti + i, t), t); s->SetAng(i, b->GetFloat(an + i, t) * PI / 180, t); } place(xyzMat(g, t), b->GetFloat(sz, t)); } if (g) g->MaybeAutoDelete(); }
+  void readSmoke(IParamBlock2* b, TimeValue t) { HoldOff off; kind = 3; coord = b->GetInt(SF_coord, t); ch = b->GetInt(SF_mapChannel, t); levels = (float)b->GetInt(SF_iterations, t); power = b->GetFloat(SF_exponent, t); phase = b->GetFloat(SF_phase, t); pos(b, t, SF_offsetX, SF_tileX, SF_angleX, SF_size); }
   void read(IParamBlock2* b, TimeValue t) {
     HoldOff off; kind = b->GetInt(NZ_type, t); coord = b->GetInt(NZ_coord, t); ch = b->GetInt(NZ_mapChannel, t); levels = b->GetFloat(NZ_levels, t); lo = b->GetFloat(NZ_low, t); hi = b->GetFloat(NZ_high, t); phase = b->GetFloat(NZ_phase, t);
-    XYZGen* g = GetNewDefaultXYZGen(); if (g && g->IsStdXYZGen()) { StdXYZGen* s = (StdXYZGen*)g; s->SetCoordSystem(coord == 0 ? XYZ_COORDS : coord == 1 ? XYZ_WORLD_COORDS : UVW_COORDS); for (int i = 0; i < 3; i++) { s->SetOffs(i, b->GetFloat(NZ_offsetX + i, t), t); s->SetScl(i, b->GetFloat(NZ_tileX + i, t), t); s->SetAng(i, b->GetFloat(NZ_angleX + i, t) * PI / 180, t); } place(xyzMat(g, t), b->GetFloat(NZ_size, t)); } if (g) g->MaybeAutoDelete(); }
+    pos(b, t, NZ_offsetX, NZ_tileX, NZ_angleX, NZ_size); }
 };
+
+// 두 색 섞기. core/sg_kernel.h의 mixMode와 같은 식, 차례는 SgMixMode와 같다
+inline float mixOne(float a, float b, int m) {
+  switch (m) { case 1: return a * b; case 2: return a + b; case 3: return 1 - (1 - a) * (1 - b); case 4: return a < .5f ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b); case 5: return a - b; case 6: return fabsf(a - b); case 7: return std::min(a, b); case 8: return std::max(a, b); case 9: return (a + b) * .5f;
+    case 10: return a >= 1 ? 1.f : b <= 0 ? 0.f : std::max(0.f, 1 - (1 - a) / b); case 11: return std::max(0.f, a + b - 1); case 12: return a <= 0 ? 0.f : b >= 1 ? 1.f : std::min(1.f, a / (1 - b)); case 13: return b < .5f ? 2 * a * b + a * a * (1 - 2 * b) : 2 * a * (1 - b) + sqrtf(std::max(0.f, a)) * (2 * b - 1);
+    case 14: return b < .5f ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b); case 15: return a + b - 2 * a * b; } return b; }
+enum { MIX_LAYERS = 8 };
+inline int lxOf(int i) { static const int id[MIX_LAYERS] = {LX_on1, LX_on2, LX_on3, LX_on4, LX_on5, LX_on6, LX_on7, LX_on8}; return id[i]; }   // 층 하나: 켬, 색, 맵, 마스크, 세기, 방식이 이 차례로 이어진다
+enum { LXO_COLOR = 1, LXO_MAP, LXO_MASK, LXO_AMOUNT, LXO_MODE };
 
 enum GradShape { GS_U, GS_V, GS_RADIAL, GS_BOX, GS_DIAG, GS_CORNER, GS_PONG, GS_SPIRAL, GS_SWEEP, GS_TARTAN, GS_MAP };
 struct GradMap { // 3ds Max의 Gradient, Gradient Ramp와 같은 식. 노이즈는 한 장(0~1) 안에서 계산되고 장마다 되풀이된다

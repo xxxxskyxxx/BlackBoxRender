@@ -14,7 +14,7 @@ New-Item -ItemType Directory -Force $e, $l, "$r\dist" | Out-Null
 Copy-Item "$r\installer\PackageContents.xml" $s
 # MAXScript와 3ds Max가 한글을 바르게 읽도록 BOM을 붙인다
 [IO.File]::WriteAllText("$c\BlackBoxRender.mcr", [IO.File]::ReadAllText("$r\installer\SkyGI.mcr", [Text.Encoding]::UTF8), (New-Object Text.UTF8Encoding($true)))
-foreach ($y in 2023..2027) { New-Item -ItemType Directory -Force "$c\$y" | Out-Null; Copy-Item "$r\build\max\$y\SkyGI\BlackBoxRender.dlr" "$c\$y" }
+foreach ($y in 2018..2027) { New-Item -ItemType Directory -Force "$c\$y" | Out-Null; Copy-Item "$r\build\max\$y\SkyGI\BlackBoxRender.dlr" "$c\$y" }
 Copy-Item "$r\installer\guide.html", "$r\installer\guide_ko.html" $c; Copy-Item "$r\installer\art\banner.jpg" "$c\guide.jpg"; Copy-Item "$r\installer\luts", "$r\installer\ies" $c -Recurse  # 기본 LUT와 IES(tools/stock.py 가 만든다)
 Copy-Item "$r\installer\guide_img" $c -Recurse  # 설명서의 그림(tools/gshots.py 가 만든다)
 foreach ($f in 'BlackBoxRender.exe', 'blackbox_kernels.optixir', 'OpenImageDenoise.dll', 'OpenImageDenoise_core.dll', 'OpenImageDenoise_device_cpu.dll', 'OpenImageDenoise_device_cuda.dll', 'embree4.dll', 'tbb12.dll') { Copy-Item "$r\build\core\$f" $e }

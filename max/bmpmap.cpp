@@ -6,7 +6,7 @@
 #include <shlwapi.h>
 static const MCHAR* kBmpName = _M("BlackBoxBitmap");
 class BmpCD : public ClassDesc2 { public: SkyEntry en; SkyCompat co; BmpCD() { en.d = this; en.cat = _M("Maps\\BLACK BOX RENDER"); co.Init(*this); } FPInterface* GetInterface(Interface_ID i) override { return i == IMATERIAL_BROWSER_ENTRY_INFO_INTERFACE ? &en : ClassDesc2::GetInterface(i); }
-  int IsPublic() override { return TRUE; } void* Create(BOOL loading) override; const TCHAR* ClassName() override { return kBmpName; } const TCHAR* NonLocalizedClassName() override { return kBmpName; } SClass_ID SuperClassID() override { return TEXMAP_CLASS_ID; } Class_ID ClassID() override { return SKYBMP_CID; }
+  int IsPublic() override { return TRUE; } void* Create(BOOL loading) override; const TCHAR* ClassName() override { return kBmpName; } const TCHAR* NonLocalizedClassName() MX_OV { return kBmpName; } SClass_ID SuperClassID() override { return TEXMAP_CLASS_ID; } Class_ID ClassID() override { return SKYBMP_CID; }
   const TCHAR* Category() override { return TEXMAP_CAT_2D; } const TCHAR* InternalName() override { return kBmpName; } HINSTANCE HInstance() override { return hInstance; } };
 static BmpCD bmpCD; ClassDesc2* descSkyBmp() { return &bmpCD; }
 class BmpProc : public LangProc { public: INT_PTR Dlg(TimeValue t, IParamMap2* map, HWND h, UINT msg, WPARAM w, LPARAM l) override; void DeleteThis() override {} };
@@ -50,7 +50,7 @@ static int skySlot(ParamID id) { switch (id) { case SM_normalMap: return BS_NORM
 static int pick(int a, int b) { auto r = [](int s) { return s == BS_COLOR ? 3 : s == BS_NORMAL ? 2 : s == BS_DATA ? 1 : 0; }; return r(b) > r(a) ? b : a; } // 여러 곳에 쓰이면 색 > 법선 > 값
 static int slotOf(ReferenceTarget* who, int d);
 static int viaParent(MtlBase* own, ReferenceTarget* who, int d) {
-  int i = -1; for (int k = 0; k < own->NumSubTexmaps(); k++) if (own->GetSubTexmap(k) == who) { i = k; break; } if (i < 0) return BS_NONE; MSTR nm = own->GetSubTexmapSlotName(i, false);
+  int i = -1; for (int k = 0; k < own->NumSubTexmaps(); k++) if (own->GetSubTexmap(k) == who) { i = k; break; } if (i < 0) return BS_NONE; MSTR nm = own->GetSubTexmapSlotName(i MX_EN);
   if (own->SuperClassID() == MATERIAL_CLASS_ID) return slotOfName(nm.data());
   if (own->ClassID() == Class_ID(0x243e22c6, 0x63f6a014)) return slotOfName(nm.data()) == BS_NORMAL ? BS_NORMAL : BS_DATA; // Normal Bump
   int k = slotOfName(nm.data()); if (k == BS_DATA) return BS_DATA; return slotOf(own, d + 1); }
@@ -70,7 +70,7 @@ class SkyBmp : public Texmap { public:
   IParamBlock2* pb = nullptr; BitmapTex* bm = nullptr; TextureOutput* out = nullptr; Interval iv = NEVER; TexHandle* th = nullptr; Interval thv = NEVER; int slot = BS_NONE; wstr hasFile; int hasLin = -1; float crop[5] = {-1, -1, -1, -1, -1}; bool busy = false; BmpFix fx;
   SkyBmp(BOOL loading) { if (!loading) { bmpCD.MakeAutoParamBlocks(this); ReplaceReference(BR_BMP, NewDefaultBitmapTex()); ReplaceReference(BR_OUT, GetNewDefaultTextureOutput()); } }
   ~SkyBmp() { if (th) th->DeleteThis(); }
-  void DeleteThis() override { delete this; } Class_ID ClassID() override { return SKYBMP_CID; } SClass_ID SuperClassID() override { return TEXMAP_CLASS_ID; } void GetClassName(MSTR& s, bool) const override { s = kBmpName; }
+  void DeleteThis() override { delete this; } Class_ID ClassID() override { return SKYBMP_CID; } SClass_ID SuperClassID() override { return TEXMAP_CLASS_ID; } void GetClassName(MSTR& s MX_LOC) MX_CONST override { s = kBmpName; }
   ParamDlg* CreateParamDlg(HWND hw, IMtlParams* imp) override { IAutoMParamDlg* d = bmpCD.CreateParamDlgs(hw, imp, this); if (d && out) { g_outDlg = out->CreateParamDlg(hw, imp); if (g_outDlg) d->AddDlg(g_outDlg); } return d; }
   BOOL SetDlgThing(ParamDlg* d) override { if (d && d == g_outDlg && out) { d->SetThing(out); return TRUE; } return FALSE; }
   void Reset() override { bmpCD.Reset(this, TRUE); bmpCD.MakeAutoParamBlocks(this); if (out) out->Reset(); }
@@ -79,7 +79,7 @@ class SkyBmp : public Texmap { public:
   int NumParamBlocks() override { return 1; } IParamBlock2* GetParamBlock(int i) override { return i == 0 ? pb : nullptr; } IParamBlock2* GetParamBlockByID(BlockID id) override { return pb && pb->ID() == id ? pb : nullptr; }
   int NumRefs() override { return BR_N; } RefTargetHandle GetReference(int i) override { return i == BR_PB ? (RefTargetHandle)pb : i == BR_BMP ? (RefTargetHandle)bm : i == BR_OUT ? (RefTargetHandle)out : nullptr; }
   void SetReference(int i, RefTargetHandle r) override { if (i == BR_PB) pb = (IParamBlock2*)r; else if (i == BR_BMP) bm = (BitmapTex*)r; else if (i == BR_OUT) out = (TextureOutput*)r; }
-  int NumSubs() override { return 2; } Animatable* SubAnim(int i) override { return i == 0 ? (Animatable*)pb : i == 1 ? (Animatable*)out : nullptr; } MSTR SubAnimName(int i, bool) override { return i == 0 ? _T("params") : _T("Output"); }
+  int NumSubs() override { return 2; } Animatable* SubAnim(int i) override { return i == 0 ? (Animatable*)pb : i == 1 ? (Animatable*)out : nullptr; } MSTR SubAnimName(int i MX_LOC) override { return i == 0 ? _T("params") : _T("Output"); }
   int SubNumToRefNum(int i) override { return i == 0 ? BR_PB : i == 1 ? BR_OUT : -1; }
   RefResult NotifyRefChanged(const Interval&, RefTargetHandle h, PartID&, RefMessage m, BOOL) override {
     if (m == REFMSG_TARGET_DELETED) { if (h == pb) pb = nullptr; if (h == bm) bm = nullptr; if (h == out) out = nullptr; }

@@ -113,6 +113,20 @@ SG_NOINLINE float mxNoise(const SgTexNode& t, const SgTexNode& q, v3 a, v3 shift
   if (t.mode == 1) r = .5f * (1 + mxNoise4(p, t.m[3])); else { float f = 1, l = t.m[0]; for (int i = 0; i < 12 && l > 0; i++) { float k = mxNoise4(p * f, t.m[3]) / f; if (t.mode == 3) k = fabsf(k); r += l >= 1 ? k : l * k; l -= 1; f *= 2; } if (t.mode == 2) r = .5f * (r + 1); }
   if (t.m[1] < t.m[2]) r = (r - t.m[1]) / (t.m[2] - t.m[1]); return sat(r);
 }
+// 3ds Max의 noise3와 같은 무늬(3차원 기울기 노이즈)
+HD float mxNoise3(float px, float py, float pz) {
+  float q[3], g[3]; q[0] = px; q[1] = py; q[2] = pz; int c[3]; for (int i = 0; i < 3; i++) { float f = floorf(q[i]); c[i] = (int)f; q[i] -= f; g[i] = q[i] * q[i] * (3 - 2 * q[i]); }
+  float s = 0; for (int x = 0; x < 2; x++) { int a = kMxPerm[(c[0] + x) & 511]; float wx = x ? g[0] : 1 - g[0], dx = q[0] - x;
+    for (int y = 0; y < 2; y++) { int b = kMxPerm[(a + c[1] + y) & 511] + c[2]; float wy = wx * (y ? g[1] : 1 - g[1]), dy = q[1] - y; const float *u = kMxGrad3[b & 511], *v = kMxGrad3[(b + 1) & 511];
+      s += wy * ((1 - g[2]) * (dx * u[0] + dy * u[1] + q[2] * u[2]) + g[2] * (dx * v[0] + dy * v[1] + (q[2] - 1) * v[2])); } }
+  return s;
+}
+// 3ds Max의 Smoke 맵과 같은 무늬. m: 겹 수, 지수, -, phase, 좌표
+SG_NOINLINE float mxSmoke(const SgTexNode& t, const SgTexNode& q, v3 a, v3 shift) {
+  v3 p = V(q.m[0] * a.x + q.m[1] * a.y + q.m[2] * a.z + q.add[0], q.m[3] * a.x + q.m[4] * a.y + q.m[5] * a.z + q.add[1], q.mul[0] * a.x + q.mul[1] * a.y + q.mul[2] * a.z + q.add[2]) + shift; float r = 0, s = 1, k = t.m[3]; int n = imin2((int)t.m[0], 20);
+  for (int i = 0; i < n; i++) { r += fabsf(mxNoise3(p.x + kMxSmokeVel[i][0] * k, p.y + kMxSmokeVel[i][1] * k, p.z + kMxSmokeVel[i][2] * k)) * s; p = p * 2.f; s *= .5f; k *= 2.4f; }
+  return r >= 1 ? 1.f : powf(r, t.m[1]);
+}
 HD bool wrapUV(int f, float& u, float& v) {
   if (((f & SGTF_CLAMP_U) && (u < 0 || u > 1)) || ((f & SGTF_CLAMP_V) && (v < 0 || v > 1))) return false;
   if (f & SGTF_MIRROR_U) { float k = u - 2 * floorf(u * .5f); u = k > 1 ? 2 - k : k; }
@@ -168,7 +182,7 @@ HD float ior2F(float c, float eta) {       // 유전체 프레넬(eta = 투과/�
 // 이 노이즈를 쓰는 장면은 FT_TREE를 켠다. 안 쓰는 장면의 커널에 들어가면 렌더가 40%쯤 느려진다
 SG_NOINLINE v3 mxLeaf(const KScene& S, const SgTexNode& t, const TexCtx& c) {
   v3 sh = V(0); if (ft(S, FT_UVR) && t.texM >= 0) { const SgTexNode& R = S.texs[t.texM]; if (R.mode != SGR_TILE) { uint32_t h = rndKey(R.mode, R.scale, c, 0, 0); sh = V(rnd01(h, 1), rnd01(h, 2), rnd01(h, 3)) * 200.f; } }
-  int k = (int)t.m[4]; float2 uv = (t.flags & SGTF_UV1) ? c.uv1 : c.uv0; return mix(V(t.colA), V(t.colB), mxNoise(t, S.texs[t.texA], k == 0 ? c.P : k == 1 ? c.Pw : V(uv.x, uv.y, 0), sh));
+  int k = (int)t.m[4]; float2 uv = (t.flags & SGTF_UV1) ? c.uv1 : c.uv0; v3 p = k == 0 ? c.P : k == 1 ? c.Pw : V(uv.x, uv.y, 0); return mix(V(t.colA), V(t.colB), t.mode == 4 ? mxSmoke(t, S.texs[t.texA], p, sh) : mxNoise(t, S.texs[t.texA], p, sh));
 }
 HD float4 texLeaf(const KScene& S, int id, const TexCtx& c) {
   const SgTexNode& t = S.texs[id]; float4 r;
@@ -187,12 +201,16 @@ HD float4 texLeaf(const KScene& S, int id, const TexCtx& c) {
   if (t.flags & SGTF_INVERT) { r.x = 1 - r.x; r.y = 1 - r.y; r.z = 1 - r.z; }
   r.x = r.x * t.mul[0] + t.add[0]; r.y = r.y * t.mul[1] + t.add[1]; r.z = r.z * t.mul[2] + t.add[2]; return r;
 }
+HD float mixCh(float a, float b, int m) {
+  if (m == SGM_COLORBURN) return a >= 1 ? 1.f : b <= 0 ? 0.f : fmax2(0.f, 1 - (1 - a) / b); if (m == SGM_LINEARBURN) return fmax2(0.f, a + b - 1); if (m == SGM_COLORDODGE) return a <= 0 ? 0.f : b >= 1 ? 1.f : fmin2(1.f, a / (1 - b));
+  if (m == SGM_SOFTLIGHT) return b < .5f ? 2 * a * b + a * a * (1 - 2 * b) : 2 * a * (1 - b) + sqrtf(fmax2(a, 0.f)) * (2 * b - 1); if (m == SGM_HARDLIGHT) return b < .5f ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b); return a + b - 2 * a * b; /* EXCLUSION */
+}
 HD v3 mixMode(v3 a, v3 b, int m, float k) {
   v3 r = b;
   if (m == SGM_MULTIPLY) r = a * b; else if (m == SGM_ADD) r = a + b; else if (m == SGM_SCREEN) r = V(1) - (V(1) - a) * (V(1) - b);
   else if (m == SGM_OVERLAY) { r.x = a.x < .5f ? 2 * a.x * b.x : 1 - 2 * (1 - a.x) * (1 - b.x); r.y = a.y < .5f ? 2 * a.y * b.y : 1 - 2 * (1 - a.y) * (1 - b.y); r.z = a.z < .5f ? 2 * a.z * b.z : 1 - 2 * (1 - a.z) * (1 - b.z); }
-  else if (m >= SGM_SUBTRACT) { float* q = &r.x; const float *x = &a.x, *y = &b.x; for (int i = 0; i < 3; i++) q[i] = m == SGM_SUBTRACT ? fmax2(0.f, x[i] - y[i]) : m == SGM_DIFFERENCE ? fabsf(x[i] - y[i]) : m == SGM_DARKEN ? fmin2(x[i], y[i]) : m == SGM_LIGHTEN ? fmax2(x[i], y[i]) : (x[i] + y[i]) * .5f; }
-  return mix(a, r, k);
+  else if (m >= SGM_SUBTRACT) { float* q = &r.x; const float *x = &a.x, *y = &b.x; for (int i = 0; i < 3; i++) q[i] = m == SGM_SUBTRACT ? x[i] - y[i] : m == SGM_DIFFERENCE ? fabsf(x[i] - y[i]) : m == SGM_DARKEN ? fmin2(x[i], y[i]) : m == SGM_LIGHTEN ? fmax2(x[i], y[i]) : m == SGM_AVERAGE ? (x[i] + y[i]) * .5f : mixCh(x[i], y[i], m); }
+  r = mix(a, r, k); if (m == SGM_SUBTRACT) r = V(fmax2(r.x, 0.f), fmax2(r.y, 0.f), fmax2(r.z, 0.f)); return r;   // 빼기는 섞은 뒤에 0에서 자른다(3ds Max와 같은 차례)
 }
 // 색상(바퀴), 채도, 밝기, 대비, 감마. 색은 눈에 보이는 값(감마 2.2)에서, 거칠기 같은 값은 그대로 계산한다
 HD v3 ccApply(v3 c, float hue, float sa, float bri, float con, float gam, bool data) {
@@ -208,7 +226,7 @@ struct TexFr { int id, st; float k; uint32_t h; v3 a; };
 SG_NOINLINE v3 texTree(const KScene& S, int id, const TexCtx& c) {
   TexFr st[8]; int n = 1; st[0].id = id; st[0].st = 0; v3 r = V(0);
 #define SG_CHILD(i, def) { int _i = i; if (_i < 0) r = def; else if (n < 8) { st[n].id = _i; st[n].st = 0; n++; } else r = def; continue; }
-  for (int guard = 0; n > 0 && guard < 128; guard++) {
+  for (int guard = 0; n > 0 && guard < 512; guard++) {
     TexFr& f = st[n - 1]; const SgTexNode& t = S.texs[f.id];
     if (isLeafTex(t.type)) { float4 q = texLeaf(S, f.id, c); r = V(q.x, q.y, q.z); n--; continue; }
     if (t.type == SGT_CC) {
@@ -223,6 +241,12 @@ SG_NOINLINE v3 texTree(const KScene& S, int id, const TexCtx& c) {
       }
       if (t.colB[0] != 0 || t.colB[1] != 0 || t.colB[2] != 0 || t.power != 0) r = ccApply(r, (rnd01(f.h, 11) * 2 - 1) * t.colB[0], fmax2(0.f, 1 + (rnd01(f.h, 12) * 2 - 1) * t.colB[1]), fmax2(0.f, 1 + (rnd01(f.h, 13) * 2 - 1) * t.colB[2]), 1, exp2f((rnd01(f.h, 14) * 2 - 1) * t.power), (t.flags & SGTF_DATA) != 0);
       n--; continue;
+    }
+    if (t.type == SGT_LAYERS) {   // 아래층부터 하나씩 쌓는다. h 층 번호, a 쌓인 색, st 1 마스크 → 2 맵 → 3 섞기
+      if (f.st == 0) { f.h = 0; f.a = V(0); f.st = 1; } const SgTexNode& q = S.texs[t.texA + ((int)f.h < t.image ? (int)f.h : 0)];
+      if (f.st == 3) { f.a = mixMode(f.a, r, q.mode, f.k); f.h++; f.st = 1; continue; }
+      if (f.st == 1) { if ((int)f.h >= t.image) { r = f.a * V(t.mul) + V(t.add); n--; continue; } f.st = 2; SG_CHILD(q.texM, V(1)) }
+      f.k = sat(q.amount * lum(r)); if (!(f.k > 0)) { f.h++; f.st = 1; continue; } f.st = 3; SG_CHILD(q.texA, V(q.colA))
     }
     // 두 입력을 섞는 노드: FALLOFF, MIX, AO
     if (f.st == 0) { f.st = 1; if (t.type == SGT_MIX) SG_CHILD(t.texM, V(1)) r = V(1); }
@@ -295,17 +319,19 @@ HD void surfAt(const KScene& S, const Hit& h, const Geo& g, int mat, v3 wo, floa
     s.N = norm(s.T * (n.x * M.normalAmt * f) + s.B * (n.y * M.normalAmt * g.hand) + s.N * fmax2(n.z, .05f)); // s.B는 뒷면에서 이미 뒤집혀 있다
   }
   if (M.bumpTex >= 0 && M.bumpAmt != 0) {          // 높이 차분. 텍스처 좌표 간격은 이미지 크기에 맞춘다
-    const SgTexNode* tn = &S.texs[M.bumpTex]; for (int i = 0; i < 12 && !isLeafTex(tn->type) && tn->texA >= 0; i++) tn = &S.texs[tn->texA]; if (tn->type == SGT_MULTI || (tn->type == SGT_CONST && tn->texA >= 0)) tn = &S.texs[tn->texA];
+    const SgTexNode* tn = &S.texs[M.bumpTex]; for (int i = 0; i < 12 && !isLeafTex(tn->type); i++) { int q = tn->type == SGT_LAYERS ? tn->texB : tn->texA >= 0 || tn->type != SGT_MIX ? tn->texA : tn->texB >= 0 ? tn->texB : tn->texM; if (q < 0) break; tn = &S.texs[q]; } if (tn->type == SGT_MULTI || (tn->type == SGT_CONST && tn->texA >= 0)) tn = &S.texs[tn->texA];
     float du = 1.f / 1024, rs = 1; if (tn->type == SGT_IMAGE && tn->image >= 0) { rs = fmax2(fabsf(tn->m[0]) + fabsf(tn->m[1]), 1e-4f); du = 1.f / (S.imgs[tn->image].w * rs); }
-    float lu = length(g.dpdu); float e = lu > 0 ? lu * du : 1e-3f / S.unitMeters * .1f; if (tn->type == SGT_NOISE) { if (tn->mode > 0 && tn->m[4] > 1.5f) { du = tn->scale * .05f; if (lu > 0) e = lu * du; } else e = tn->scale * .05f; }
+    float lu = length(g.dpdu); float e = lu > 0 ? lu * du : 1e-3f / S.unitMeters * .1f; const float st = tn->type == SGT_NOISE && tn->mode > 0 ? .1f : .05f; /* 3ds Max는 무늬 한 칸의 1/10 간격으로 기울기를 잰다. 더 촘촘히 재면 잔물결이 원본보다 거칠어진다 */ if (tn->type == SGT_NOISE) { if (tn->mode > 0 && tn->m[4] > 1.5f) { du = tn->scale * st; if (lu > 0) e = lu * du; } else e = tn->scale * st; }
     TexCtx a = c, b = c; v3 bt = norm(cross(g.ns, s.T));
     a.uv0.x += du; a.uv1.x += du; b.uv0.y += du; b.uv1.y += du; a.P += toObj(g.I->xform, s.T) * e; b.P += toObj(g.I->xform, bt) * e; a.Pw += s.T * e; b.Pw += bt * e;
     float h0 = lum(texEval(S, M.bumpTex, c)), hx = lum(texEval(S, M.bumpTex, a)), hy = lum(texEval(S, M.bumpTex, b));
     float k = M.bumpAmt * (.001f / S.unitMeters) / e;   // bumpAmt 1 = 높이 1mm
-    if (M.flags & SGMF_BUMP_REL) k = M.bumpAmt / (tn->type == SGT_IMAGE ? tn->flags & SGTF_TRIPLANAR ? e * rs / fmax2(tn->scale, 1e-6f) : du * rs : .05f);   // 높이가 텍스처 한 장의 크기에 비례한다(V-Ray, 3ds Max 방식)
+    if (M.flags & SGMF_BUMP_REL) k = M.bumpAmt / (tn->type == SGT_IMAGE ? tn->flags & SGTF_TRIPLANAR ? e * rs / fmax2(tn->scale, 1e-6f) : du * rs : st);   // 높이가 텍스처 한 장의 크기에 비례한다(V-Ray, 3ds Max 방식)
     v3 gr = s.T * ((hx - h0) * k) + bt * ((hy - h0) * k); float gl = length(gr); if (gl > 3) gr = gr * (3 / gl); s.N = norm(s.N - gr * 1.f);
   }
   if (dot(s.N, wo) < .02f) s.N = norm(s.N + wo * (.02f - dot(s.N, wo)));
+  if (M.bumpTex >= 0 || M.normalTex >= 0) { // 요철로 기운 면의 거울 반사가 면 아래로 들어가면 빛을 잃어 물결에 검은 줄이 생긴다. 반사가 면 위로 나갈 만큼만 법선을 되돌린다
+    v3 r0 = s.N * (2 * dot(s.N, wo)) - wo; float up = dot(r0, s.ng), lo = fmin2(.01f, .9f * dot(wo, s.ng)); if (lo > 0 && up < lo) s.N = norm(wo + norm(r0 + s.ng * (lo - up))); }
   s.T = norm(s.T - s.N * dot(s.T, s.N)); s.B = cross(s.N, s.T);
   s.base = vsat(par3(S, M.base, c)); s.metal = sat(par1(S, M.metal, c)); s.spec = par3(S, M.spec, c); s.edge = V(M.edge);
   s.trans = sat(par1(S, M.trans, c)) * (1 - s.metal); s.transCol = vsat(par3(S, M.transColor, c)); s.transl = sat(par1(S, M.transl, c)); s.translCol = s.transl > 0 ? vsat(par3(S, M.translColor, c)) : V(0);
@@ -591,7 +617,7 @@ struct PathOut { v3 ch[AX_END]; };
 // 장면 공간을 같은 크기의 칸으로 나누고, 칸마다 그 자리의 면에서 나가는 빛을 모아 둔다. 확산 반사를 한 번 한 광선이 칸에 닿으면 거기서 경로를 끝내고 모아 둔 값을 쓴다
 // 값이 카메라와 프레임에 매이지 않고 장면에 붙어 있어서, 프레임마다 간접광이 달라져 생기는 얼룩의 흔들림이 없다. 칸이 비어 있으면 평소처럼 끝까지 계산한다
 HD int gcFace(v3 n) { float ax = fabsf(n.x), ay = fabsf(n.y), az = fabsf(n.z); return ax >= ay && ax >= az ? (n.x < 0 ? 1 : 0) : ay >= az ? (n.y < 0 ? 3 : 2) : (n.z < 0 ? 5 : 4); }
-HD uint64_t gcKey(const KScene& S, v3 P, int face, int lv, int g) {   /* face: 아래 세 비트 = 면 방향, 그 위 네 비트 = 귀퉁이가 가려졌는지(gcSig). lv 1 = 세 배 큰 칸. g -1 = 표본 수를 세는 칸 */
+HD uint64_t gcKey(const KScene& S, v3 P, int face, int lv, int g) {   /* face: 아래 세 비트 = 면 방향, 8 = 대표가 보이지 않는 쪽(gcSide). lv 1 = 세 배 큰 칸. g -1 = 표본 수를 세는 칸, -2 = 칸 전체의 기록 */
   float k = lv ? S.gcInv * (1.f / 3) : S.gcInv; uint32_t ix = (uint32_t)(int)floorf(P.x * k), iy = (uint32_t)(int)floorf(P.y * k), iz = (uint32_t)(int)floorf(P.z * k), tg = (uint32_t)(face | lv << 7 | (g + 1) << 8);
   /* 위 32비트 = 표에서 찾기 시작할 자리, 아래 32비트 = 칸에 적어 두고 견주는 번호. 좌표마다 따로 섞어야 한다: 한 번에 묶어 섞으면(hashCombine) 옆 칸과 65칸 떨어진 칸이 같은 번호가 되어 방 건너편의 빛이 섞였다 */
   uint32_t h1 = hash32(hash32(hash32(hash32(ix + 0x9e3779b9u) + iy) + iz) + tg), h2 = hash32(hash32(hash32(hash32(iz ^ 0x85ebca6bu) + tg * 0x27d4eb2fu) + ix) + iy); return (uint64_t)h1 << 32 | (h2 ? h2 : 1u); }
@@ -614,17 +640,27 @@ HD void gcAddF(float* p, float v) {
   auto& a = *reinterpret_cast<std::atomic<float>*>(p); float o = a.load(std::memory_order_relaxed); while (!a.compare_exchange_weak(o, o + v, std::memory_order_relaxed)) {}
 #endif
 }
-// 빛샘 막기: 칸(면 방향으로 본 네모)의 네 귀퉁이가 이 점에서 보이는지를 네 비트로 만든다. 벽이 칸을 가로지르면 벽 양쪽의 점은 보이는 귀퉁이가 달라서 서로 다른 칸이 된다
+// 빛샘 막기: 칸마다 처음 모인 점을 대표로 적어 두고, 대표가 보이지 않는 점은 따로 모은다(면 번호의 8). 얇은 벽이 칸을 가로지르면 벽 양쪽이 서로 다른 칸이 된다
 // (그냥 자리만으로 나누면 얇은 칸막이 아래의 바닥 칸이 밝은 방과 어두운 방의 빛을 섞어, 어두운 방이 두 배 가까이 밝아진다)
-template <class Tr> HD int gcSig(const KScene& S, Tr& tr, v3 P, v3 n, float eps, v3 q, int face, int lv) {
-  float k = lv ? S.gcInv * (1.f / 3) : S.gcInv, c = 1 / k; int a = face >> 1, b1 = (a + 1) % 3, b2 = (a + 2) % 3, sig = 0; float pp[3] = {P.x, P.y, P.z}, pq[3] = {q.x, q.y, q.z}, nn[3] = {n.x, n.y, n.z};
-  float u0 = floorf(pq[b1] * k) * c, v0 = floorf(pq[b2] * k) * c; v3 o = offsetRay(P, n, eps) + n * (.25f / S.gcInv);   /* 면에서 조금 띄운 높이로 본다. 귀퉁이는 이 점의 접평면 위에 둔다 */
-  for (int i = 0; i < 4; i++) { float d[3]; d[b1] = u0 + ((i & 1) ? c : 0.f) - pp[b1]; d[b2] = v0 + ((i & 2) ? c : 0.f) - pp[b2]; d[a] = -(nn[b1] * d[b1] + nn[b2] * d[b2]) / nn[a]; v3 dv = V(d[0], d[1], d[2]); float l = length(dv); if (l > c * .02f && tr.occluded(o, dv / l, l, VM_OPAQUE)) sig |= 8 << i; }
-  return sig; }
+// 칸 전체의 기록(g -2): x = 모인 수, y = 대표(칸 안의 자리를 축마다 10비트로 줄인 것), z = 대표가 보이지 않았던 수. z가 0이면 벽이 없는 칸이라 꺼낼 때 광선을 쏘지 않는다
+// 전에는 점마다 칸의 네 귀퉁이에 광선을 쏘았다. 표본 하나에 짧은 광선이 4~8개 더 들어 렌더 시간의 30%쯤을 썼다
+// make: 모을 때. 꺼낼 때 모인 것이 모자란 칸이면 -1
+template <class Tr> HD int gcSide(const KScene& S, Tr& tr, v3 P, v3 n, float eps, v3 q, int face, int lv, bool make) {
+  float k = lv ? S.gcInv * (1.f / 3) : S.gcInv, c = 1 / k; KGc* e = gcFind(S, gcKey(S, q, face, lv, -2), make); if (!e) return make ? 0 : -1; if (!make) { if (e->x < (float)S.gcMinN) return -1; if (!(e->z > 0)) return 0; }
+  v3 o = offsetRay(P, n, eps) + n * (.25f / S.gcInv), b = V(floorf(q.x * k), floorf(q.y * k), floorf(q.z * k)) * c; uint32_t v = 0;   /* 면에서 조금 띄운 높이끼리 본다 */
+  if (make) { v3 u = (o - b) * (k * .5f) + V(.25f); uint32_t w = 1u << 30 | (uint32_t)(sat(u.x) * 1023.f) | (uint32_t)(sat(u.y) * 1023.f) << 10 | (uint32_t)(sat(u.z) * 1023.f) << 20;
+#ifdef __CUDACC__
+    v = atomicCAS((uint32_t*)&e->y, 0u, w);
+#else
+    reinterpret_cast<std::atomic<uint32_t>*>(&e->y)->compare_exchange_strong(v, w);
+#endif
+    if (!v) return 0; } else v = f2u(e->y);
+  v3 r = b + (V((float)(v & 1023u), (float)(v >> 10 & 1023u), (float)(v >> 20 & 1023u)) * ((1.f / 1023) * 2) - V(.5f)) * c, dv = r - o; float l = length(dv); return l > c * .02f && tr.occluded(o, dv / l, l, VM_OPAQUE) ? 8 : 0; }
 HD void gcDep(const KScene& S, const PathOut& R, int g, v3 v) {
   if (!(R.ch[AX_GCK].z > 0) || !finite3(v) || !(maxc(v) > 0)) return; int f = (int)R.ch[AX_GCK].x, f1 = (int)R.ch[AX_GCK].y; g = S.gcG > 1 ? g % S.gcG : 0;
   for (int lv = 0; lv < 2; lv++) if (KGc* e = gcFind(S, gcKey(S, R.ch[AX_GCP], lv ? f1 : f, lv, g), true)) { gcAddF(&e->x, v.x); gcAddF(&e->y, v.y); gcAddF(&e->z, v.z); } }
-HD void gcCount(const KScene& S, const PathOut& R) { int f = (int)R.ch[AX_GCK].x, f1 = (int)R.ch[AX_GCK].y; for (int lv = 0; lv < 2; lv++) if (KGc* e = gcFind(S, gcKey(S, R.ch[AX_GCP], lv ? f1 : f, lv, -1), true)) gcAddF(&e->x, 1.f); }
+HD void gcCount(const KScene& S, const PathOut& R) { int f = (int)R.ch[AX_GCK].x, f1 = (int)R.ch[AX_GCK].y; for (int lv = 0; lv < 2; lv++) if (KGc* e = gcFind(S, gcKey(S, R.ch[AX_GCP], lv ? f1 : f, lv, -1), true)) gcAddF(&e->x, 1.f);
+  for (int lv = 0; lv < 2; lv++) { int q = lv ? f1 : f; if (KGc* e = gcFind(S, gcKey(S, R.ch[AX_GCP], q & 7, lv, -2), true)) { gcAddF(&e->x, 1.f); if (q & 8) gcAddF(&e->z, 1.f); } } }
 
 // ---------------------------------------------------------------- 둥근 모서리
 // 닿은 점 둘레(반지름 R)의 면을 짧은 광선으로 더듬어, 가까운 면들의 법선을 거리에 따라 섞는다. 모양은 그대로 두고 음영만 둥글게 보인다
@@ -779,10 +815,10 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
     if (ft(S, FT_GC) && seenDiff && h.t >= S.gcMinD) {
       if (S.gcMode == 2) { int f = gcFace(s.ng), a = f >> 1; bool got = false;
         for (int lv = 0; lv < 2 && !got; lv++) { float c = (lv ? 3.f : 1.f) / S.gcInv, j0 = (wr.next() - .5f) * c, j1 = (wr.next() - .5f) * c; v3 q = s.P; if (a == 0) { q.y += j0; q.z += j1; } else if (a == 1) { q.x += j0; q.z += j1; } else { q.x += j0; q.y += j1; }   /* 칸의 경계가 보이지 않게 자리를 반 칸까지 흔든다 */
-          int fs = f | gcSig(S, tr, s.P, s.ng, s.eps, q, f, lv); KGc* n = gcFind(S, gcKey(S, q, fs, lv, -1), false); if (!n || n->x < (float)S.gcMinN) continue; got = true; float inv = 1 / n->x;
+          int fs = gcSide(S, tr, s.P, s.ng, s.eps, q, f, lv, false); if (fs < 0) continue; fs |= f; KGc* n = gcFind(S, gcKey(S, q, fs, lv, -1), false); if (!n || n->x < (float)S.gcMinN) continue; got = true; float inv = 1 / n->x;
           for (int gi = 0; gi < S.gcG; gi++) if (KGc* e = gcFind(S, gcKey(S, q, fs, lv, gi), false)) ADDN(channel, gi, thr * V(e->x, e->y, e->z) * inv, S.clampMax * GI_CLAMP); }
         gcHere = got; }
-      else if (S.gcMode == 1 && !(R.ch[AX_GCK].z > 0)) { gcHere = true; int f = gcFace(s.ng); R.ch[AX_GCP] = s.P; R.ch[AX_GCK] = V((float)(f | gcSig(S, tr, s.P, s.ng, s.eps, s.P, f, 0)), (float)(f | gcSig(S, tr, s.P, s.ng, s.eps, s.P, f, 1)), 1); thr = V(1); } }
+      else if (S.gcMode == 1 && !(R.ch[AX_GCK].z > 0)) { gcHere = true; int f = gcFace(s.ng); R.ch[AX_GCP] = s.P; R.ch[AX_GCK] = V((float)(f | gcSide(S, tr, s.P, s.ng, s.eps, s.P, f, 0, true)), (float)(f | gcSide(S, tr, s.P, s.ng, s.eps, s.P, f, 1, true)), 1); thr = V(1); } }
     BsdfW w; bsdfWeights(s, wo, w);
     // ---- 빠른 caustics: 확산 면이면 모아 둔 광자의 빛을 더한다. 칸의 경계가 보이지 않게 자리를 반 칸까지 흔들고, 광자가 적게 모인 칸은 세 배 큰 칸의 값을 쓴다
     if (ft(S, FT_CAUST) && S.cpMode == 2 && w.pD > 0 && !(gcHere && S.gcMode == 2)) { int f = gcFace(s.ng), a = f >> 1; float pa = a == 0 ? s.P.x : a == 1 ? s.P.y : s.P.z, na = fabsf(a == 0 ? s.ng.x : a == 1 ? s.ng.y : s.ng.z);
@@ -802,16 +838,16 @@ template <class Tr> HD void tracePath(const KScene& S, const KFilm& F, Tr& tr, u
     // ---- 직접광: 후보 여러 개 중 하나를 골라(RIS) 그림자 광선 1개로 계산
     float nonDelta = (s.deltaS ? 0.f : w.pS + w.pT) + (s.deltaC ? 0.f : w.pC) + w.pD + w.pL; bool nee = nonDelta > 0 && S.pLocal + S.pSun + S.pEnv > 0, keep = false; float neeK = 1;
     if (gPass && sub == 0 && w.pT > 0) {   // 다음 방향을 정할 난수를 미리 본다. 아래 "다음 방향"과 bsdfSample의 갈래 나누기와 같은 셈이어야 한다
-      Rng pk = rng; if (nee) { pk.next2(); pk.next(); } float t = pk.next(); bool sx = ft(S, FT_SSS) && w.pX > 0, refr = true; if (sx) { if (t < w.pX) refr = false; t -= w.pX; }
+      Rng pk = rng; if (nee) { pk.next2(); pk.next(); pk.next(); } float t = pk.next(); bool sx = ft(S, FT_SSS) && w.pX > 0, refr = true; if (sx) { if (t < w.pX) refr = false; t -= w.pX; }
       if (refr) { if (t < w.pC) refr = false; else if ((t -= w.pC) < w.pS) refr = false; else if ((t -= w.pS) < w.pD) refr = false; else if ((t -= w.pD) < w.pL) refr = false; }
       keep = refr; if (!refr) neeK = 1 / clampf(w.pC + w.pS + w.pD + w.pL + (sx ? w.pX : 0.f), 1e-6f, 1.f); }
-    if (keep) { kp = bsdfPdf; np = misNp; misD += h.t; if (nee) { rng.next2(); rng.next(); } }   // 난수 순서만 맞춘다. 앞 면의 값은 이 갈래에서만 읽어야 한다(아래 직접광 갈래에서 읽으면 그림자 광선 너머로 들고 다니게 된다)
+    if (keep) { kp = bsdfPdf; np = misNp; misD += h.t; if (nee) { rng.next2(); rng.next(); rng.next(); } }   // 난수 순서만 맞춘다. 앞 면의 값은 이 갈래에서만 읽어야 한다(아래 직접광 갈래에서 읽으면 그림자 광선 너머로 들고 다니게 된다)
     else { misD = 0;
     if (nee) {
-      int n = depth == 0 ? S.risN : (S.risN + 1) / 2; float wsum = 0; LSample best; BsdfE be; float bt = 0; float2 u0 = rng.next2(); float s0 = rng.next(); best.group = 0;
+      int n = depth == 0 ? S.risN : (S.risN + 1) / 2; float wsum = 0; LSample best; BsdfE be; float bt = 0; float2 u0 = rng.next2(); float s0 = rng.next(), uk = rng.next(); best.group = 0;   /* uk: 후보를 고르는 난수. 하나를 나눠 쓴다. 후보마다 백색 난수를 새로 뽑으면 표본이 고르게 퍼진 순서가 깨져, 조명이 많은 방에서는 후보를 늘릴수록 노이즈가 커졌다 */
       for (int i = 0; i < n; i++) { LSample ls; float2 u; u.x = u0.x + i * .754877666f; u.x -= floorf(u.x); u.y = u0.y + i * .569840291f; u.y -= floorf(u.y);
         if (!sampleLight(S, s.P, s.N, w.pL > 0 || (w.pT > 0 && !s.deltaS), (i + s0) / n * .9999999f, u, ls)) continue; BsdfE e = bsdfEval(s, w, wq, ls.wi); if (gPass) e.refr = V(0); if (gcHere && S.gcMode == 2) e.diff = e.transl = V(0); if (ft(S, FT_CAUST) && S.caustics == 2 && seenDiff && (M.flags & SGMF_CAUSTICS)) e.spec = e.refr = V(0); if (!seenDiff) { if (ls.flags & SGLF_NOREFL) e.spec = V(0); if (ls.flags & SGLF_NOREFR) e.refr = V(0); } float mw = ls.pdf / (ls.pdf + e.pdf); float tg = lum((e.diff + e.spec + e.refr + e.transl) * ls.L) * mw; if (!(tg > 0)) continue;
-        float rw = tg / ls.pdf; wsum += rw; if (wr.next() * wsum < rw) { best = ls; be = e; bt = tg; best.pdf = mw; } }
+        float rw = tg / ls.pdf; wsum += rw; float pk = rw / wsum; if (uk < pk) { uk /= pk; best = ls; be = e; bt = tg; best.pdf = mw; } else uk = fmin2((uk - pk) / (1 - pk), .99999994f); }
       if (bt > 0) { best.pdf *= neeK; bool up = dot(best.wi, s.ng) > 0; v3 so = up ? leavePt(s.P, s.ng, wq, s.eps) : offsetRay(s.P, -s.ng, s.eps);
         if (up) { v3 li = s.Ps - s.P; float ll = length(li); if (ll > 4 * s.eps) tr.stat(10); if (ll > 4 * s.eps && !tr.occluded(so, li / ll, ll + 4 * s.eps, VM_OPAQUE)) so = leavePt(s.Ps, s.ng, wq, s.eps); }   // 들어 올리는 길에 다른 면이 있으면 올리지 않는다
         v3 to; Hit th; v3 sd; float sl = aimLight(s.P, best, so, s.eps, sd); v3 T = !up && behindTie(S, tr, s, best.wi, to, th) ? V(0) : shadowT(S, tr, so, sd, sl, s.trans > 0 && !s.thin && up != s.entering);

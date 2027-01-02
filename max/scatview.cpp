@@ -3,6 +3,7 @@
 #include "scatview.h"
 #include <triobj.h>
 #include <algorithm>
+#if SKY_GPUVIEW
 #include <Graphics/InstanceDisplayGeometry.h>
 #include <Graphics/StandardMaterialHandle.h>
 #include <Graphics/UpdateDisplayContext.h>
@@ -59,3 +60,25 @@ void ScatView::build(const ScatSet& set, TimeValue t, size_t showMax) {
       for (size_t e = 0; e < edge.size(); e += step) for (auto& f : q.second) { Point3 a[3]; for (int k = 0; k < 3; k++) a[k] = m.verts[m.faces[f.f].v[k]]; if (grow > 1) { Point3 c = (a[0] + a[1] + a[2]) / 3.f; for (auto& z : a) z = c + (z - c) * grow; } cutg::D3 w[3]; for (int k = 0; k < 3; k++) { Point3 z = a[k] * edge[e]; w[k] = {z.x, z.y, z.z}; } set.cut->tri(w[0], w[1], w[2], tmp, sg, [&](const cutg::Bary& y) { cf.push_back({f.f, y, false}); who.push_back((int)e); }, [&] { cf.push_back(f); who.push_back((int)e); }); }
       std::vector<Matrix3> one(1); one[0].IdentityMatrix(); addGeo(d->g, m, cf, grow, q.first, wc, t, one, &edge, &who); } if (p.del) p.m->DeleteThis(); } }
 bool ScatView::items(const UpdateDisplayContext& c, UpdateNodeContext& n, IRenderItemContainer& out) { for (auto& g : d->g) { if (g.s) g.s->GenerateInstances(false, c, n, out); if (g.w) g.w->GenerateInstances(true, c, n, out); } return true; }
+#else // 3ds Max 2022까지: 그래픽 카드의 인스턴스가 없어서 메시를 자리마다 직접 그린다. 느리므로 면을 더 많이 솎고, 경계에 걸친 것은 자르지 않고 통째로 그린다
+static const double kTris = 6e5; // 한 번에 그리는 삼각형 수의 상한
+struct SvOld { Mesh m; std::vector<Material> mt; std::vector<Matrix3> tm; };
+struct ScatView::Impl { std::vector<std::unique_ptr<SvOld>> g; };
+ScatView::ScatView() : d(new Impl) {} ScatView::~ScatView() { delete d; }
+void ScatView::clear() { d->g.clear(); ready = false; }
+static Material plain(Color c) { Material m; m.Ka = Point3(c.r, c.g, c.b); m.Kd = m.Ka; m.Ks = Point3(0, 0, 0); m.shininess = 0; m.shinStrength = 0; m.opacity = 1; m.shadeLimit = GW_ILLUM | GW_FLAT | GW_Z_BUFFER | GW_TWO_SIDED; m.dblSided = 1; return m; }
+void ScatView::build(const ScatSet& set, TimeValue t, size_t showMax) {
+  clear(); ready = true; if (set.items.empty() || !showMax) return; std::vector<std::vector<Matrix3>> by(set.src.size()); double st = std::max(1., (double)set.items.size() / showMax); for (double k = 0; k < set.items.size(); k += st) { auto& q = set.items[(size_t)k]; by[q.src].push_back(set.inv[q.src] * q.tm); }
+  struct NV : View { Point2 ViewToScreen(Point3 p) override { return Point2(p.x, p.y); } } view; view.projType = 1; view.fov = 1; view.pixelSize = 1; view.screenW = 640; view.screenH = 480; view.worldToView.IdentityMatrix(); view.affineTM.IdentityMatrix(); double tot = 0;
+  auto add = [&](Mesh& m, INode* n, const std::vector<Matrix3>& v) { auto o = std::make_unique<SvOld>(); o->m = m; Matrix3 T; if (n) T = n->GetObjTMAfterWSM(t); else T.IdentityMatrix(); Box3 b; for (int i = 0; i < m.getNumVerts(); i++) b += m.verts[i];
+    for (auto& q : v) { Matrix3 w = T * q; if (set.cut) { Point3 c = (b * w).Center(); if (!set.cut->in(c.x, c.y)) continue; } o->tm.push_back(w); } if (o->tm.empty()) return;
+    Mtl* mt = n ? n->GetMtl() : set.mtl; DWORD wc = n ? n->GetWireColor() : set.wire; if (!mt) o->mt.push_back(plain(Color(wc))); else if (mt->IsMultiMtl() && mt->NumSubMtls() > 0) for (int i = 0; i < mt->NumSubMtls(); i++) { Mtl* s = mt->GetSubMtl(i); o->mt.push_back(plain(s ? s->GetDiffuse() : Color(wc))); } else o->mt.push_back(plain(mt->GetDiffuse()));
+    tot += (double)m.getNumFaces() * o->tm.size(); d->g.push_back(std::move(o)); };
+  for (size_t i = 0; i < by.size(); i++) { if (by[i].empty()) continue; if (!set.src[i]) { if (i < set.mesh.size() && set.mesh[i] && set.mesh[i]->getNumFaces()) add(*set.mesh[i], nullptr, by[i]); continue; } std::vector<INode*> ns; scatParts(set.src[i], t, ns);
+    for (INode* q : ns) { Object* o = q->EvalWorldState(t).obj; if (!o || o->SuperClassID() != GEOMOBJECT_CLASS_ID) continue; BOOL del = FALSE; Mesh* m = ((GeomObject*)o)->GetRenderMesh(t, q, view, del); if (!m) continue; if (m->getNumFaces()) add(*m, q, by[i]); if (del) m->DeleteThis(); } }
+  for (auto& o : d->g) { Mesh& m = o->m; int nf = m.getNumFaces(); double keep = std::min(1., kTris / std::max(tot, 1.)); if (nf * keep < 60) keep = std::min(1., 60. / nf); // 면을 솎고 남은 면을 조금 키운다
+    if (keep < 1) { float grow = (float)std::min(3., 1 / sqrt(keep)); std::vector<Point3> P; std::vector<Face> Q; double acc = 0; for (int f = 0; f < nf; f++) { acc += keep; if (acc < 1) continue; acc -= 1; Face a = m.faces[f]; Point3 p[3]; for (int k = 0; k < 3; k++) p[k] = m.verts[a.v[k]]; Point3 c = (p[0] + p[1] + p[2]) / 3.f; int z = (int)P.size(); for (auto& q : p) P.push_back(c + (q - c) * grow); a.setVerts(z, z + 1, z + 2); Q.push_back(a); }
+      Mesh w; w.setNumVerts((int)P.size()); w.setNumFaces((int)Q.size()); for (size_t k = 0; k < P.size(); k++) w.setVert((int)k, P[k]); for (size_t k = 0; k < Q.size(); k++) w.faces[k] = Q[k]; m = w; }
+    m.InvalidateGeomCache(); m.InvalidateTopologyCache(); m.buildNormals(); } }
+void ScatView::draw(GraphicsWindow* g) { DWORD r = g->getRndLimits(); g->setRndLimits((r & ~(GW_WIREFRAME | GW_PICK)) | GW_ILLUM | GW_FLAT | GW_Z_BUFFER | GW_TWO_SIDED); for (auto& o : d->g) for (auto& q : o->tm) { g->setMaterial(o->mt[0]); g->setTransform(q); o->m.render(g, o->mt.data(), nullptr, COMP_ALL, (int)o->mt.size()); } g->setRndLimits(r); }
+#endif

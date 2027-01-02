@@ -1,8 +1,8 @@
 # BLACK BOX RENDER User Guide
 
-Version 0.4 for 3ds Max 2023 - 2027. [한국어](GUIDE.ko.md)
+Version 0.4 for 3ds Max 2018 - 2027. [한국어](GUIDE.ko.md)
 
-BLACK BOX RENDER is a GI renderer for 3ds Max 2023 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.
+BLACK BOX RENDER is a GI renderer for 3ds Max 2018 to 2027. It renders on an NVIDIA RTX graphics card (driver 555 or newer), or on the CPU when no supported card is available.
 
 
 ## Rendering
@@ -338,6 +338,8 @@ The <b>AO</b>, <b>Dirt</b>, <b>Edge Wear</b> and <b>Color Correct</b> buttons in
 | **BlackBoxMultiTex** | Picks one of up to 10 images or colors at random, with random hue, saturation, brightness and gamma. |
 | **BlackBoxNoise** | The same pattern as the 3ds Max Noise map (Regular, Fractal, Turbulence), calculated at every point of the surface, so it needs no UVs and never gets blurry up close. |
 | **BlackBoxGradient** | Up to 16 colors along a line, circle, box and other shapes, or along another map. It gives the same picture as the 3ds Max Gradient and Gradient Ramp maps. |
+| **BlackBoxSmoke** | The same pattern as the 3ds Max Smoke map, for water ripples, smoke and stains. Put it in Bump of a glass or water material for waves. Needs no UVs. |
+| **BlackBoxMix** | Stacks up to 8 maps or colors. Each layer has its own map or color, mask, amount and one of 16 blend modes, and can use the transparency of its image. Works in every map slot, also Bump and Normal. |
 | **Randomize (in BlackBoxMtl)** | Applies the same random shift to every map in the material, so color, roughness and normal stay aligned. |
 | **SSS (in BlackBoxMtl)** | Skin, wax, milk, marble. Start from the Quick Mtl presets. Radius is in millimeters. |
 
@@ -619,7 +621,7 @@ A scene set up for BLACK BOX RENDER can be saved as one <b>.bbscene</b> file tha
 | **Objects with modifiers** | Saved as the shape the modifiers produce and opened as Editable Poly. Instances stay instances. A spline with a render thickness is saved as that mesh. |
 | **Displace modifier** | A Displace or VRayDisplacementMod modifier that uses a map with the object's own UVs is not baked into the shape. Its map, strength and center are moved to Displacement in the object's BlackBoxMtl, so the detail is made at render time as before. Other objects that share the material are not changed. |
 
-Not saved: splines without thickness (they become helpers), animation (the current frame is saved), modifier stacks, and the output curve of a map. Groups open as groups. The 3ds Max Noise, Gradient and Gradient Ramp maps are saved as BlackBoxNoise and BlackBoxGradient with the same picture. Only what these cannot copy exactly (a gradient with maps in its colors, the Lighting and Normal types, an output curve) and other old-style maps are stored whole as 3ds Max map data. When such a file is opened from the menu you are asked whether to load that data; answer Yes only for a file from a place you trust, because it is read the way a 3ds Max file is. With No, or when the file is opened from a script, those maps come back with default settings. Network paths written in a file are not followed. The result window lists anything that could not be saved exactly. In scripts: <b>BlackBoxRender.saveScene "file" false</b> and <b>BlackBoxRender.openScene "file" false</b>. The .max scene is not touched by saving.
+Not saved: splines without thickness (they become helpers), animation (the current frame is saved), modifier stacks, and the output curve of a map. Groups open as groups. The 3ds Max Noise, Gradient and Gradient Ramp maps are saved as BlackBoxNoise and BlackBoxGradient with the same picture, and Smoke as BlackBoxSmoke. Only what these cannot copy exactly (a gradient with maps in its colors, the Lighting and Normal types, an output curve) and other old-style maps are stored whole as 3ds Max map data. When such a file is opened from the menu you are asked whether to load that data; answer Yes only for a file from a place you trust, because it is read the way a 3ds Max file is. With No, or when the file is opened from a script, those maps come back with default settings. Network paths written in a file are not followed. The result window lists anything that could not be saved exactly. In scripts: <b>BlackBoxRender.saveScene "file" false</b> and <b>BlackBoxRender.openScene "file" false</b>. The .max scene is not touched by saving.
 
 
 ## What is installed
@@ -644,7 +646,7 @@ Motion blur, volumetric fog, displacement in V-Ray and Corona materials (bump is
 
 ## 3ds Max versions
 
-Setup finds every 3ds Max from 2023 to 2027 on the computer and installs BLACK BOX RENDER for all of them at once. If you add another of these versions later, BLACK BOX RENDER is already available in it.
+Setup finds every 3ds Max from 2018 to 2027 on the computer and installs BLACK BOX RENDER for all of them at once. If you add another of these versions later, BLACK BOX RENDER is already available in it.
 
 In 3ds Max 2025 and later the default color management (OCIO) uses different color transforms for the frame window and for saved files. Files saved by a render, and files saved from the BLACK BOX RENDER window, match the BLACK BOX RENDER window. If Save File is on, the 3ds Max frame window itself can look different; use the BLACK BOX RENDER window to judge colors.
 

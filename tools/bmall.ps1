@@ -1,5 +1,5 @@
-﻿# 여러 3ds Max 버전의 플러그인을 빌드한다. 사용: bmall.ps1 [-Years 2023,2027]
-param([int[]]$Years = @(2023, 2024, 2025, 2026, 2027))
+﻿# 여러 3ds Max 버전의 플러그인을 빌드한다. 사용: bmall.ps1 [-Years 2018,2027]
+param([int[]]$Years = @(2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027))
 Set-Location (Split-Path -Parent $PSScriptRoot)
 python tools\cmt.py; if ($LASTEXITCODE) { 'COMMENTED_CODE: build stopped'; exit 1 }
 foreach ($y in $Years) {

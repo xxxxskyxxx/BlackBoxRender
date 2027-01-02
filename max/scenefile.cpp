@@ -135,10 +135,10 @@ struct Saver {
   std::vector<std::unique_ptr<SingleRefMaker>> stand; ~Saver() { theHold.Suspend(); stand.clear(); theHold.Resume(); }   /* 저장하는 동안만 쓰는 대신 맵 */
   int thing(ReferenceTarget* r) {
     if (!r) return 0;
-    if (r->SuperClassID() == TEXMAP_CLASS_ID && !ours(r->ClassID())) { /* 3ds Max의 Noise와 Gradient는 같은 무늬의 우리 맵으로 바꿔 적는다. 그러면 여는 쪽이 3ds Max 맵 데이터를 읽지 않아도 된다 */
+    if (r->SuperClassID() == TEXMAP_CLASS_ID && !ours(r->ClassID())) { /* 3ds Max의 Noise, Smoke, Gradient는 같은 무늬의 우리 맵으로 바꿔 적는다. 그러면 여는 쪽이 3ds Max 맵 데이터를 읽지 않아도 된다 */
       auto k0 = std::make_pair(r, (const void*)nullptr); auto i0 = thingId.find(k0); if (i0 != thingId.end()) return i0->second; theHold.Suspend(); Texmap* z = bbProc((Texmap*)r, t); if (z) { stand.emplace_back(new SingleRefMaker); stand.back()->SetRef(z); } theHold.Resume(); if (z) { int id = thing(z); thingId[k0] = id; return id; } }
     const bool isMtl = r->SuperClassID() == MATERIAL_CLASS_ID; auto key = std::make_pair(r, (const void*)(isMtl ? cur : nullptr)); auto it = thingId.find(key); if (it != thingId.end()) return it->second;
-    const int id = (int)things.a.size() + 1; thingId[key] = id; things.push(J()); J o; Class_ID c = r->ClassID(); MSTR cn; r->GetClassName(cn, false);
+    const int id = (int)things.a.size() + 1; thingId[key] = id; things.push(J()); J o; Class_ID c = r->ClassID(); MSTR cn; r->GetClassName(cn MX_EN);
     o["id"] = jn(id); o["super"] = jn((double)r->SuperClassID()); J ca; ca.push(jn((double)c.PartA())); ca.push(jn((double)c.PartB())); o["class"] = ca; o["className"] = js(cn.data());
     if (isMtl || r->SuperClassID() == TEXMAP_CLASS_ID) { o["name"] = js(((MtlBase*)r)->GetName().data()); if (isMtl) nMtl++; }
     J bl; bl.t = J::ARR;
@@ -165,7 +165,7 @@ struct Saver {
 
   // Displace 수정자: 맵을 쓰고 물체의 UV를 그대로 따르는 것만 재질로 옮긴다. 나머지는 모양에 구워진 채로 저장된다
   bool dispOf(Modifier* m, Disp& d) {
-    Class_ID c = m->ClassID(); MSTR cn; m->GetClassName(cn, false); const float mm = mmPerUnit();
+    Class_ID c = m->ClassID(); MSTR cn; m->GetClassName(cn MX_EN); const float mm = mmPerUnit();
     if (c == kMaxDisplace) { Texmap* x = nullptr; for (int k = 0; k < m->NumRefs() && !x; k++) if (RefTargetHandle r = m->GetReference(k)) if (r->SuperClassID() == TEXMAP_CLASS_ID) x = (Texmap*)r; if (!x) return false;
       wchar_t q[400]; swprintf_s(q, L"(local m = getAnimByHandle %llu; local r = \"\"; try (r = (formattedPrint (m.strength as float) format:\".6f\") + \"|\" + ((if m.lumCenterEnable then 1 else 0) as string) + \"|\" + (formattedPrint (m.center as float) format:\".6f\") + \"|\" + ((if m.useMap then 1 else 0) as string)) catch (); r)", (unsigned long long)Animatable::GetHandleByAnim(m));
       float st = 0, ce = 0; int lum = 0, use = 0; if (swscanf_s(runMxs(q).c_str(), L"%f|%d|%f|%d", &st, &lum, &ce, &use) != 4) return false; if (!use) { why(L"A Displace modifier that uses its own mapping stays baked into the shape."); return false; }

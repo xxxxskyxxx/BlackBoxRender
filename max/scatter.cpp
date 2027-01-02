@@ -65,7 +65,11 @@ struct TriGrid { const std::vector<STri>* v = nullptr; float x0 = 0, y0 = 0, x1 
 void scatLights(INode* h, std::vector<INode*>& out) { if (!h) return; Object* b = h->GetObjectRef(); b = b ? b->FindBaseObject() : nullptr; if (b && b->SuperClassID() == LIGHT_CLASS_ID) out.push_back(h); for (int i = 0; i < h->NumberOfChildren(); i++) scatLights(h->GetChildNode(i), out); }
 void scatParts(INode* h, TimeValue t, std::vector<INode*>& out) { if (!h) return; Object* o = h->EvalWorldState(t).obj; if (geoObj(o)) out.push_back(h); for (int i = 0; i < h->NumberOfChildren(); i++) scatParts(h->GetChildNode(i), t, out); }
 
+#if SKY_GPUVIEW
 class SkyScatterObj : public SkyNode<HelperObject>, public MaxSDK::Graphics::IObjectDisplay2 { public:
+#else
+class SkyScatterObj : public SkyNode<HelperObject> { public:
+#endif
   SkyScatterObj(BOOL l) { cdScat.MakeAutoParamBlocks(this); if (!l && pb) { float u = 1000 / mmPerUnit(); pb->SetValue(CT_rowX, 0, u); pb->SetValue(CT_rowY, 0, u); pb->SetValue(CT_groupSize, 0, u * 3); pb->SetValue(CT_pathStep, 0, u); pb->SetValue(CT_edgeDist, 0, u * 2); pb->SetValue(CT_furLength, 0, u * .05f); pb->SetValue(CT_furThick, 0, u * .002f); } }
   ClassDesc2* cd() const override { return &cdScat; } RefTargetHandle Clone(RemapDir& r) override { auto* n = new SkyScatterObj(TRUE); n->placed = placed; return mk(n, r); } CreateMouseCallBack* GetCreateMouseCallBack() override; bool fixedSize() override { return true; } Color col() override { return Color(.55f, .85f, .35f); }
   void shape(TimeValue, Lines& l) override { // 작은 나무 다섯 그루가 선 땅
@@ -81,11 +85,14 @@ class SkyScatterObj : public SkyNode<HelperObject>, public MaxSDK::Graphics::IOb
   IOResult Load(ILoad* l) override {
     while (l->OpenChunk() == IO_OK) { if (l->CurChunkID() == 0x210) { ULONG w; int c = 0; l->Read(&c, 4, &w); if (c > 0 && c <= 20000000) { std::vector<float> b((size_t)c * 13); if (l->Read(b.data(), (ULONG)(b.size() * 4), &w) == IO_OK) { placed.resize(c); for (int i = 0; i < c; i++) { float* f = &b[(size_t)i * 13]; placed[i].src = (int)f[0]; for (int r = 0; r < 4; r++) placed[i].tm.SetRow(r, Point3(f[1 + r * 3], f[2 + r * 3], f[3 + r * 3])); } } } } l->CloseChunk(); } return IO_OK; }
   // ---- '전체' 미리보기
-  ScatView view; BaseInterface* GetInterface(Interface_ID id) override { if (id == IOBJECT_DISPLAY2_INTERFACE_ID) return static_cast<MaxSDK::Graphics::IObjectDisplay2*>(this); return SkyNode<HelperObject>::GetInterface(id); }
+  ScatView view;
+#if SKY_GPUVIEW
+  BaseInterface* GetInterface(Interface_ID id) override { if (id == IOBJECT_DISPLAY2_INTERFACE_ID) return static_cast<MaxSDK::Graphics::IObjectDisplay2*>(this); return SkyNode<HelperObject>::GetInterface(id); }
   unsigned long GetObjectDisplayRequirement() const override { return MaxSDK::Graphics::ObjectDisplayRequireLegacyDisplayMode; } // 아이콘과 상자는 예전 방식으로 그린다
   bool PrepareDisplay(const MaxSDK::Graphics::UpdateDisplayContext&) override { return true; }
   bool UpdatePerNodeItems(const MaxSDK::Graphics::UpdateDisplayContext& c, MaxSDK::Graphics::UpdateNodeContext& n, MaxSDK::Graphics::IRenderItemContainer& out) override {
     if (!pb || pb->GetInt(CT_display, 0) != 3 || busy) { if (view.d) view.clear(); return true; } TimeValue t = GetCOREInterface()->GetTime(); bool fresh = ok && at == t; auto& s = get(t); if (!view.ready || !fresh) { busy = true; view.build(s, t, (size_t)std::max(0, pb->GetInt(CT_showMax, 0))); busy = false; } return view.items(c, n, out); }
+#endif
   float F(int i, TimeValue t) { return pb->GetFloat(i, t); } int I(int i) { return pb->GetInt(i, 0); }
   const ScatSet& get(TimeValue t) { if (busy) return set; if (pb && ((I(CT_pattern) == 2 && !placed.empty()) || I(CT_pattern) == scp::RINGS || I(CT_pattern) == scp::SPIRAL)) { INode* n = host(); Matrix3 m; if (n) m = n->GetObjectTM(t); else m.IdentityMatrix(); if (!hostSet || !(m == hostTM)) { hostTM = m; hostSet = true; ok = false; view.ready = false; } } /* 고정 배치는 이 물체를 따라 움직이고, 동심원과 나선은 이 물체의 자리가 가운데다 */ if (!ok || at != t) { busy = true; build(t); busy = false; ok = true; at = t; } return set; }
   bool density(TimeValue t, std::vector<float>& px, int N) {
@@ -168,7 +175,11 @@ class SkyScatterObj : public SkyNode<HelperObject>, public MaxSDK::Graphics::IOb
   bool srcBox(TimeValue t, Matrix3& m, Box3& b) { if (showSrc < 0 || !pb || showSrc >= pb->Count(CT_sources)) return false; INode* q = pb->GetINode(CT_sources, t, showSrc); if (!q) return false; const ObjectState& os = q->EvalWorldState(t); if (!os.obj) return false; b.Init(); os.obj->GetDeformBBox(t, b, nullptr); if (b.IsEmpty()) return false; m = q->GetObjTMAfterWSM(t); return true; }
   void srcMark(TimeValue t, ViewExp* v) { Matrix3 m; Box3 b; if (!v || !v->IsAlive() || !srcBox(t, m, b)) return; GraphicsWindow* g = v->getGW(); DWORD r = g->getRndLimits(); g->setRndLimits(GW_WIREFRAME); g->setTransform(m); g->setColor(LINE_COLOR, Color(1.f, .8f, 0.f)); /* 선택된 스캐터의 흰 상자들과 섞이지 않게 노란색으로 그린다 */ static const int E[16] = {0, 1, 3, 2, 0, 4, 5, 7, 6, 4, 5, 1, 3, 7, 6, 2}; Point3 p[17]; for (int i = 0; i < 16; i++) p[i] = b[E[i]]; g->polyline(16, p, nullptr, nullptr, FALSE, nullptr); g->setRndLimits(r); }
   int Display(TimeValue t, INode* n, ViewExp* v, int f) override {
-    SkyNode::Display(t, n, v, f); srcMark(t, v); int d = I(CT_display); if (!d || d == 3 || !v || !v->IsAlive()) return 0; auto& s = get(t); size_t mx = std::max(0, I(CT_showMax)); if (s.items.empty() || !mx) return 0; GraphicsWindow* g = v->getGW(); DWORD r = g->getRndLimits(); g->setRndLimits(GW_WIREFRAME | GW_Z_BUFFER); g->setColor(LINE_COLOR, n->Selected() ? Color(GetUIColor(COLOR_SELECTION)) : col());
+    SkyNode::Display(t, n, v, f); srcMark(t, v); int d = I(CT_display);
+#if !SKY_GPUVIEW
+    if (d != 3 || busy) view.clear(); else if (v && v->IsAlive()) { bool fresh = ok && at == t; auto& s = get(t); if (!view.ready || !fresh) { busy = true; view.build(s, t, (size_t)std::max(0, I(CT_showMax))); busy = false; } view.draw(v->getGW()); return 0; }
+#endif
+    if (!d || d == 3 || !v || !v->IsAlive()) return 0; auto& s = get(t); size_t mx = std::max(0, I(CT_showMax)); if (s.items.empty() || !mx) return 0; GraphicsWindow* g = v->getGW(); DWORD r = g->getRndLimits(); g->setRndLimits(GW_WIREFRAME | GW_Z_BUFFER); g->setColor(LINE_COLOR, n->Selected() ? Color(GetUIColor(COLOR_SELECTION)) : col());
     double st = std::max(1., (double)s.items.size() / mx); static const int E[16] = {0, 1, 3, 2, 0, 4, 5, 7, 6, 4, 5, 1, 3, 7, 6, 2};
     for (double k = 0; k < s.items.size(); k += st) { auto& q = s.items[(size_t)k]; g->setTransform(q.tm); Box3& b = box[q.src]; if (d == 1) { Point3 p[17]; for (int i = 0; i < 16; i++) p[i] = b[E[i]]; g->polyline(16, p, nullptr, nullptr, FALSE, nullptr); } else { Point3 c = b.Center(), p[3]; for (int i = 0; i < 3; i++) { Point3 o(0, 0, 0); o[i] = b.Width()[i] * .5f; p[0] = c - o; p[1] = c + o; g->polyline(2, p, nullptr, nullptr, FALSE, nullptr); } } }
     g->setRndLimits(r); return 0; }

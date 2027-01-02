@@ -200,7 +200,7 @@ mtl = build('SM', {'PB': 0, 'T': 1, 'M': 41}, 217, [
   R('Sheen', F('sheen', 0), T('sheenMap')), R('Sheen Color', C('sheenColor', 1, 1, 1)), R('Sheen Rough.', F('sheenRoughness', .5)),
   R('Anisotropy', F('anisotropy', 0), T('anisoMap')), R('Aniso Angle', FS('anisoRotation', 0, -360, 360, 1), T('anisoRotMap'))], 'nullptr'),
  ('Bump', 'BUMP', '0', [
-  R('Bump Map', FS('bumpAmount', 1, -100, 100, .1), T('bumpMap')), TXT('Height in mm (black to white difference).'),
+  R('Bump Map', FS('bumpAmount', 1, -1000, 1000, .1), T('bumpMap')), TXT('Height in mm (black to white difference).'),
   AT(260), R('', B('bumpRelative', False, 'Height in % of the map size')), AT(None),
   R('Normal Map', FS('normalAmount', 1, 0, 10), T('normalMap')), R('', B('normalFlipG', False, 'DirectX style'), B('normalFlipR', False, 'Flip red'))], 'nullptr'),
  ('Displacement', 'DISP', '0', [R('', B('dispOn', True, 'Use displacement')), R('Height Map', FS('dispAmount', 5, -10000, 10000, .5), T('dispMap')), TXT('Height in mm (black to white difference).'),
@@ -259,6 +259,18 @@ noise = build('NZ', {'PB': 0, 'T': 1, 'M': 90}, 217, [
   TXT('Levels is used by Fractal and Turbulence. The pattern is the same as the 3ds Max Noise map.', 18)], 'nullptr'),
  ('Noise Position', 'COORD', '0', [R('Measured In', L('coord', 0, 'Object', 'World', 'UV coordinates')), R('Map Channel', I('mapChannel', 1, 1, 99)), R('Offset', *XYZ('offset', 0, -1e9, 1e9, .1)), R('Tiling', *XYZ('tile', 1, -10000, 10000, .1)), R('Angle °', *XYZ('angle', 0, -3600, 3600, 1))], 'nullptr'),
  ('Noise Output', 'OUT', CL, [OUTROW()], 'nullptr')])
+smoke = build('SF', {'PB': 0, 'T': 1, 'M': 90}, 217, [
+ ('BlackBoxSmoke', 'MAIN', '0', [R('Size', W('size', 40, .0001, 1e9, .5)), R('Detail Levels', I('iterations', 5, 1, 20)), R('Exponent', FS('exponent', 1.5, .001, 5, .1)), R('Phase', FS('phase', 0, -1e6, 1e6, .1)),
+  R('Color 1', C('color1', 0, 0, 0), B('map1On', True, ''), T('map1')), R('Color 2', C('color2', 1, 1, 1), B('map2On', True, ''), T('map2')),
+  TXT('Ripples, smoke and stains. In the Bump slot it makes water waves. The pattern is the same as the 3ds Max Smoke map.', 26)], 'nullptr'),
+ ('Smoke Position', 'COORD', '0', [R('Measured In', L('coord', 0, 'Object', 'World', 'UV coordinates')), R('Map Channel', I('mapChannel', 1, 1, 99)), R('Offset', *XYZ('offset', 0, -1e9, 1e9, .1)), R('Tiling', *XYZ('tile', 1, -10000, 10000, .1)), R('Angle °', *XYZ('angle', 0, -3600, 3600, 1))], 'nullptr'),
+ ('Smoke Output', 'OUT', CL, [OUTROW()], 'nullptr')])
+MIXMODE = ['Mix (normal)', 'Multiply', 'Addition', 'Screen', 'Overlay', 'Subtract', 'Difference', 'Darken', 'Lighten', 'Average', 'Color Burn', 'Linear Burn', 'Color Dodge', 'Soft Light', 'Hard Light', 'Exclusion']   # 엔진의 SgMixMode와 같은 차례
+LAYROW = lambda i: [R(f'Layer {i}', B(f'on{i}', i == 1, ''), C(f'color{i}', .8, .8, .8), T(f'map{i}')), R('Mask', T(f'mask{i}')), R('Amount %', F(f'amount{i}', 100, 0, 100, 1)), R('Blend Mode', L(f'mode{i}', 0, *MIXMODE))]
+mixmap = build('LX', {'PB': 0, 'T': 1, 'M': 90}, 217, [
+ ('BlackBoxMix', 'MAIN', '0', [TXT('Each layer covers the ones under it. A white mask shows the layer, a black mask hides it.', 18), R('Bottom', C('baseColor', .5, .5, .5), T('baseMap')), *LAYROW(1), *LAYROW(2), *LAYROW(3)], 'nullptr'),
+ ('More Mix Layers', 'MORE', CL, [q for i in range(4, 9) for q in LAYROW(i)], 'nullptr'),
+ ('Mix Output', 'OUT', CL, [R('', B('useAlpha', True, 'Use the transparency of images')), OUTROW()], 'nullptr')])
 NKEY = 16
 KEYROW = lambda i: R(f'Color {i}', B(f'on{i}', i <= 3, ''), C(f'color{i}', *([(i - 1) * .5] * 3 if i <= 3 else [.5] * 3)), FS(f'pos{i}', (i - 1) * 50 if i <= 3 else 50, 0, 100, 1))
 grad = build('GD', {'PB': 0, 'T': 1, 'M': 90}, 217, [
@@ -425,7 +437,7 @@ scat = build('CT', {'PB': 0, 'T': 1, 'M': 90}, 108, [
 import io, os
 here = os.path.dirname(os.path.abspath(__file__))
 with io.open(os.path.join(here, 'ui_gen.h'), 'w', encoding='utf-8-sig', newline='\n') as o:
-    o.write('// gen.py가 만든 파일. 직접 고치지 말 것\n#pragma once\n' + '\n'.join(f'#define {a} {b}' for a, b in ids) + '\n' + '\n'.join([mtl, ao, dirt, cc, uvr, tile, noise, grad, multi, bmp, light, sun, helper, clip, rend, proxy, cam, scat, decal, sw, mt]) + '\n')
+    o.write('// gen.py가 만든 파일. 직접 고치지 말 것\n#pragma once\n' + '\n'.join(f'#define {a} {b}' for a, b in ids) + '\n' + '\n'.join([mtl, ao, dirt, cc, uvr, tile, noise, grad, smoke, mixmap, multi, bmp, light, sun, helper, clip, rend, proxy, cam, scat, decal, sw, mt]) + '\n')
 with io.open(os.path.join(here, 'SkyGI.rc'), 'w', encoding='utf-8', newline='\r\n') as o:
     o.write('#pragma code_page(65001)\n#include <windows.h>\nLANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US\n')
     import re; ver = re.search(r'#define BBR_VERSION "(\d+\.\d+\.\d+)"', io.open(os.path.join(here, '..', 'core', 'version.h'), encoding='utf-8-sig').read()).group(1); vc = ver.replace('.', ',')   # 버전은 core/version.h 한 곳에서 정한다(tools/ver.py)

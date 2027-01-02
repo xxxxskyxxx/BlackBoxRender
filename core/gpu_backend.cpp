@@ -94,6 +94,8 @@ struct GpuBackend : Backend {
   }
   Buf bGc[2], bCt; size_t nGc[2] = {0, 0};
   void gcSet(int k, std::vector<KGc>* t) override { Cur c(D); if (t && !t->empty()) { bGc[k].up(D, t->data(), t->size() * sizeof(KGc)); nGc[k] = t->size(); } else { bGc[k].release(); nGc[k] = 0; } }
+  bool gcNew(int k, size_t n) override { Cur c(D); bGc[k].alloc(D, n * sizeof(KGc)); CU(cuMemsetD32(bGc[k].p, 0, n * sizeof(KGc) / 4)); nGc[k] = n; return true; }
+  size_t gcUsed(int k) override { Cur c(D); if (!nGc[k]) return 0; std::vector<KGc> t(std::max<size_t>(1, nGc[k] / 64)); CU(cuMemcpyDtoH(t.data(), bGc[k].p, t.size() * sizeof(KGc))); size_t u = 0; for (auto& e : t) u += e.key != 0; return u * (nGc[k] / t.size()); }   /* 칸의 자리는 해시라 고르게 흩어져 있다. 앞 64분의 1만 세도 충분하다 */
   void gcGet(int k, std::vector<KGc>& t) override { Cur c(D); if (nGc[k] && t.size() == nGc[k]) CU(cuMemcpyDtoH(t.data(), bGc[k].p, nGc[k] * sizeof(KGc))); }
   void bind() {
     HScene& s = *hs; KScene& S = L.S; S = s.k; if (nGc[0]) { S.gc = bGc[0].as<KGc>(); S.gcMask = (uint32_t)nGc[0] - 1; } else { S.gc = nullptr; S.gcMode = 0; }

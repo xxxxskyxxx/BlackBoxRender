@@ -124,7 +124,7 @@ static const wchar_t* kViewScript = LR"MS((
    r += 1 ) catch () )
  completeRedraw(); r ))MS";
 int dispView(Mtl* m) { // 켠 물체 수, 껐으면 -1, 쓰는 물체가 없으면 0
-  wchar_t s[8192]; swprintf_s(s, kViewScript, (unsigned long long)Animatable::GetHandleByAnim(m)); FPValue r; try { if (!ExecuteMAXScriptScript(s, MAXScript::ScriptSource::NonEmbedded, TRUE, &r)) return 0; } catch (...) { return 0; } return r.type == TYPE_INT ? r.i : 0; }
+  wchar_t s[8192]; swprintf_s(s, kViewScript, (unsigned long long)Animatable::GetHandleByAnim(m)); FPValue r; try { if (!ExecuteMAXScriptScript(s, MX_SRC TRUE, &r)) return 0; } catch (...) { return 0; } return r.type == TYPE_INT ? r.i : 0; }
 Object* viewFree(INode* n, TimeValue t, Object* ob) { // 화면용 수정자를 뺀 물체
-  Object* o = n->GetObjectRef(); if (!o || o->SuperClassID() != GEN_DERIVOB_CLASS_ID) return ob; IDerivedObject* d = (IDerivedObject*)o; int k = 0; while (k < d->NumModifiers() && !wcsncmp(d->GetModifier(k)->GetName(false).data(), kViewMod, wcslen(kViewMod))) k++;
+  Object* o = n->GetObjectRef(); if (!o || o->SuperClassID() != GEN_DERIVOB_CLASS_ID) return ob; IDerivedObject* d = (IDerivedObject*)o; int k = 0; while (k < d->NumModifiers() && !wcsncmp(d->GetModifier(k)->GetName(MX_EN1).data(), kViewMod, wcslen(kViewMod))) k++;
   if (!k) return ob; Object* q = d->GetObjRef(); ObjectState os = k < d->NumModifiers() || !q ? d->Eval(t, k) : q->Eval(t); /* 남는 수정자가 없을 때 Eval(t, k)는 맨 위 결과를 돌려준다 */ return os.obj ? os.obj : ob; }

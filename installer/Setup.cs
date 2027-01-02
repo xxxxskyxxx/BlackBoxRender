@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("BLACK BOX RENDER")]
 [assembly: AssemblyCompany("xxxsky")]
 [assembly: AssemblyCopyright("© 2026 xxxsky. All rights reserved.")]
-[assembly: AssemblyVersion("0.4.4.0")]
-[assembly: AssemblyFileVersion("0.4.4.0")]
+[assembly: AssemblyVersion("0.4.5.0")]
+[assembly: AssemblyFileVersion("0.4.5.0")]
 
 static class P {
   const string Un = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
@@ -56,12 +56,12 @@ static class P {
     Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new Wnd(un)); return 0;
   }
 
-  // 이 컴퓨터에 실제로 설치된 3ds Max(2023~2027). 레지스트리 번호는 25.0이 2023이다. 제거한 뒤 남은 기록은 실행 파일이 없으면 세지 않는다
+  // 이 컴퓨터에 실제로 설치된 3ds Max(2018~2027). 레지스트리 번호는 25.0이 2023이다. 제거한 뒤 남은 기록은 실행 파일이 없으면 세지 않는다
   static int[] found;
   public static int[] Found { get {
     if (found != null) return found; var v = new List<int>();
     using (var b = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
-      for (int y = 2023; y <= 2027; y++) {
+      for (int y = 2018; y <= 2027; y++) {
         var at = new List<string> { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Autodesk\3ds Max " + y), Environment.GetEnvironmentVariable("ADSK_3DSMAX_x64_" + y) };
         using (var k = b.OpenSubKey(@"SOFTWARE\Autodesk\3dsMax\" + (y - 1998) + ".0")) if (k != null) at.Add(k.GetValue("Installdir") as string);
         foreach (var d in at) { try { if (!string.IsNullOrEmpty(d) && File.Exists(Path.Combine(d.Trim().Trim('"'), "3dsmax.exe"))) { v.Add(y); break; } } catch (ArgumentException) { } }
@@ -73,7 +73,7 @@ static class P {
   // 설치된 파일을 쓰고 있으면 바꿀 수 없다
   public static string Busy() {
     var all = new List<string> { Path.Combine(Dir, Exe), Path.Combine(Old, @"Contents\SkyGI.dlr"), Path.Combine(Old, @"Contents\engine\SkyGI.exe") };
-    for (int y = 2023; y <= 2027; y++) { all.Add(Path.Combine(Dir, @"Contents\" + y + @"\BlackBoxRender.dlr")); all.Add(Path.Combine(Old, @"Contents\" + y + @"\SkyGI.dlr")); }
+    for (int y = 2018; y <= 2027; y++) { all.Add(Path.Combine(Dir, @"Contents\" + y + @"\BlackBoxRender.dlr")); all.Add(Path.Combine(Old, @"Contents\" + y + @"\SkyGI.dlr")); }
     foreach (var p in all) {
       if (!File.Exists(p)) continue;
       try { using (File.Open(p, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { } }
@@ -111,7 +111,7 @@ static class P {
 
   public static void Install(Action<int, string> tell) {
     if (!CodeOk(Code)) throw new Exception(P.L("The serial code is not valid.", "시리얼 코드가 맞지 않습니다."));
-    if (!HasMax) throw new Exception(P.L("3ds Max was not found. BLACK BOX RENDER requires 3ds Max 2023, 2024, 2025, 2026 or 2027.", "3ds Max를 찾지 못했습니다. BLACK BOX RENDER에는 3ds Max 2023~2027이 필요합니다."));
+    if (!HasMax) throw new Exception(P.L("3ds Max was not found. BLACK BOX RENDER requires 3ds Max 2018 - 2027.", "3ds Max를 찾지 못했습니다. BLACK BOX RENDER에는 3ds Max 2018~2027이 필요합니다."));
     WipeOld(); Wipe(Dir); Directory.CreateDirectory(Dir); string root = Path.GetFullPath(Dir) + "\\"; long size = 0;
     using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip")) using (var z = new ZipArchive(st, ZipArchiveMode.Read)) {
       var names = new List<string>(); foreach (var e in z.Entries) if (e.Name != "") names.Add(e.FullName.Replace('/', '\\'));
@@ -125,7 +125,7 @@ static class P {
     }
     string un = Path.Combine(Dir, "Uninstall.exe"); File.Copy(Application.ExecutablePath, un, true);
     using (var k = Registry.CurrentUser.CreateSubKey(Key)) {
-      k.SetValue("DisplayName", "BLACK BOX RENDER (renderer for 3ds Max)"); k.SetValue("DisplayVersion", "0.4.4"); k.SetValue("Publisher", "xxxsky"); k.SetValue("URLInfoAbout", "https://github.com/xxxxskyxxx/BlackBoxRender"); k.SetValue("InstallLocation", Dir);
+      k.SetValue("DisplayName", "BLACK BOX RENDER (renderer for 3ds Max)"); k.SetValue("DisplayVersion", "0.4.5"); k.SetValue("Publisher", "xxxsky"); k.SetValue("URLInfoAbout", "https://github.com/xxxxskyxxx/BlackBoxRender"); k.SetValue("InstallLocation", Dir);
       k.SetValue("DisplayIcon", Path.Combine(Dir, Exe)); k.SetValue("UninstallString", "\"" + un + "\" /uninstall"); k.SetValue("QuietUninstallString", "\"" + un + "\" /uninstall /S");
       k.SetValue("EstimatedSize", (int)(size / 1024), RegistryValueKind.DWord); k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
     }
@@ -186,7 +186,7 @@ class Wnd : Form {
       info.Text = un ? P.L("BLACK BOX RENDER has been removed.", "BLACK BOX RENDER를 제거했습니다.") : P.L("Installed for " + P.Names + ".\n\nOpen 3ds Max and choose BLACK BOX RENDER under Render Setup (F10) > Renderer. The user guide is in the Settings tab of the BLACK BOX RENDER render window, in English and Korean.", P.Names + "에 설치했습니다.\n\n3ds Max의 Render Setup(F10) > Renderer에서 BLACK BOX RENDER를 고르세요.\n사용 설명서는 BLACK BOX RENDER 렌더 창의 설정 탭에 있습니다."); Fit(); return; }
     if (failed) st.Text = P.L("Could not finish", "끝내지 못했습니다");
     info.Text = un ? P.L("Removes BLACK BOX RENDER from every version of 3ds Max on this computer.\n\nScene files, rendered images and saved presets are kept.\nPlease close 3ds Max first.", "이 컴퓨터의 모든 3ds Max에서 BLACK BOX RENDER를 제거합니다.\n\n장면 파일, 렌더한 이미지, 저장한 프리셋은 남습니다.\n먼저 3ds Max를 닫아 주세요.")
-      : (P.HasMax ? P.L("Found on this computer:  ", "이 컴퓨터에 있는 버전:  ") + P.Names + (P.Found.Length > 1 ? P.L("\nBLACK BOX RENDER will be installed for all of them at once.", "\n모든 버전에 한꺼번에 설치합니다.") : P.L("\nBLACK BOX RENDER will be installed for it.", "\n이 버전에 설치합니다.")) : P.L("3ds Max 2023 - 2027 was not found on this computer.", "이 컴퓨터에서 3ds Max 2023~2027을 찾지 못했습니다.")) + P.L("\n\nIncludes the renderer, material, smart maps, lights, cameras, scatter, proxies and render window.\nPlease close 3ds Max first. Administrator rights are not needed.", "\n\n렌더러, 재질, 스마트 맵, 조명, 카메라, 스캐터, 프록시, 렌더 창이 들어 있습니다.\n먼저 3ds Max를 닫아 주세요. 관리자 권한은 필요 없습니다."); Fit();
+      : (P.HasMax ? P.L("Found on this computer:  ", "이 컴퓨터에 있는 버전:  ") + P.Names + (P.Found.Length > 1 ? P.L("\nBLACK BOX RENDER will be installed for all of them at once.", "\n모든 버전에 한꺼번에 설치합니다.") : P.L("\nBLACK BOX RENDER will be installed for it.", "\n이 버전에 설치합니다.")) : P.L("3ds Max 2018 - 2027 was not found on this computer.", "이 컴퓨터에서 3ds Max 2018~2027을 찾지 못했습니다.")) + P.L("\n\nIncludes the renderer, material, smart maps, lights, cameras, scatter, proxies and render window.\nPlease close 3ds Max first. Administrator rights are not needed.", "\n\n렌더러, 재질, 스마트 맵, 조명, 카메라, 스캐터, 프록시, 렌더 창이 들어 있습니다.\n먼저 3ds Max를 닫아 주세요. 관리자 권한은 필요 없습니다."); Fit();
   }
   // 글이 상자보다 길면 글자를 조금 줄인다. 배율마다 줄이 바뀌는 자리가 달라서 한 줄이 더 생기기도 한다
   void Fit() { for (float pt = 10f; ; pt -= 0.5f) { var f = F(pt); if (pt <= 8f || TextRenderer.MeasureText(info.Text, f, new Size(info.Width - S(8), 0), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height <= info.Height) { info.Font = f; return; } f.Dispose(); } }
@@ -194,7 +194,7 @@ class Wnd : Form {
   protected override void OnPaint(PaintEventArgs e) {
     base.OnPaint(e); var g = e.Graphics; int w = ClientSize.Width, h = w * 514 / 1200; float k = w / 600f;
     if (art != null) { g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality; g.DrawImage(art, new Rectangle(0, 0, w, h)); }
-    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; using (var f = new Font("Segoe UI Semibold", 30f * k, GraphicsUnit.Pixel)) using (var v = new Font("Segoe UI", 13f * k, GraphicsUnit.Pixel)) { g.DrawString("BLACK BOX RENDER", f, Brushes.White, 24 * k, 22 * k); var av = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; g.DrawString("Version " + av.Major + "." + av.Minor + (av.Build > 0 ? "." + av.Build : "") + " for 3ds Max 2023 - 2027", v, Brushes.White, 27 * k, 64 * k); }
+    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; using (var f = new Font("Segoe UI Semibold", 30f * k, GraphicsUnit.Pixel)) using (var v = new Font("Segoe UI", 13f * k, GraphicsUnit.Pixel)) { g.DrawString("BLACK BOX RENDER", f, Brushes.White, 24 * k, 22 * k); var av = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version; g.DrawString("Version " + av.Major + "." + av.Minor + (av.Build > 0 ? "." + av.Build : "") + " for 3ds Max 2018 - 2027", v, Brushes.White, 27 * k, 64 * k); }
   }
   void Btn(Button b, string t, int x, Color bg, Color fg) { b.Text = t; b.SetBounds(S(x), S(437 + dy), S(98), S(36)); b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderSize = 0; b.BackColor = bg; b.ForeColor = fg; }
   void Tell(int p, string s) { BeginInvoke((Action)(() => { bar.Value = p; st.Text = s; })); }

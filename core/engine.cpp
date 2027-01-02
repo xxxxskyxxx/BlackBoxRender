@@ -242,7 +242,9 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
   int gm = s.set.giMode; if (gm == 2 && (gi.id != s.set.giId || gi.tab.empty() || gi.cell <= 0)) { sgLog("The GI for this animation has not been calculated. This frame is rendered without it"); gm = 0; }
   if (gm == 3 && (s.set.interactive || s.set.mtlPreview)) gm = 0;   /* 실시간과 재질 미리보기에서는 쓰지 않는다 */
   const bool still = gm == 3; if (still) { gm = 1; gi = GiStore(); }   /* 정지 그림(giMode 3): 이 렌더 안에서 먼저 모으고 바로 쓴다. 저장소는 렌더마다 새로 만든다 */
-  if (gm == 1 && (gi.id != s.set.giId || gi.tab.empty())) { gi = GiStore(); gi.id = s.set.giId; gi.tab.assign(size_t(1) << ((s.k.useGain || lgCount(s.set)) ? 24 : 23), KGc{0, 0, 0, 0});   /* 128MB, 조명 그룹을 따로 모으면 256MB. 칸의 자리는 번호의 다른 절반으로 정해서 나중에 늘릴 수 없다 */ }
+  const bool onDev = still && b->isGpu(); const size_t gcN = size_t(1) << ((s.k.useGain || lgCount(s.set)) ? 24 : 23);
+  const bool tlog = getenv("SKYGI_TLOG") != nullptr; auto tp = [&](const char* m) { if (tlog) sgLog("TLOG %.3f %s", secs(t0), m); }; tp("start");   /* 점검용: 준비가 어디서 오래 걸리는지 적는다 */
+  if (gm == 1 && (gi.id != s.set.giId || gi.tab.empty())) { gi = GiStore(); gi.id = s.set.giId; if (!onDev) gi.tab.assign(gcN, KGc{0, 0, 0, 0});   /* 128MB, 조명 그룹을 따로 모으면 256MB. 칸의 자리는 번호의 다른 절반으로 정해서 나중에 늘릴 수 없다 */ }
   s.k.gcMode = 0; if (gm) s.k.feat = sgFeatTier(s.k.feat | FT_GC); b->gcSet(0, nullptr); s.k.cpMode = 0; if (s.k.caustics == 2) s.k.caustics = 0; b->gcSet(1, nullptr);
   if (!b->load(s, err)) {
     bool ok = false;
@@ -258,6 +260,7 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
     }
     if (!ok) return false;
   }
+  tp("scene uploaded");
   // 보이는 면까지 거리의 가운데 값(장면 단위). 칸 크기를 정할 때 쓴다. 한 번 그려 보고 필름은 다시 비운다
   float um = std::max(s.set.unitMeters, 1e-9f), md = -1;
   auto medDepth = [&]() -> float { if (md >= 0) return md; b->pass(nullptr, 1); std::vector<float4> ex; std::vector<float> dv; if (b->fetch(LY_EXTRA, ex)) for (size_t i = 0; i < ex.size(); i += 7) if (ex[i].z > 0) dv.push_back(ex[i].y / ex[i].z); b->resetFilm(); md = 0; if (!dv.empty()) { std::nth_element(dv.begin(), dv.begin() + dv.size() / 2, dv.end()); md = dv[dv.size() / 2]; } return md; };
@@ -280,8 +283,8 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
     if (gi.cell <= 0) {   // 칸 크기: 카메라에서 보이는 면까지 거리의 가운데 값에 맞춘다(방 안에서는 몇 cm, 넓은 바깥에서는 수십 cm)
       float c = s.set.giCell; if (c <= 0) { c = medDepth() * .012f; if (!(c > 0)) c = .05f / um; c = std::max(.02f / um, std::min(1.f / um, c)); }
       gi.cell = c; sgLog("GI cell size %.1f cm", c * um * 100); }
-    s.k.gcMode = gm; s.k.gcMask = (uint32_t)gi.tab.size() - 1; s.k.gcInv = 1 / gi.cell; s.k.gcMinD = gi.cell * 1.5f; s.k.gcMinN = 12; s.k.gcG = nG;
-    int f0 = s.k.frame; if (gm == 1) s.k.frame = f0 + 7919 * (gi.frames + 1); b->gcSet(0, &gi.tab); b->updateCamera(s); s.k.frame = f0;
+    s.k.gcMode = gm; s.k.gcMask = (uint32_t)(onDev ? gcN : gi.tab.size()) - 1; tp("cell size"); s.k.gcInv = 1 / gi.cell; s.k.gcMinD = gi.cell * 1.5f; s.k.gcMinN = 12; s.k.gcG = nG;
+    int f0 = s.k.frame; if (gm == 1) s.k.frame = f0 + 7919 * (gi.frames + 1); if (onDev) b->gcNew(0, gcN); else b->gcSet(0, &gi.tab); b->updateCamera(s); s.k.frame = f0; tp("table ready");
     if (gm == 1) {
       int n = s.set.giSpp > 0 ? s.set.giSpp : 16, done = 0;
       /* 조명 표본 나누기: 발광 물체·조명과 하늘·해가 함께 있으면 조명 고르는 난수를 둘 사이에 6:4로 나눠 쓴다. 창으로 드는 하늘빛이 거의 전부인 방에서는 60%를 버리고, 조명만 밝은 방에서는 40%를 버린다. 모으는 그림은 어차피 버리니 여기서 세 가지 몫을 4표본씩 그려 보고 노이즈가 가장 적은 것을 쓴다 */
@@ -290,17 +293,17 @@ bool Engine::render(HScene& s, const RenderCallbacks& cb, RenderResult& r, std::
         /* 노이즈는 2표본 그림 둘을 8x8 칸의 평균으로 견줘서 잰다. 화소마다 재는 tileError는 4표본에서는 어느 쪽이든 95%쯤으로 차 버려 차이가 보이지 않는다 */
         const int ss = std::max(1, s.set.superSample), pw = s.k.W / ss, ph = s.k.H / ss; std::vector<float4> pv; std::vector<float> h1;
         for (int k = 0; on && k < 3; k++) { share(tryA[k], k + 1); b->resetFilm(); auto tk = Clock::now();
-          for (int half = 0; half < 2; half++) { for (int i = 0; i < 2; i += b->isGpu() ? 2 : 1) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } b->pass(nullptr, b->isGpu() ? 2 : 1); }
+          for (int half = 0; half < 2; half++) { for (int i = 0; i < 2; i += b->isGpu() ? 2 : 1) { if (stop()) { if (!onDev) b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } b->pass(nullptr, b->isGpu() ? 2 : 1); }
             b->preview(pv, nullptr, nullptr); if (pv.size() != (size_t)pw * ph) break; if (!half) { h1.resize(pv.size()); for (size_t i = 0; i < pv.size(); i++) h1[i] = lum(V(pv[i].x, pv[i].y, pv[i].z)); continue; }
             double all = 0; for (auto& q : pv) { float l = lum(V(q.x, q.y, q.z)); if (std::isfinite(l)) all += l; } const double eps = .02 * all / std::max<size_t>(1, pv.size()) + 1e-12; double e = 0; int nb = 0;
             for (int by = 0; by + 8 <= ph; by += 8) for (int bx = 0; bx + 8 <= pw; bx += 8) { double a = 0, t = 0; for (int y = by; y < by + 8; y++) for (int x = bx; x < bx + 8; x++) { size_t p = (size_t)y * pw + x; a += h1[p]; t += lum(V(pv[p].x, pv[p].y, pv[p].z)); } a /= 64; t /= 64; if (!std::isfinite(a) || !std::isfinite(t)) continue; double d = 2 * (a - t), r = d * d / ((t + eps) * (t + eps)); e += std::min(4., r); nb++; }
             tryE[k] = nb ? sqrt(e / nb) : 0; tryT[k] = secs(tk); }
           done += 4; st((float)done / n, done, 0, "Calculating GI"); }
-        if (on && tryE[0] > 0 && tryE[1] > 0 && tryE[2] > 0) { auto cost = [&](int k) { return tryE[k] * tryE[k] * std::max(tryT[k], 1e-4); };   /* 같은 노이즈에 닿는 시간에 비례한다. 하늘 쪽 표본은 유리를 지나느라 더 느려서 노이즈만 견주면 손해인 쪽을 고를 수 있다 */ if (cost(0) < cost(1) * .92) pick = 0; if (cost(2) < cost(pick) * (pick == 1 ? .92 : 1.)) pick = 2; share(tryA[pick], 4); sgLog("Light samples: %.0f%% to lights and glowing objects (noise and time for 4 samples: %.1f%% %.2f s at 15%%, %.1f%% %.2f s at %.0f%%, %.1f%% %.2f s at 85%%)", tryA[pick] * 100, tryE[0] * 100, tryT[0], tryE[1] * 100, tryT[1], pl0 * 100, tryE[2] * 100, tryT[2]); } else if (on) share(pl0, 4); }
-      while (done < n) { if (stop()) { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } int c = std::min(n - done, b->isGpu() ? 4 : 1); b->pass(nullptr, c); done += c; st((float)done / n, done, 0, "Calculating GI"); }
-      b->gcGet(0, gi.tab); b->gcSet(0, nullptr); b->gcSet(1, nullptr); gi.frames++; size_t used = 0; for (auto& e : gi.tab) used += e.key != 0;
-      if (used > gi.tab.size() * 7 / 10) sgLog("The GI storage is almost full. Parts of the scene are calculated without it");
-      if (still) { sgLog("GI cache: %.0f thousand cells, %.1f s", used / 1000., secs(t0)); gi.id = -1; gm = 2; b->resetFilm(); s.k.gcMode = 2; b->gcSet(0, &gi.tab); if (s.wantCp) b->gcSet(1, &cs.cp); b->updateCamera(s); }   /* 모은 것을 바로 쓴다 */
+        if (on && tryE[0] > 0 && tryE[1] > 0 && tryE[2] > 0) { auto cost = [&](int k) { return tryE[k] * tryE[k] * std::max(tryT[k], 1e-4); };   /* 같은 노이즈에 닿는 시간에 비례한다. 하늘 쪽 표본은 유리를 지나느라 더 느려서 노이즈만 견주면 손해인 쪽을 고를 수 있다 */ if (cost(0) < cost(1) * .92) pick = 0; if (cost(2) < cost(pick) * (pick == 1 ? .92 : 1.)) pick = 2; share(tryA[pick], 4); sgLog("Light samples: %.0f%% to lights and glowing objects (noise and time for 4 samples: %.1f%% %.2f s at 15%%, %.1f%% %.2f s at %.0f%%, %.1f%% %.2f s at 85%%)", tryA[pick] * 100, tryE[0] * 100, tryT[0], tryE[1] * 100, tryT[1], pl0 * 100, tryE[2] * 100, tryT[2]); } else if (on) share(pl0, 4); } tp("light shares");
+      while (done < n) { if (stop()) { if (!onDev) b->gcGet(0, gi.tab); b->gcSet(0, nullptr); err = "Canceled"; return false; } int c = std::min(n - done, b->isGpu() ? 4 : 1); b->pass(nullptr, c); done += c; st((float)done / n, done, 0, "Calculating GI"); }
+      tp("gathered"); size_t used = 0; if (onDev) used = b->gcUsed(0); else { b->gcGet(0, gi.tab); b->gcSet(0, nullptr); for (auto& e : gi.tab) used += e.key != 0; } b->gcSet(1, nullptr); gi.frames++; tp("table counted");
+      if (used > gcN * 7 / 10) sgLog("The GI storage is almost full. Parts of the scene are calculated without it");
+      if (still) { sgLog("GI cache: %.0f thousand cells, %.1f s", used / 1000., secs(t0)); gi.id = -1; gm = 2; b->resetFilm(); s.k.gcMode = 2; if (!onDev) b->gcSet(0, &gi.tab); if (s.wantCp) b->gcSet(1, &cs.cp); b->updateCamera(s); tp("table in use"); }   /* 모은 것을 바로 쓴다 */
       else {
       sgLog("GI: view %d added, %.0f thousand cells, %.1f s", gi.frames, used / 1000., secs(t0)); r.w = r.h = 0; r.spp = n; r.seconds = secs(t0); st(1, n, 0, "Done"); return true; } }
   }

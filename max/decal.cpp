@@ -56,7 +56,7 @@ INT_PTR DecalProc::Dlg(TimeValue t, IParamMap2* m, HWND h, UINT msg, WPARAM w, L
 // ---------------------------------------------------------------- V-Ray·Corona 데칼 읽기
 static const Class_ID kVRayDecal(0x598f50c6, 0x2fad0247);
 DecalKind decalKind(Object* o, TimeValue t) {
-  if (!o || o->SuperClassID() != GEOMOBJECT_CLASS_ID) return DK_NONE; Class_ID c = o->ClassID(); if (c == kVRayDecal) return DK_VRAY; if (c == SKYDECAL_CID) return DK_NONE; MSTR s; o->GetClassName(s, false); std::wstring cls = s.data() ? s.data() : L"";
+  if (!o || o->SuperClassID() != GEOMOBJECT_CLASS_ID) return DK_NONE; Class_ID c = o->ClassID(); if (c == kVRayDecal) return DK_VRAY; if (c == SKYDECAL_CID) return DK_NONE; MSTR s; o->GetClassName(s MX_EN); std::wstring cls = s.data() ? s.data() : L"";
   if (c.PartA() != 0xffffffff && cls != L"CoronaDecal" && cls != L"CDecal" && cls.rfind(L"Missing", 0) != 0) return DK_NONE; Props p(o, t); return p.cls == L"CDecal" || coronaObj(p, GEOMOBJECT_CLASS_ID) == CO_DECAL ? DK_CORONA : DK_NONE; }
 // V-Ray 데칼의 제외·포함 목록은 값 블록이 아니라 물체 안에 들어 있어서 스크립트로 읽는다
 static void decalList(INode* n, const wchar_t* expr, std::vector<INode*>& out) {

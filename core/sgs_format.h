@@ -16,10 +16,11 @@ enum SgChunkType : uint32_t {
 };
 
 // ---------- 텍스처 ----------
-enum SgTexType : int32_t { SGT_IMAGE = 0, SGT_FALLOFF = 1, SGT_MIX = 2, SGT_NOISE = 3, SGT_CONST = 4, SGT_AO = 5, SGT_CC = 6, SGT_MULTI = 7, SGT_UVRAND = 8 };
+enum SgTexType : int32_t { SGT_IMAGE = 0, SGT_FALLOFF = 1, SGT_MIX = 2, SGT_NOISE = 3, SGT_CONST = 4, SGT_AO = 5, SGT_CC = 6, SGT_MULTI = 7, SGT_UVRAND = 8, SGT_LAYERS = 9 };
 // AO:     texA/colA 가려진 곳, texB/colB 나머지, texM 반경 배율, scale 반경, power 감쇠, amount 세기, ior 퍼짐, image 광선 수, mode 0 구석 1 모서리 2 둘 다, m0..2 쏠림 방향, m3 얼룩 양, m4 얼룩 크기
 // CC:     texA/colA 입력, mul 물들임, colB 색상(바퀴)·채도·대비, scale 밝기, power 감마, amount 섞는 양
 // MULTI:  texA 첫 항목 노드, image 항목 수, mode 기준, m 칸 나누기, ior 줄마다 밀기, colB 색상·채도·밝기 폭, power 감마 폭, scale 씨앗
+// LAYERS: texA 첫 층 노드, image 층 수(0번이 맨 아래), mul·add 마지막 곱하기·더하기, texB 범프 간격을 정하는 잎(엔진이 채운다). 층 노드(CONST): texA/colA 맵·색, texM 마스크, amount 세기, mode 섞는 방식
 // UVRAND: 그림·노이즈 노드의 texM이 가리킨다. mode 기준, colA U폭·V폭·회전(바퀴), colB 최소 크기·최대 크기·이음매, m0 U뒤집기 m1 V뒤집기 m2 90도 단위, scale 씨앗
 enum SgRandBy : int32_t { SGR_OBJECT = 0, SGR_ELEMENT = 1, SGR_MTLID = 2, SGR_TILE = 3, SGR_POLY = 4, SGR_STOCH = 5 /* 자동 타일: 세모 격자의 조각을 섞는다 */ }; // SGR_POLY: 3ds Max의 폴리곤(숨은 모서리로 이어진 삼각형들)
 enum SgTexFlags : int32_t {
@@ -27,14 +28,14 @@ enum SgTexFlags : int32_t {
   SGTF_INVERT = 32, SGTF_UV1 = 64, SGTF_SWAP = 128,
   SGTF_NORMAL = 256, SGTF_NFLIP = 512, SGTF_DATA = 1024, SGTF_SEQ = 2048, SGTF_SAMEOBJ = 4096  // 법선 맵, 초록 뒤집힘, 색이 아닌 값, 차례대로, 같은 물체만
 };
-enum SgMixMode : int32_t { SGM_MIX = 0, SGM_MULTIPLY = 1, SGM_ADD = 2, SGM_SCREEN = 3, SGM_OVERLAY = 4, SGM_SUBTRACT, SGM_DIFFERENCE, SGM_DARKEN, SGM_LIGHTEN, SGM_AVERAGE };
+enum SgMixMode : int32_t { SGM_MIX = 0, SGM_MULTIPLY = 1, SGM_ADD = 2, SGM_SCREEN = 3, SGM_OVERLAY = 4, SGM_SUBTRACT, SGM_DIFFERENCE, SGM_DARKEN, SGM_LIGHTEN, SGM_AVERAGE, SGM_COLORBURN, SGM_LINEARBURN, SGM_COLORDODGE, SGM_SOFTLIGHT, SGM_HARDLIGHT, SGM_EXCLUSION };
 struct SgTexNode {
   int32_t type, image, flags, channel;   // channel: -1 RGB, 0..3 = R,G,B,A, 4 = 휘도
   float   m[6];                          // uv' = (m0*u+m1*v+m2, m3*u+m4*v+m5)
   float   mul[3], add[3];
   int32_t texA, texB, texM, mode;        // FALLOFF: mode 0 = 정면/측면, 1 = 프레넬
   float   colA[3], colB[3];
-  float   amount, ior, scale, power;      // scale = 노이즈/트라이플래너 크기(장면 단위). NOISE: mode 0 예전 무늬, 1~3 3ds Max와 같은 무늬(값은 m, 좌표 행렬은 texA의 CONST 노드)
+  float   amount, ior, scale, power;      // scale = 노이즈/트라이플래너 크기(장면 단위). NOISE: mode 0 예전 무늬, 1~3 3ds Max의 Noise, 4 Smoke와 같은 무늬(값은 m, 좌표 행렬은 texA의 CONST 노드)
 };
 struct SgParam { float v[3]; int32_t tex; float amt; };
 

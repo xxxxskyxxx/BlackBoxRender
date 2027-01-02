@@ -123,6 +123,7 @@ static void iesInfo(const HScene& s, int img, float& avg, float& cut) {
 }
 static float texAvg(const HScene& s, int t, int dep = 0) { // 조명 세기 추정용 평균 밝기
   if (t < 0 || t >= (int)s.texs.size() || dep > 8) return 1; const SgTexNode& n = s.texs[t];
+  if (n.type == SGT_LAYERS && n.image > 0) { float a = 0; for (int i = 0; i < n.image; i++) { auto& q = s.texs[n.texA + i]; float b = q.texA >= 0 ? texAvg(s, q.texA, dep + 1) : lum(V(q.colA)), k = q.amount * (q.texM >= 0 ? std::min(1.f, texAvg(s, q.texM, dep + 1)) : 1.f); a = mixMode(V(a), V(b), q.mode, std::min(1.f, std::max(0.f, k))).x; } return std::max(.02f, a * lum(V(n.mul)) + lum(V(n.add))); }
   if (n.type == SGT_MULTI && n.image > 0) { float a = 0; int k = std::min(n.image, 64); for (int i = 0; i < k; i++) { auto& q = s.texs[n.texA + i]; a += q.texA >= 0 ? texAvg(s, q.texA, dep + 1) : lum(V(q.colA)); } return std::max(.02f, a / k); }
   if (n.type == SGT_CC) return std::max(.02f, (n.texA >= 0 ? texAvg(s, n.texA, dep + 1) : lum(V(n.colA))) * n.scale * lum(V(n.mul))); if (n.type != SGT_IMAGE) return std::max(.05f, lum(mix(V(n.colA), V(n.colB), .5f))); if (n.image < 0) return 1; const HImage& I = *s.images[n.image]; KImage k{0, I.px.data(), (int)I.h.w, (int)I.h.h, (int)I.h.fmt, 0};
   double a = 0; for (int i = 0; i < 1024; i++) { auto p = texelAt(k, (int)((i * .6180339887) * k.w) % k.w, (i * k.h) / 1024); a += lum(V(p.x, p.y, p.z)); } return (float)std::max(a / 1024, 1e-4);
@@ -132,8 +133,9 @@ void HScene::finalize() {
   if (mats.empty()) { SgMaterial m; sgDefault(m); mats.push_back(m); }
   auto okTex = [&](int& t) { if (t >= (int)texs.size()) t = -1; };
   for (auto& t : texs) { okTex(t.texA); okTex(t.texB); okTex(t.texM); if (t.type == SGT_IMAGE && t.image >= (int)images.size()) t.image = -1; }
-  for (auto& t : texs) if (t.type == SGT_MULTI && (t.texA < 0 || t.image < 0 || t.texA + t.image > (int)texs.size())) { t.image = 0; t.texA = -1; }
-  for (auto& t : texs) if (t.type == SGT_NOISE && t.mode > 0 && (t.texA < 0 || t.mode > 3)) t.mode = 0;   /* 좌표 행렬을 잃은 노이즈는 예전 방식으로 */
+  for (auto& t : texs) if ((t.type == SGT_MULTI || t.type == SGT_LAYERS) && (t.texA < 0 || t.image < 0 || t.texA + t.image > (int)texs.size())) { t.image = 0; t.texA = -1; }
+  for (auto& t : texs) if (t.type == SGT_LAYERS) { /* 범프의 간격은 아래층부터 처음 나오는 그림이나 노이즈에 맞춘다 */ std::function<int(int, int)> leaf = [&](int i, int d) -> int { if (i < 0 || d > 8) return -1; const SgTexNode& n = texs[i]; if (n.type == SGT_IMAGE || n.type == SGT_NOISE) return i; if (n.type == SGT_MULTI || n.type == SGT_LAYERS) { for (int k = 0; k < n.image; k++) { int r = leaf(texs[n.texA + k].texA, d + 1); if (r >= 0) return r; } for (int k = 0; k < n.image; k++) { int r = leaf(texs[n.texA + k].texM, d + 1); if (r >= 0) return r; } return -1; } int r = leaf(n.texA, d + 1); if (r < 0) r = leaf(n.texB, d + 1); if (r < 0 && n.type == SGT_MIX) r = leaf(n.texM, d + 1); return r; }; t.texB = -1; t.texB = leaf((int)(&t - texs.data()), 0); }
+  for (auto& t : texs) if (t.type == SGT_NOISE && t.mode > 0 && (t.texA < 0 || t.mode > 4)) t.mode = 0;   /* 좌표 행렬을 잃은 노이즈는 예전 방식으로 */
   for (auto& t : texs) if ((t.type == SGT_IMAGE || t.type == SGT_NOISE) && t.texM >= 0 && texs[t.texM].type != SGT_UVRAND) t.texM = -1;
   bool byElem = false; byPoly = false; for (auto& t : texs) { byElem |= (t.type == SGT_MULTI || t.type == SGT_UVRAND) && t.mode == SGR_ELEMENT; byPoly |= (t.type == SGT_MULTI || t.type == SGT_UVRAND) && t.mode == SGR_POLY; }
   if (byElem) { std::vector<HMesh*> v; std::set<HMesh*> seen; for (auto& m : meshes) if (m->elem.empty() && m->h.nTris && seen.insert(m.get()).second) v.push_back(m.get());
@@ -146,7 +148,7 @@ void HScene::finalize() {
     for (SgParam* p : {&m.base, &m.metal, &m.rough, &m.spec, &m.trans, &m.transColor, &m.transl, &m.translColor, &m.coat, &m.coatRough, &m.sheen, &m.aniso, &m.anisoRot, &m.emission, &m.opacity, &m.sss}) okTex(p->tex); okTex(m.bumpTex); okTex(m.normalTex); for (auto& q : m.blendMask) okTex(q.tex);
     { // 이 재질이 쓰는 AO 맵을 모은다(최대 4개)
       int n = 0; for (int& q : m.aoTex) q = -1; std::set<int> seen; std::function<void(int)> walk = [&](int i) { if (i < 0 || i >= (int)texs.size() || !seen.insert(i).second) return; const SgTexNode& t = texs[i]; if (t.type == SGT_IMAGE || t.type == SGT_NOISE || t.type == SGT_UVRAND) return; if (t.type == SGT_AO && n < 4) m.aoTex[n++] = i;
-        if (t.type == SGT_MULTI) for (int k = 0; k < t.image; k++) walk(texs[t.texA + k].texA); else walk(t.texA); walk(t.texB); if (t.type == SGT_MIX) walk(t.texM); };
+        if (t.type == SGT_MULTI || t.type == SGT_LAYERS) for (int k = 0; k < t.image; k++) { walk(texs[t.texA + k].texA); if (t.type == SGT_LAYERS) walk(texs[t.texA + k].texM); } else walk(t.texA); walk(t.texB); if (t.type == SGT_MIX) walk(t.texM); };
       for (const SgParam* p : {&m.base, &m.metal, &m.rough, &m.spec, &m.trans, &m.transColor, &m.transl, &m.translColor, &m.coat, &m.coatRough, &m.sheen, &m.aniso, &m.anisoRot, &m.emission, &m.opacity, &m.sss}) walk(p->tex); walk(m.bumpTex); for (int k = 0; k < m.blendN; k++) walk(m.blendMask[k].tex); }
     m.flags &= ~(SGMF_TRANSPARENT | SGMF_EMISSIVE); if (vary(m.opacity) || m.opacity.v[0] < 1 || vary(m.trans) || m.trans.v[0] > 0) m.flags |= SGMF_TRANSPARENT;
     if (m.emissionMul > 0 && (vary(m.emission) || std::max({m.emission.v[0], m.emission.v[1], m.emission.v[2]}) > 0)) m.flags |= SGMF_EMISSIVE; for (int i = 0; i < 4; i++) if (m.blendMat[i] >= (int)mats.size()) m.blendMat[i] = -1; }
@@ -227,7 +229,7 @@ void HScene::finalize() {
   k.sunL = sunE * V(env.sunTint) * env.sunMul / (2 * SG_PI * (1 - k.sunCos)); k.sunGroup = env.sunGroup; k.sunVisible = env.sunVisible;
   float a = local ? (envOn || sun ? .6f : 1.f) : 0.f, s = sun ? (envOn ? .5f : 1.f) * (1 - a) : 0.f, e = envOn ? 1 - a - s : 0.f; k.pLocal = a; k.pSun = s; k.pEnv = e;
   k.clampMax = set.clampIndirect > 0 ? set.clampIndirect / std::max(cam.exposureMul, 1e-12f) : 0; k.aoDist = (set.elements & SGE_AO) ? (set.aoDist > 0 ? set.aoDist : .5f / std::max(set.unitMeters, 1e-6f)) : 0; k.unitMeters = std::max(set.unitMeters, 1e-6f); k.sceneRadius = .5f * length(bmax - bmin);
-  k.giKeep = 1 - std::max(0.f, std::min(1.f, set.giSat)); k.maxDepth = std::max(1, set.maxDepth); k.caustics = 0; /* caustics는 엔진이 광자를 다 모은 뒤에 2로 켠다. 1 = 경로로 정확히 계산(시험용, 아주 느리다) */ k.rrDepth = 3; k.risN = 8; k.lMix = .25f; /* 조명 고르기: 1/4은 밝기 표, 나머지는 조명 트리 */ k.cam = cam; int ss = std::max(1, set.superSample); k.W = set.width * ss; k.H = set.height * ss; k.frame = set.seed;
+  k.giKeep = 1 - std::max(0.f, std::min(1.f, set.giSat)); k.maxDepth = std::max(1, set.maxDepth); k.caustics = 0; /* caustics는 엔진이 광자를 다 모은 뒤에 2로 켠다. 1 = 경로로 정확히 계산(시험용, 아주 느리다) */ k.rrDepth = 3; k.risN = 4; k.lMix = .25f; /* 조명 고르기: 1/4은 밝기 표, 나머지는 조명 트리 */ k.cam = cam; int ss = std::max(1, set.superSample); k.W = set.width * ss; k.H = set.height * ss; k.frame = set.seed;
   capGroups(std::max(8, std::min(SG_MAXG, (int)(3e9 / std::max(1., (double)set.width * set.height * 12))))); // 조명 그룹 그림에 쓰는 메모리를 3GB로 제한한다
 }
 // HDRI 조절: 블러 → 감마(전체 빛의 양은 그대로, 대비만) → 색상·채도·색

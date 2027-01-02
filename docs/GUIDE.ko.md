@@ -1,8 +1,8 @@
 # BLACK BOX RENDER 사용 설명서
 
-버전 0.4 · 3ds Max 2023~2027용. [English](GUIDE.md)
+버전 0.4 · 3ds Max 2018~2027용. [English](GUIDE.md)
 
-BLACK BOX RENDER는 3ds Max 2023~2027용 GI 렌더러입니다. NVIDIA RTX 그래픽카드(드라이버 555 이상)로 렌더하고, 쓸 수 있는 카드가 없으면 CPU로 렌더합니다. 이 도움말은 화면의 한글 이름 옆 괄호에 영어 이름을 함께 적었습니다. MAXScript에서는 영어 이름을 씁니다.
+BLACK BOX RENDER는 3ds Max 2018~2027용 GI 렌더러입니다. NVIDIA RTX 그래픽카드(드라이버 555 이상)로 렌더하고, 쓸 수 있는 카드가 없으면 CPU로 렌더합니다. 이 도움말은 화면의 한글 이름 옆 괄호에 영어 이름을 함께 적었습니다. MAXScript에서는 영어 이름을 씁니다.
 
 
 ## 처음 렌더하기
@@ -357,7 +357,7 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 | **반복 U / V (Repeat U / V)** | 반복 수. BlackBoxMtl의 반복 값을 바꾸면 재질 안의 모든 BlackBoxBitmap이 따라갑니다. |
 | **위치 U / V (Offset U / V)** | 위치 이동 |
 | **W 회전 ° (W Rotation °)** | 그림 회전 |
-| **Map Channel** | 쓸 UV 채널 |
+| **맵 채널 (Map Channel)** | 쓸 UV 채널 |
 | **U 거울 (Mirror U)** | 가로 거울 반복 |
 | **V 거울 (Mirror V)** | 세로 거울 반복 |
 | **달라지는 단위 (Vary By)** | 무작위를 물체, 요소(덩어리), 폴리곤, 재질 번호, 텍스처 반복마다 다르게 |
@@ -389,12 +389,39 @@ BlackBoxAO는 구석과 트인 곳을 두 색으로 나누고, BlackBoxDirt는 �
 | 옵션 | 설명 |
 |---|---|
 | **종류 (Type)** | Regular(보통), Fractal(프랙털), Turbulence(난류) |
-| **Size** | 무늬의 크기(장면 단위) |
+| **크기 (Size)** | 무늬의 크기(장면 단위) |
 | **레벨 (Levels)** | 프랙털과 난류에서 겹치는 세밀함의 단계 |
 | **위상 (Phase)** | 무늬를 다른 모양으로 바꾸는 값 |
 | **낮음 / 높음 (Low / High)** | 두 색이 갈리는 범위. 좁힐수록 경계가 또렷해집니다. |
 | **색 1 / 색 2 (Color 1 / Color 2)** | 두 색. 칸에 맵을 넣으면 색 대신 맵을 씁니다. |
 | **좌표 기준 (Measured In)** | 무늬를 물체, 월드, UV 가운데 무엇에 맞출지 정합니다. World는 여러 물체에 무늬가 이어집니다. |
+
+
+### BlackBoxSmoke
+
+3ds Max의 Smoke 맵과 같은 무늬를 만드는 맵입니다. 물결, 연기, 얼룩에 씁니다. 물이나 유리 재질의 Bump 칸에 넣으면 물결이 됩니다. 렌더할 때 표면의 점마다 계산하므로 UV가 없어도 되고, 가까이서 봐도 흐려지지 않습니다.
+
+| 옵션 | 설명 |
+|---|---|
+| **크기 (Size)** | 무늬의 크기(장면 단위). 물결의 크기입니다. |
+| **겹 수 (Detail Levels)** | 겹치는 세밀함의 단계. 줄이면 잔물결이 없어집니다. |
+| **지수 (Exponent)** | 크게 하면 Color 1이 넓어집니다. |
+| **위상 (Phase)** | 무늬가 흘러가듯 바뀝니다. |
+| **색 1 / 색 2 (Color 1 / Color 2)** | 두 색. 칸에 맵을 넣으면 색 대신 맵을 씁니다. |
+| **좌표 기준 (Measured In)** | 무늬를 물체, 월드, UV 가운데 무엇에 맞출지 정합니다. |
+
+
+### BlackBoxMix
+
+맵이나 색을 8층까지 쌓아 섞는 맵입니다. 맨 아래(Bottom) 위에 층을 차례로 덮습니다. 벽돌 위에 얼룩과 이끼를 얹거나, 두 나무 그림을 마스크로 섞을 때 씁니다. Base, Roughness, Bump, Normal 등 어느 맵 칸에나 넣을 수 있습니다.
+
+| 옵션 | 설명 |
+|---|---|
+| **Layer 1~8** | 체크한 층만 씁니다. 맵을 넣으면 색 대신 맵을 씁니다. 4번부터는 More Mix Layers에 있습니다. |
+| **마스크 (Mask)** | 흰 곳은 그 층이 보이고 검은 곳은 가려집니다. |
+| **양 % (Amount %)** | 그 층이 보이는 정도 |
+| **섞는 방식 (Blend Mode)** | 섞기, 곱하기, 더하기, 스크린, 오버레이 등 16가지. Normal 칸에서는 항상 섞기로 계산합니다. |
+| **그림의 투명도 쓰기 (Use the transparency of images)** | PNG처럼 투명한 곳이 있는 그림은 그 부분에 아래층이 보입니다. Mix Output에 있습니다. |
 
 
 ### BlackBoxGradient
@@ -1249,7 +1276,7 @@ BLACK BOX RENDER로 세팅한 장면을 그림까지 함께 든 <b>.bbscene</b> 
 | **수정자가 있는 물체** | 수정자를 적용한 결과 모양으로 저장되고 Editable Poly로 열립니다. 인스턴스는 인스턴스로 남습니다. 렌더 두께를 준 스플라인은 그 메시로 저장됩니다. |
 | **Displace 수정자** | 물체의 UV로 맵을 쓰는 Displace나 VRayDisplacementMod 수정자는 모양에 굽지 않습니다. 맵과 세기, 중심값을 그 물체 BlackBoxMtl의 Displacement로 옮겨서, 전처럼 렌더할 때 디테일이 만들어집니다. 같은 재질을 쓰는 다른 물체는 바뀌지 않습니다. |
 
-저장되지 않는 것: 두께 없는 스플라인(헬퍼가 됩니다), 애니메이션(지금 프레임이 저장됩니다), 수정자 목록, 맵의 출력 곡선. 그룹은 그룹으로 열립니다. 3ds Max의 Noise, Gradient, Gradient Ramp는 같은 그림이 나오는 BlackBoxNoise와 BlackBoxGradient로 저장됩니다. 똑같이 옮길 수 없는 것(색 자리에 맵을 넣은 그라디언트, Lighting·Normal 종류, 출력 곡선을 쓴 것)과 그 밖의 예전 방식 맵만 3ds Max 맵 데이터로 통째로 들어갑니다. 이런 파일을 메뉴에서 열면 그 데이터를 읽을지 묻습니다. 3ds Max 파일을 여는 것과 같은 방식으로 읽으므로 믿을 수 있는 곳에서 받은 파일일 때만 예를 고르세요. 아니요를 고르거나 스크립트로 열면 그 맵은 기본 설정으로 열립니다. 파일 안에 적힌 네트워크 경로는 따라가지 않습니다. 똑같이 저장하지 못한 것은 결과 창에 나옵니다. 스크립트에서는 <b>BlackBoxRender.saveScene "파일" false</b>, <b>BlackBoxRender.openScene "파일" false</b>를 씁니다. 저장해도 .max 장면은 바뀌지 않습니다.
+저장되지 않는 것: 두께 없는 스플라인(헬퍼가 됩니다), 애니메이션(지금 프레임이 저장됩니다), 수정자 목록, 맵의 출력 곡선. 그룹은 그룹으로 열립니다. 3ds Max의 Noise, Gradient, Gradient Ramp는 같은 그림이 나오는 BlackBoxNoise와 BlackBoxGradient로, Smoke는 BlackBoxSmoke로 저장됩니다. 똑같이 옮길 수 없는 것(색 자리에 맵을 넣은 그라디언트, Lighting·Normal 종류, 출력 곡선을 쓴 것)과 그 밖의 예전 방식 맵만 3ds Max 맵 데이터로 통째로 들어갑니다. 이런 파일을 메뉴에서 열면 그 데이터를 읽을지 묻습니다. 3ds Max 파일을 여는 것과 같은 방식으로 읽으므로 믿을 수 있는 곳에서 받은 파일일 때만 예를 고르세요. 아니요를 고르거나 스크립트로 열면 그 맵은 기본 설정으로 열립니다. 파일 안에 적힌 네트워크 경로는 따라가지 않습니다. 똑같이 저장하지 못한 것은 결과 창에 나옵니다. 스크립트에서는 <b>BlackBoxRender.saveScene "파일" false</b>, <b>BlackBoxRender.openScene "파일" false</b>를 씁니다. 저장해도 .max 장면은 바뀌지 않습니다.
 
 
 ## 메뉴에 넣을 수 있는 명령
@@ -1282,7 +1309,7 @@ Customize &gt; Customize User Interface에서 분류 <b>BLACK BOX RENDER</b>를 
 
 ## 3ds Max 버전
 
-설치 프로그램이 컴퓨터에 있는 3ds Max 2023~2027을 모두 찾아 한 번에 설치합니다. 나중에 이 가운데 다른 버전을 더 설치해도 BLACK BOX RENDER가 바로 나타납니다.
+설치 프로그램이 컴퓨터에 있는 3ds Max 2018~2027을 모두 찾아 한 번에 설치합니다. 나중에 이 가운데 다른 버전을 더 설치해도 BLACK BOX RENDER가 바로 나타납니다.
 
 3ds Max 2025부터는 색상 관리 기본값(OCIO)이 프레임 창과 저장 파일에 서로 다른 색 변환을 씁니다. 렌더가 저장한 파일과 BLACK BOX RENDER 창에서 저장한 파일은 BLACK BOX RENDER 창과 같습니다. Save File을 켠 렌더에서는 3ds Max 프레임 창이 다르게 보일 수 있으니 색은 BLACK BOX RENDER 창에서 확인하세요.
 

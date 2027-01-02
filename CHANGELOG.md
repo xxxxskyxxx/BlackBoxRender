@@ -1,5 +1,20 @@
 # Changes / 바뀐 점
 
+## 0.4.5
+
+- 3ds Max 2018, 2019, 2020, 2021 and 2022 are now supported as well. In these versions the Full preview of BlackBoxScatter draws simpler shapes; the render is the same.
+  3ds Max 2018, 2019, 2020, 2021, 2022도 지원합니다. 이 버전에서는 BlackBoxScatter의 전체 미리보기가 단순한 모양으로 그려집니다. 렌더 결과는 같습니다.
+- Faster on the graphics card: to reach the same noise, an interior took about 35% less time, a kitchen with many lights about 20% less and an exterior about 30% less in our test scenes (RTX 4090). Preparation is shorter too. Brightness is unchanged.
+  그래픽카드 렌더가 빨라졌습니다. 시험 장면에서 같은 노이즈까지 걸리는 시간이 실내는 약 35%, 조명이 많은 주방은 약 20%, 실외는 약 30% 줄었습니다(RTX 4090). 준비 시간도 짧아졌고 밝기는 그대로입니다.
+- New map BlackBoxSmoke: the same pattern as the 3ds Max Smoke map, for water waves, smoke and stains. Smoke maps are converted to it. Before, they were turned into an image and waves came out stretched or blurred.
+  새 맵 BlackBoxSmoke: 3ds Max의 Smoke 맵과 같은 무늬입니다. 물결, 연기, 얼룩에 씁니다. 변환하면 Smoke 맵이 이 맵으로 바뀝니다. 전에는 그림으로 바뀌어 물결이 늘어지거나 뭉개졌습니다.
+- New map BlackBoxMix: stacks up to 8 maps or colors, each with a mask, an amount and one of 16 blend modes. The 3ds Max Mix, Composite and RGB Multiply maps and the V-Ray and Corona mix maps are converted to it.
+  새 맵 BlackBoxMix: 맵이나 색을 8층까지 쌓고 층마다 마스크, 양, 섞는 방식(16가지)을 정합니다. 3ds Max의 Mix, Composite, RGB Multiply와 V-Ray, Corona의 혼합 맵이 이 맵으로 변환됩니다.
+- Fixed: bump from Noise, Smoke and Gradient maps came out about 100 times too weak after converting V-Ray, Standard and Physical materials, so water looked flat. It now matches V-Ray; image bump is 15% stronger, also to match. Convert the original scene again to get this. Scenes already converted keep their values.
+  고침: V-Ray, Standard, Physical 재질을 변환하면 Noise, Smoke, Gradient 맵의 범프가 약 100배 약하게 들어가 물이 평평해 보였습니다. 이제 V-Ray와 같습니다. 그림 범프도 V-Ray에 맞춰 15% 세졌습니다. 적용하려면 원본 장면을 다시 변환하세요. 이미 변환한 장면의 값은 그대로입니다.
+- Fixed: dark streaks on reflective or glass surfaces with strong bump or normal maps.
+  고침: 범프나 노멀 맵을 세게 쓴 반사·유리 표면에 생기던 어두운 줄.
+
 ## 0.4.4
 
 - Lights: turning a light or a light layer on or off, or changing its brightness or color, now shows at once in Real-time without starting the render again, and also after Real-time is stopped. If graphics card memory is low, Real-time renders again as before.

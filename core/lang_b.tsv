@@ -1172,3 +1172,46 @@ The lights that are on are very dim at this exposure.\nRaises Exposure (EV) in t
 Match Exposure	노출 맞추기
 Restore Exposure	노출 되돌리기
 Goes back to the exposure before Match Exposure	노출 맞추기를 누르기 전의 노출로 돌아갑니다
+# ---- BlackBoxSmoke, BlackBoxMix
+Detail Levels	겹 수
+Exponent	지수
+Ripples, smoke and stains. In the Bump slot it makes water waves. The pattern is the same as the 3ds Max Smoke map.	물결, 연기, 얼룩 무늬입니다. Bump 칸에 넣으면 물결이 됩니다. 무늬는 3ds Max의 Smoke 맵과 같습니다.
+Smoke Position	무늬 위치
+Smoke Output	무늬 출력
+Size	크기
+Offset	이동
+Tiling	반복
+Map Channel	맵 채널
+Corner	모서리
+Linear	곧게
+Each layer covers the ones under it. A white mask shows the layer, a black mask hides it.	위 층이 아래 층을 덮습니다. 마스크가 흰 곳은 그 층이 보이고 검은 곳은 가려집니다.
+Mask	마스크
+Blend Mode	섞는 방식
+More Mix Layers	층 더 보기
+Mix Output	섞은 결과 출력
+Use the transparency of images	그림의 투명도 쓰기
+Multiply	곱하기
+Screen	스크린
+Overlay	오버레이
+Subtract	빼기
+Difference	차이
+Darken	어둡게
+Lighten	밝게
+Average	평균
+Color Burn	색 태우기
+Linear Burn	고르게 태우기
+Color Dodge	색 밝히기
+Soft Light	부드러운 빛
+Hard Light	강한 빛
+Exclusion	제외
+Layer 1	층 1
+Layer 2	층 2
+Layer 3	층 3
+Layer 4	층 4
+Layer 5	층 5
+Layer 6	층 6
+Layer 7	층 7
+Layer 8	층 8
+Mix (normal)	섞기(기본)
+Addition	더하기
+Bottom	맨 아래
